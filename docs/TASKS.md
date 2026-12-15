@@ -126,43 +126,43 @@ Fokus pada modul inti *Tasks & Projects*, penegakan aturan bisnis terkunci (*loc
 Fokus pada modul Habits, pembatasan kuota Freemium (`free` max 3 active habits) di dalam transaksi database, idempotensi check-in, dan kalkulasi streak berbasis jadwal.
 
 ### 3.1 Models, Factories & Policy
-- [ ] Buat model `App\Models\Habit` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `HabitStatus`, `start_date` -> `date`), relasi `schedules()`, `activeSchedule()`, `logs()`.
-- [ ] Buat model `App\Models\HabitSchedule` (casts `frequency_type` -> `HabitFrequencyType`, `weekdays` -> `array`, `effective_from` -> `date`, `effective_until` -> `date`).
-- [ ] Buat model `App\Models\HabitLog` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`scheduled_local_date` -> `date`, `completed_at` -> `datetime`, `status` -> `HabitLogStatus`).
-- [ ] Buat `HabitFactory`, `HabitScheduleFactory`, `HabitLogFactory`.
-- [ ] Buat `App\Policies\HabitPolicy` (`view`, `create`, `update`, `delete`, `checkIn`).
+- [x] Buat model `App\Models\Habit` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `HabitStatus`, `start_date` -> `date`), relasi `schedules()`, `activeSchedule()`, `logs()`.
+- [x] Buat model `App\Models\HabitSchedule` (casts `frequency_type` -> `HabitFrequencyType`, `weekdays` -> `array`, `effective_from` -> `date`, `effective_until` -> `date`).
+- [x] Buat model `App\Models\HabitLog` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`scheduled_local_date` -> `date`, `completed_at` -> `datetime`, `status` -> `HabitLogStatus`).
+- [x] Buat `HabitFactory`, `HabitScheduleFactory`, `HabitLogFactory`.
+- [x] Buat `App\Policies\HabitPolicy` (`view`, `create`, `update`, `delete`, `checkIn`).
 
 ### 3.2 Form Requests (`app/Http/Requests/`)
-- [ ] `StoreHabitRequest`: validasi `name` (wajib), `description`, `start_date`, `frequency_type` (`daily`|`weekdays`), `weekdays` (wajib array ISO-8601 `[1..7]` jika `frequency_type === 'weekdays'`).
-- [ ] `UpdateHabitRequest`: validasi perubahan detail & jadwal efektif ke depan (`effective_from`).
-- [ ] `CheckInHabitRequest`: validasi `scheduled_local_date` (opsional/default hari ini sesuai timezone user) dan `status` (`completed`|`skipped`).
+- [x] `StoreHabitRequest`: validasi `name` (wajib), `description`, `start_date`, `frequency_type` (`daily`|`weekdays`), `weekdays` (wajib array ISO-8601 `[1..7]` jika `frequency_type === 'weekdays'`).
+- [x] `UpdateHabitRequest`: validasi perubahan detail & jadwal efektif ke depan (`effective_from`).
+- [x] `CheckInHabitRequest`: validasi `scheduled_local_date` (opsional/default hari ini sesuai timezone user) dan `status` (`completed`|`skipped`).
 
 ### 3.3 Service Layer (`app/Services/`)
-- [ ] Buat `App\Services\HabitService`:
-  - [ ] `create()` & `unarchive()` dibungkus dalam `DB::transaction()` (gunakan `#[\NoDiscard]` pada pengecekan kuota/limit):
-    - [ ] Untuk user `free`, hitung habit dengan `status = 'active'`; tolak jika jumlah sudah `>= 3` (HTTP 403 / pesan saran arsip atau upgrade Pro).
-    - [ ] Terapkan **Downgrade Policy (Pro -> Free)**: jika user turun ke `free` dan memiliki `> 3` habit aktif, semua data & check-in tetap berfungsi, namun `create` dan `unarchive` dikunci hingga habit aktif `< 3`.
-  - [ ] `updateSchedule()`: tutup jadwal aktif sebelumnya (`effective_until`) dan buat baris `habit_schedules` baru dengan `effective_from` ke depan tanpa menulis ulang riwayat check-in masa lalu.
-  - [ ] `archive()` dan `delete()`.
-- [ ] Buat `App\Services\HabitStreakService`:
-  - [ ] `checkIn()`: simpan ke `habit_logs` berdasarkan `scheduled_local_date` menggunakan mekanisme idempotent (`firstOrCreate` / `updateOrCreate` selaras dengan `UNIQUE(habit_id, scheduled_local_date)`). Check-in ulang pada tanggal lokal yang sama tidak boleh menggandakan log atau hitungan.
-  - [ ] `calculateStreaks(Habit $habit)`: hitung `current_streak` dan `best_streak` berdasarkan jadwal yang berlaku pada masing-masing tanggal (`habit_schedules`):
-    - [ ] Hari yang **tidak dijadwalkan** tidak memutus streak.
-    - [ ] Satu hari terjadwal yang terlewat (*missed*) mereset `current_streak` ke `0`, sedangkan `best_streak` tetap menyimpan rekor tertinggi.
-  - [ ] `getCalendarHistory()`: data status check-in per tanggal untuk tampilan kalender & statistik progres.
+- [x] Buat `App\Services\HabitService`:
+  - [x] `create()` & `unarchive()` dibungkus dalam `DB::transaction()` (gunakan `#[\NoDiscard]` pada pengecekan kuota/limit):
+    - [x] Untuk user `free`, hitung habit dengan `status = 'active'`; tolak jika jumlah sudah `>= 3` (HTTP 403 / pesan saran arsip atau upgrade Pro).
+    - [x] Terapkan **Downgrade Policy (Pro -> Free)**: jika user turun ke `free` dan memiliki `> 3` habit aktif, semua data & check-in tetap berfungsi, namun `create` dan `unarchive` dikunci hingga habit aktif `< 3`.
+  - [x] `updateSchedule()`: tutup jadwal aktif sebelumnya (`effective_until`) dan buat baris `habit_schedules` baru dengan `effective_from` ke depan tanpa menulis ulang riwayat check-in masa lalu.
+  - [x] `archive()` dan `delete()`.
+- [x] Buat `App\Services\HabitStreakService`:
+  - [x] `checkIn()`: simpan ke `habit_logs` berdasarkan `scheduled_local_date` menggunakan mekanisme idempotent (`firstOrCreate` / `updateOrCreate` selaras dengan `UNIQUE(habit_id, scheduled_local_date)`). Check-in ulang pada tanggal lokal yang sama tidak boleh menggandakan log atau hitungan.
+  - [x] `calculateStreaks(Habit $habit)`: hitung `current_streak` dan `best_streak` berdasarkan jadwal yang berlaku pada masing-masing tanggal (`habit_schedules`):
+    - [x] Hari yang **tidak dijadwalkan** tidak memutus streak.
+    - [x] Satu hari terjadwal yang terlewat (*missed*) mereset `current_streak` ke `0`, sedangkan `best_streak` tetap menyimpan rekor tertinggi.
+  - [x] `getCalendarHistory()`: data status check-in per tanggal untuk tampilan kalender & statistik progres.
 
 ### 3.4 Thin Controller & UI (Blade + Alpine.js)
-- [ ] Buat `App\Http\Controllers\HabitController` (thin orchestrator: FormRequest -> `$this->authorize()` -> `HabitService`/`HabitStreakService` -> response).
-- [ ] Bangun tampilan Blade + Alpine.js bilingual (`__('...')`):
-  - [ ] Daftar habit aktif & arsip, indikator kuota Freemium (mis. `2/3` untuk Free) dan prompt/modal *Upgrade to Pro* saat batas tercapai (`403`).
-  - [ ] Form buat/edit habit & jadwal (`daily` atau pilih hari `1..7`), tombol check-in harian, tampilan `current_streak` & `best_streak`, serta kalender riwayat check-in.
+- [x] Buat `App\Http\Controllers\HabitController` (thin orchestrator: FormRequest -> `$this->authorize()` -> `HabitService`/`HabitStreakService` -> response).
+- [x] Bangun tampilan Blade + Alpine.js bilingual (`__('...')`):
+  - [x] Daftar habit aktif & arsip, indikator kuota Freemium (mis. `2/3` untuk Free) dan prompt/modal *Upgrade to Pro* saat batas tercapai (`403`).
+  - [x] Form buat/edit habit & jadwal (`daily` atau pilih hari `1..7`), tombol check-in harian, tampilan `current_streak` & `best_streak`, serta kalender riwayat check-in.
 
 ### 3.5 Kriteria Pengujian Phase 3 (`php artisan test`)
-- [ ] **Pest Unit & Feature Tests (`tests/Unit/Services/`, `tests/Feature/Habits/`):**
-  - [ ] **AC-01 (Data Isolation):** User A tidak bisa melihat, check-in, mengubah, mengarsipkan, atau menghapus Habit milik User B.
-  - [ ] **AC-04 (Freemium Limit & Downgrade):** User `free` berhasil membuat 3 habit aktif, ditolak (403) saat membuat habit ke-4, berhasil membuat habit baru setelah mengarsipkan 1 habit; user `pro` tidak dibatasi; skenario downgrade Pro -> Free dengan >3 habit aktif tetap bisa check-in tapi gagal create/unarchive.
-  - [ ] **AC-05 (Idempotency & Streak):** Check-in 2x di tanggal lokal yang sama hanya menghasilkan 1 baris di `habit_logs`; hari tidak terjadwal (misal Sabtu/Minggu untuk jadwal Senin–Jumat) tidak memutus streak; 1 hari terjadwal yang terlewat mereset `current_streak` menjadi `0` namun `best_streak` terjaga; perubahan jadwal ke depan tidak mengubah riwayat masa lalu.
-- [ ] Jalankan `php artisan test` dan pastikan seluruh test Phase 1–3 lulus (*green*).
+- [x] **Pest Unit & Feature Tests (`tests/Unit/Services/`, `tests/Feature/Habits/`):**
+  - [x] **AC-01 (Data Isolation):** User A tidak bisa melihat, check-in, mengubah, mengarsipkan, atau menghapus Habit milik User B.
+  - [x] **AC-04 (Freemium Limit & Downgrade):** User `free` berhasil membuat 3 habit aktif, ditolak (403) saat membuat habit ke-4, berhasil membuat habit baru setelah mengarsipkan 1 habit; user `pro` tidak dibatasi; skenario downgrade Pro -> Free dengan >3 habit aktif tetap bisa check-in tapi gagal create/unarchive.
+  - [x] **AC-05 (Idempotency & Streak):** Check-in 2x di tanggal lokal yang sama hanya menghasilkan 1 baris di `habit_logs`; hari tidak terjadwal (misal Sabtu/Minggu untuk jadwal Senin–Jumat) tidak memutus streak; 1 hari terjadwal yang terlewat mereset `current_streak` menjadi `0` namun `best_streak` terjaga; perubahan jadwal ke depan tidak mengubah riwayat masa lalu.
+- [x] Jalankan `php artisan test` dan pastikan seluruh test Phase 1–3 lulus (*green*).
 
 ---
 

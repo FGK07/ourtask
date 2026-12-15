@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\HabitController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
@@ -39,6 +40,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}/archive', [ProjectController::class, 'archive'])->name('projects.archive');
     Route::patch('/projects/{project}/unarchive', [ProjectController::class, 'unarchive'])->name('projects.unarchive');
     Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    // Habits
+    Route::get('/habits', [HabitController::class, 'index'])->name('habits.index');
+    Route::get('/habits/archived', [HabitController::class, 'archived'])->name('habits.archived');
+    Route::post('/habits', [HabitController::class, 'store'])->name('habits.store');
+    Route::get('/habits/{habit}', [HabitController::class, 'show'])->name('habits.show');
+    Route::patch('/habits/{habit}', [HabitController::class, 'update'])->name('habits.update');
+    Route::post('/habits/{habit}/check-in', [HabitController::class, 'checkIn'])->name('habits.check-in');
+    Route::patch('/habits/{habit}/archive', [HabitController::class, 'archive'])->name('habits.archive');
+    Route::patch('/habits/{habit}/unarchive', [HabitController::class, 'unarchive'])->name('habits.unarchive');
+    Route::delete('/habits/{habit}', [HabitController::class, 'destroy'])->name('habits.destroy');
 });
 
 require __DIR__.'/auth.php';

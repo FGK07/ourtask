@@ -88,6 +88,11 @@
                         <span>{{ __('ourtask.nav.all_tasks') }}</span>
                     </a>
 
+                    <a href="{{ route('habits.index') }}"
+                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('habits.*') ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
+                        <span>{{ __('ourtask.nav.habits') }}</span>
+                    </a>
+
                     <!-- Projects Section -->
                     <div class="pt-5 pb-1 px-3 flex items-center justify-between">
                         <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
