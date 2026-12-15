@@ -17,56 +17,56 @@ Dokumen ini adalah daftar tugas bertahap (*implementation roadmap*) untuk memban
 Fokus pada fondasi arsitektur Laravel 13 + PHP 8.5, skema database lengkap, isolasi data multi-lapis, autentikasi Breeze + Google Socialite, serta token desain & lokalisasi dasar.
 
 ### 1.1 Environment, Security & PHP 8.5 Standards
-- [ ] Pastikan `.env.example` memuat seluruh variabel wajib (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `AI_DEFAULT_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_FREE_DAILY_QUOTA`, `AI_PRO_DAILY_QUOTA`).
-- [ ] Konfigurasi `config/cache.php` dengan whitelist `'serializable_classes' => []` sesuai standar keamanan deserialisasi Laravel 13.
-- [ ] Siapkan konvensi `declare(strict_types=1);` dan cek konfigurasi `phpunit.xml` / test runner agar deprecation notices PHP 8.5 aktif saat pengujian.
+- [x] Pastikan `.env.example` memuat seluruh variabel wajib (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `AI_DEFAULT_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_FREE_DAILY_QUOTA`, `AI_PRO_DAILY_QUOTA`).
+- [x] Konfigurasi `config/cache.php` dengan whitelist `'serializable_classes' => []` sesuai standar keamanan deserialisasi Laravel 13.
+- [x] Siapkan konvensi `declare(strict_types=1);` dan cek konfigurasi `phpunit.xml` / test runner agar deprecation notices PHP 8.5 aktif saat pengujian.
 
 ### 1.2 Domain Enums (`app/Enums/`)
-- [ ] Buat backed enums PHP 8.5 dengan `declare(strict_types=1);`:
-  - [ ] `UserPlan` (`free`, `pro`)
-  - [ ] `UserLocale` (`id`, `en`)
-  - [ ] `UserTheme` (`light`, `dark`, `system`)
-  - [ ] `ProjectStatus` (`active`, `archived`)
-  - [ ] `TaskStatus` (`todo`, `in_progress`, `completed`)
-  - [ ] `TaskPriority` (`none`, `low`, `medium`, `high`)
-  - [ ] `HabitStatus` (`active`, `archived`)
-  - [ ] `HabitFrequencyType` (`daily`, `weekdays`)
-  - [ ] `HabitLogStatus` (`completed`, `skipped`)
-  - [ ] `AiRequestStatus` (`success`, `failed`, `rate_limited`, `invalid_output`)
-  - [ ] `AiDraftStatus` (`pending`, `confirmed`, `discarded`, `expired`)
+- [x] Buat backed enums PHP 8.5 dengan `declare(strict_types=1);`:
+  - [x] `UserPlan` (`free`, `pro`)
+  - [x] `UserLocale` (`id`, `en`)
+  - [x] `UserTheme` (`light`, `dark`, `system`)
+  - [x] `ProjectStatus` (`active`, `archived`)
+  - [x] `TaskStatus` (`todo`, `in_progress`, `completed`)
+  - [x] `TaskPriority` (`none`, `low`, `medium`, `high`)
+  - [x] `HabitStatus` (`active`, `archived`)
+  - [x] `HabitFrequencyType` (`daily`, `weekdays`)
+  - [x] `HabitLogStatus` (`completed`, `skipped`)
+  - [x] `AiRequestStatus` (`success`, `failed`, `rate_limited`, `invalid_output`)
+  - [x] `AiDraftStatus` (`pending`, `confirmed`, `discarded`, `expired`)
 
 ### 1.3 Database Migrations (`database/migrations/`)
-- [ ] Modifikasi migrasi tabel `users`: `password` nullable, `google_id` (nullable, unique), `avatar` (varchar 2048, nullable), `locale` (`id`/`en`, default `id`), `theme` (`light`/`dark`/`system`, default `system`), `timezone` (varchar 64, default `Asia/Jakarta`), `plan` (`free`/`pro`, default `free`), `plan_expires_at` (timestamp, nullable).
-- [ ] Buat migrasi tabel `projects` (`user_id` cascade, `name`, `description`, `color` default `#7655D9`, `status`, index `(user_id, status)`).
-- [ ] Buat migrasi tabel `tasks` (`user_id` cascade, `project_id` nullable `ON DELETE SET NULL`, `parent_task_id` nullable `ON DELETE CASCADE`, `title`, `description`, `status`, `priority`, `due_date` DATE murni, `completed_at`, index `(user_id, status, due_date)`, `(user_id, project_id)`, `(parent_task_id)`).
-- [ ] Buat migrasi tabel `habits` (`user_id` cascade, `name`, `description`, `status`, `start_date`, `timezone_context`, index `(user_id, status)`).
-- [ ] Buat migrasi tabel `habit_schedules` (`habit_id` cascade, `frequency_type`, `weekdays` JSON nullable, `effective_from`, `effective_until`, index `(habit_id, effective_from, effective_until)`).
-- [ ] Buat migrasi tabel `habit_logs` (`habit_id` cascade, `user_id` cascade, `scheduled_local_date` DATE, `completed_at`, `status`, unique `(habit_id, scheduled_local_date)`).
-- [ ] Buat migrasi tabel `ai_usage` (`user_id` cascade, `plan_snapshot`, `feature_key`, `units_used`, `provider`, `model`, `reset_period`, index `(user_id, reset_period)`).
-- [ ] Buat migrasi tabel `ai_requests` (UUID PK, `user_id` cascade, `feature_key`, `status`, `latency_ms`, `prompt_tokens`, `completion_tokens`, `error_code`, `created_at` — tanpa menyimpan teks mentah prompt/response).
-- [ ] Buat migrasi tabel `ai_action_drafts` (UUID PK, `user_id` cascade, `feature_key`, `proposed_payload` JSON, `status`, `resulting_entity_ids` JSON nullable, `expires_at`, index `(user_id, status)`).
+- [x] Modifikasi migrasi tabel `users`: `password` nullable, `google_id` (nullable, unique), `avatar` (varchar 2048, nullable), `locale` (`id`/`en`, default `id`), `theme` (`light`/`dark`/`system`, default `system`), `timezone` (varchar 64, default `Asia/Jakarta`), `plan` (`free`/`pro`, default `free`), `plan_expires_at` (timestamp, nullable).
+- [x] Buat migrasi tabel `projects` (`user_id` cascade, `name`, `description`, `color` default `#7655D9`, `status`, index `(user_id, status)`).
+- [x] Buat migrasi tabel `tasks` (`user_id` cascade, `project_id` nullable `ON DELETE SET NULL`, `parent_task_id` nullable `ON DELETE CASCADE`, `title`, `description`, `status`, `priority`, `due_date` DATE murni, `completed_at`, index `(user_id, status, due_date)`, `(user_id, project_id)`, `(parent_task_id)`).
+- [x] Buat migrasi tabel `habits` (`user_id` cascade, `name`, `description`, `status`, `start_date`, `timezone_context`, index `(user_id, status)`).
+- [x] Buat migrasi tabel `habit_schedules` (`habit_id` cascade, `frequency_type`, `weekdays` JSON nullable, `effective_from`, `effective_until`, index `(habit_id, effective_from, effective_until)`).
+- [x] Buat migrasi tabel `habit_logs` (`habit_id` cascade, `user_id` cascade, `scheduled_local_date` DATE, `completed_at`, `status`, unique `(habit_id, scheduled_local_date)`).
+- [x] Buat migrasi tabel `ai_usage` (`user_id` cascade, `plan_snapshot`, `feature_key`, `units_used`, `provider`, `model`, `reset_period`, index `(user_id, reset_period)`).
+- [x] Buat migrasi tabel `ai_requests` (UUID PK, `user_id` cascade, `feature_key`, `status`, `latency_ms`, `prompt_tokens`, `completion_tokens`, `error_code`, `created_at` — tanpa menyimpan teks mentah prompt/response).
+- [x] Buat migrasi tabel `ai_action_drafts` (UUID PK, `user_id` cascade, `feature_key`, `proposed_payload` JSON, `status`, `resulting_entity_ids` JSON nullable, `expires_at`, index `(user_id, status)`).
 
 ### 1.4 Multi-Layer Data Isolation (`UserScope` & `BelongsToUser`)
-- [ ] Buat `app/Models/Scopes/UserScope.php` untuk memfilter `user_id = Auth::id()` secara otomatis saat user terautentikasi.
-- [ ] Buat trait `app/Models/Concerns/BelongsToUser.php` (relasi `user()` + auto-assign `user_id` saat `creating`) yang dipasangkan dengan attribute `#[ScopedBy([UserScope::class])]` pada model milik user.
-- [ ] Perbarui `App\Models\User` dengan casts ke Enums (`plan`, `locale`, `theme`) dan relasi ke `projects`, `tasks`, `habits`, `habitLogs`, `aiUsages`, `aiActionDrafts`.
+- [x] Buat `app/Models/Scopes/UserScope.php` untuk memfilter `user_id = Auth::id()` secara otomatis saat user terautentikasi.
+- [x] Buat trait `app/Models/Concerns/BelongsToUser.php` (relasi `user()` + auto-assign `user_id` saat `creating`) yang dipasangkan dengan attribute `#[ScopedBy([UserScope::class])]` pada model milik user.
+- [x] Perbarui `App\Models\User` dengan casts ke Enums (`plan`, `locale`, `theme`) dan relasi ke `projects`, `tasks`, `habits`, `habitLogs`, `aiUsages`, `aiActionDrafts`.
 
 ### 1.5 Authentication (Breeze + Google Socialite) & Localization Base
-- [ ] Verifikasi instalasi & rute Laravel Breeze (Register, Login, Logout, Forgot/Reset Password, Email Verification, Profile).
-- [ ] Buat `App\Http\Controllers\Auth\SocialiteController` (`redirect()`, `callback()`) untuk `GET /auth/google/redirect` dan `GET /auth/google/callback`:
-  - [ ] Auto-link akun jika email Google sudah terdaftar (simpan `google_id` & `avatar`, lalu login).
-  - [ ] Buat akun baru jika belum terdaftar (`email_verified_at = now()`, `password = null`, `locale = 'id'`, `timezone = 'Asia/Jakarta'`).
-- [ ] Buat `UpdatePreferencesRequest` & `ProfileController` / service pendukung untuk memperbarui `locale`, `theme`, dan `timezone` pengguna secara aman (tanpa mengizinkan client mengubah `plan` atau `user_id`).
-- [ ] Siapkan file bahasa `lang/id/` dan `lang/en/` untuk autentikasi, navigasi, preferensi, dan pesan validasi.
-- [ ] Konfigurasi Tailwind CSS dengan token warna brand (`#7655D9` primary, `#25B987` accent, light `#F7F7FC` / `#242238`, dark `#12111A` / `#F4F4F8`), font `Inter`/`Manrope`, dan mekanisme `light`/`dark`/`system`.
+- [x] Verifikasi instalasi & rute Laravel Breeze (Register, Login, Logout, Forgot/Reset Password, Email Verification, Profile).
+- [x] Buat `App\Http\Controllers\Auth\SocialiteController` (`redirect()`, `callback()`) untuk `GET /auth/google/redirect` dan `GET /auth/google/callback`:
+  - [x] Auto-link akun jika email Google sudah terdaftar (simpan `google_id` & `avatar`, lalu login).
+  - [x] Buat akun baru jika belum terdaftar (`email_verified_at = now()`, `password = null`, `locale = 'id'`, `timezone = 'Asia/Jakarta'`).
+- [x] Buat `UpdatePreferencesRequest` & `ProfileController` / service pendukung untuk memperbarui `locale`, `theme`, dan `timezone` pengguna secara aman (tanpa mengizinkan client mengubah `plan` atau `user_id`).
+- [x] Siapkan file bahasa `lang/id/` dan `lang/en/` untuk autentikasi, navigasi, preferensi, dan pesan validasi.
+- [x] Konfigurasi Tailwind CSS dengan token warna brand (`#7655D9` primary, `#25B987` accent, light `#F7F7FC` / `#242238`, dark `#12111A` / `#F4F4F8`), font `Inter`/`Manrope`, dan mekanisme `light`/`dark`/`system`.
 
 ### 1.6 Kriteria Pengujian Phase 1 (`php artisan test`)
-- [ ] **Pest Feature Tests (`tests/Feature/Auth/`):**
-  - [ ] **AC-00 (Breeze):** Registrasi, login, logout, dan reset password berhasil.
-  - [ ] **AC-00 (Socialite):** Simulasi `Socialite::fake('google', ...)` berhasil membuat akun baru dengan default `locale = 'id'` & `timezone = 'Asia/Jakarta'`, serta berhasil menautkan `google_id` ke user existing berdasarkan email.
-  - [ ] **Preferences Security:** User dapat memperbarui `locale`, `theme`, dan `timezone` lewat `FormRequest`, dan payload manipulatif (`plan = 'pro'`) diabaikan/ditolak.
-  - [ ] **Migration & Schema Check:** Seluruh migrasi berjalan bersih (`RefreshDatabase`).
-- [ ] Jalankan `php artisan test` dan pastikan seluruh test Phase 1 lulus tanpa error maupun PHP 8.5 deprecation notices.
+- [x] **Pest Feature Tests (`tests/Feature/Auth/`):**
+  - [x] **AC-00 (Breeze):** Registrasi, login, logout, dan reset password berhasil.
+  - [x] **AC-00 (Socialite):** Simulasi `Socialite::fake('google', ...)` berhasil membuat akun baru dengan default `locale = 'id'` & `timezone = 'Asia/Jakarta'`, serta berhasil menautkan `google_id` ke user existing berdasarkan email.
+  - [x] **Preferences Security:** User dapat memperbarui `locale`, `theme`, dan `timezone` lewat `FormRequest`, dan payload manipulatif (`plan = 'pro'`) diabaikan/ditolak.
+  - [x] **Migration & Schema Check:** Seluruh migrasi berjalan bersih (`RefreshDatabase`).
+- [x] Jalankan `php artisan test` dan pastikan seluruh test Phase 1 lulus tanpa error maupun PHP 8.5 deprecation notices.
 
 ---
 

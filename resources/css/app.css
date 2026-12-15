@@ -1,3 +1,17 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+    --ot-primary: #7655D9;
+    --ot-accent: #25B987;
+    --ot-surface: #F7F7FC;
+    --ot-ink: #242238;
+}
+
+.dark {
+    --ot-primary: #7655D9;
+    --ot-accent: #25B987;
+    --ot-surface: #12111A;
+    --ot-ink: #F4F4F8;
+}
