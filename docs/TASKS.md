@@ -75,49 +75,49 @@ Fokus pada fondasi arsitektur Laravel 13 + PHP 8.5, skema database lengkap, isol
 Fokus pada modul inti *Tasks & Projects*, penegakan aturan bisnis terkunci (*locked business rules*), serta tampilan berbasis timezone pengguna.
 
 ### 2.1 Models, Factories & Policies
-- [ ] Buat model `App\Models\Project` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `ProjectStatus`), dan relasi `tasks()`.
-- [ ] Buat model `App\Models\Task` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `TaskStatus`, `priority` -> `TaskPriority`, `due_date` -> `date`, `completed_at` -> `datetime`), relasi `project()`, `parent()`, dan `subtasks()`.
-- [ ] Buat `ProjectFactory` dan `TaskFactory` untuk kebutuhan pengujian Pest.
-- [ ] Buat `App\Policies\ProjectPolicy` dan `App\Policies\TaskPolicy` (`view`, `create`, `update`, `delete`).
+- [x] Buat model `App\Models\Project` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `ProjectStatus`), dan relasi `tasks()`.
+- [x] Buat model `App\Models\Task` dengan `#[ScopedBy([UserScope::class])]`, trait `BelongsToUser`, casts (`status` -> `TaskStatus`, `priority` -> `TaskPriority`, `due_date` -> `date`, `completed_at` -> `datetime`), relasi `project()`, `parent()`, dan `subtasks()`.
+- [x] Buat `ProjectFactory` dan `TaskFactory` untuk kebutuhan pengujian Pest.
+- [x] Buat `App\Policies\ProjectPolicy` dan `App\Policies\TaskPolicy` (`view`, `create`, `update`, `delete`).
 
 ### 2.2 Form Requests (`app/Http/Requests/`)
-- [ ] `StoreProjectRequest` & `UpdateProjectRequest` (validasi `name`, `description`, `color`, pesan lokal `__('...')`).
-- [ ] `StoreTaskRequest` & `UpdateTaskRequest`:
-  - [ ] Validasi kepemilikan `project_id` menggunakan `Rule::exists('projects', 'id')->where('user_id', $this->user()->id)`.
-  - [ ] Validasi kepemilikan `parent_task_id` menggunakan `Rule::exists('tasks', 'id')->where('user_id', $this->user()->id)` serta aturan **maksimal 1 level subtask** (tolak jika parent yang dipilih sudah memiliki `parent_task_id !== null`).
-- [ ] `FilterTaskRequest` untuk parameter filter pada tampilan *All Tasks* dan view lainnya.
+- [x] `StoreProjectRequest` & `UpdateProjectRequest` (validasi `name`, `description`, `color`, pesan lokal `__('...')`).
+- [x] `StoreTaskRequest` & `UpdateTaskRequest`:
+  - [x] Validasi kepemilikan `project_id` menggunakan `Rule::exists('projects', 'id')->where('user_id', $this->user()->id)`.
+  - [x] Validasi kepemilikan `parent_task_id` menggunakan `Rule::exists('tasks', 'id')->where('user_id', $this->user()->id)` serta aturan **maksimal 1 level subtask** (tolak jika parent yang dipilih sudah memiliki `parent_task_id !== null`).
+- [x] `FilterTaskRequest` untuk parameter filter pada tampilan *All Tasks* dan view lainnya.
 
 ### 2.3 Service Layer (`app/Services/`)
-- [ ] Buat `App\Services\ProjectService`:
-  - [ ] `create()`, `update()`, `archive()`, `unarchive()`.
-  - [ ] `delete()` yang aman (menghapus project akan mengubah `project_id = NULL` pada task terkait via `ON DELETE SET NULL` sehingga otomatis masuk ke Inbox).
-- [ ] Buat `App\Services\TaskService`:
-  - [ ] `create()` (quick capture: `project_id = NULL` otomatis ke Inbox; verifikasi 1-level subtask di dalam service juga sebagai defense-in-depth).
-  - [ ] `update()`, `complete()` (set `completed_at = now()`, `status = completed`), `reopen()` (set `status = todo`, `completed_at = NULL`).
-  - [ ] Pastikan penyelesaian parent task **tidak** mengubah status subtask, dan sebaliknya (*subtask independence*).
-  - [ ] `delete()` (menghapus parent task otomatis menghapus subtask via `ON DELETE CASCADE`).
-- [ ] Buat `App\Services\TaskViewService`:
-  - [ ] Gunakan `users.timezone` untuk menghitung `user_local_today` secara konsisten.
-  - [ ] Query **Inbox** (`project_id IS NULL` & `status != 'completed'`).
-  - [ ] Query **Today** (`status != 'completed'` & `due_date == user_local_today`, plus bagian terpisah **Overdue** `due_date < user_local_today`; kecualikan task dari project `archived`).
-  - [ ] Query **Upcoming** (`status != 'completed'` & `due_date > user_local_today`, dikelompokkan per tanggal; kecualikan *overdue* dan project `archived`).
-  - [ ] Query **All Tasks** (semua task belum selesai lintas Inbox & project aktif tanpa duplikasi, dengan filter opsional `completed`).
-  - [ ] Eager loading (`with(['project', 'subtasks'])`) untuk mencegah N+1 queries.
+- [x] Buat `App\Services\ProjectService`:
+  - [x] `create()`, `update()`, `archive()`, `unarchive()`.
+  - [x] `delete()` yang aman (menghapus project akan mengubah `project_id = NULL` pada task terkait via `ON DELETE SET NULL` sehingga otomatis masuk ke Inbox).
+- [x] Buat `App\Services\TaskService`:
+  - [x] `create()` (quick capture: `project_id = NULL` otomatis ke Inbox; verifikasi 1-level subtask di dalam service juga sebagai defense-in-depth).
+  - [x] `update()`, `complete()` (set `completed_at = now()`, `status = completed`), `reopen()` (set `status = todo`, `completed_at = NULL`).
+  - [x] Pastikan penyelesaian parent task **tidak** mengubah status subtask, dan sebaliknya (*subtask independence*).
+  - [x] `delete()` (menghapus parent task otomatis menghapus subtask via `ON DELETE CASCADE`).
+- [x] Buat `App\Services\TaskViewService`:
+  - [x] Gunakan `users.timezone` untuk menghitung `user_local_today` secara konsisten.
+  - [x] Query **Inbox** (`project_id IS NULL` & `status != 'completed'`).
+  - [x] Query **Today** (`status != 'completed'` & `due_date == user_local_today`, plus bagian terpisah **Overdue** `due_date < user_local_today`; kecualikan task dari project `archived`).
+  - [x] Query **Upcoming** (`status != 'completed'` & `due_date > user_local_today`, dikelompokkan per tanggal; kecualikan *overdue* dan project `archived`).
+  - [x] Query **All Tasks** (semua task belum selesai lintas Inbox & project aktif tanpa duplikasi, dengan filter opsional `completed`).
+  - [x] Eager loading (`with(['project', 'subtasks'])`) untuk mencegah N+1 queries.
 
 ### 2.4 Thin Controllers, Resources & UI (Blade + Alpine.js)
-- [ ] Buat `App\Http\Controllers\ProjectController` (hanya orchestrator: FormRequest -> `$this->authorize()` -> `ProjectService` -> response).
-- [ ] Buat `App\Http\Controllers\TaskController` (hanya orchestrator: FormRequest -> `$this->authorize()` -> `TaskService` / `TaskViewService` -> response).
-- [ ] Buat `ProjectResource` dan `TaskResource` (untuk endpoint JSON/AJAX jika diperlukan).
-- [ ] Bangun tampilan Blade + Alpine.js bilingual (`__('...')`) dengan dukungan tema `light`/`dark`/`system`:
-  - [ ] Sidebar navigasi (Inbox, Today, Upcoming, All Tasks, daftar Project aktif, halaman Arsip Project).
-  - [ ] Quick Capture task form, detail/edit task & 1-level subtasks, aksi complete/reopen, archive/delete project.
+- [x] Buat `App\Http\Controllers\ProjectController` (hanya orchestrator: FormRequest -> `$this->authorize()` -> `ProjectService` -> response).
+- [x] Buat `App\Http\Controllers\TaskController` (hanya orchestrator: FormRequest -> `$this->authorize()` -> `TaskService` / `TaskViewService` -> response).
+- [x] Buat `ProjectResource` dan `TaskResource` (untuk endpoint JSON/AJAX jika diperlukan).
+- [x] Bangun tampilan Blade + Alpine.js bilingual (`__('...')`) dengan dukungan tema `light`/`dark`/`system`:
+  - [x] Sidebar navigasi (Inbox, Today, Upcoming, All Tasks, daftar Project aktif, halaman Arsip Project).
+  - [x] Quick Capture task form, detail/edit task & 1-level subtasks, aksi complete/reopen, archive/delete project.
 
 ### 2.5 Kriteria Pengujian Phase 2 (`php artisan test`)
-- [ ] **Pest Unit & Feature Tests (`tests/Unit/Services/`, `tests/Feature/Tasks/`, `tests/Feature/Projects/`):**
-  - [ ] **AC-01 (Data Isolation):** User A tidak bisa membaca, mengubah, atau menghapus Project/Task milik User B via endpoint maupun manipulasi `project_id`/`parent_task_id` pada FormRequest.
-  - [ ] **AC-02 (Timezone & Views):** Task dengan `due_date` hari ini menurut `users.timezone` muncul di **Today** (bukan **Upcoming**); task overdue muncul di bagian Overdue; menghapus Project memindahkan task ke **Inbox** (`project_id = null`); mengarsipkan Project menyembunyikan task dari Today, Upcoming, dan All Tasks.
-  - [ ] **AC-03 (Subtasks):** Pembuatan subtask level 2 ditolak (422); menyelesaikan parent tidak menyelesaikan subtask; menghapus parent menghapus seluruh subtask-nya.
-- [ ] Jalankan `php artisan test` dan pastikan seluruh test Phase 1 + Phase 2 lulus (*green*).
+- [x] **Pest Unit & Feature Tests (`tests/Unit/Services/`, `tests/Feature/Tasks/`, `tests/Feature/Projects/`):**
+  - [x] **AC-01 (Data Isolation):** User A tidak bisa membaca, mengubah, atau menghapus Project/Task milik User B via endpoint maupun manipulasi `project_id`/`parent_task_id` pada FormRequest.
+  - [x] **AC-02 (Timezone & Views):** Task dengan `due_date` hari ini menurut `users.timezone` muncul di **Today** (bukan **Upcoming**); task overdue muncul di bagian Overdue; menghapus Project memindahkan task ke **Inbox** (`project_id = null`); mengarsipkan Project menyembunyikan task dari Today, Upcoming, dan All Tasks.
+  - [x] **AC-03 (Subtasks):** Pembuatan subtask level 2 ditolak (422); menyelesaikan parent tidak menyelesaikan subtask; menghapus parent menghapus seluruh subtask-nya.
+- [x] Jalankan `php artisan test` dan pastikan seluruh test Phase 1 + Phase 2 lulus (*green*).
 
 ---
 
