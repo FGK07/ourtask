@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AiController;
+use App\Http\Controllers\AiDraftController;
 use App\Http\Controllers\HabitController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -51,6 +53,14 @@ Route::middleware('auth')->group(function () {
     Route::patch('/habits/{habit}/archive', [HabitController::class, 'archive'])->name('habits.archive');
     Route::patch('/habits/{habit}/unarchive', [HabitController::class, 'unarchive'])->name('habits.unarchive');
     Route::delete('/habits/{habit}', [HabitController::class, 'destroy'])->name('habits.destroy');
+
+    // OurTask AI
+    Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
+    Route::post('/ai/generate', [AiController::class, 'generate'])->name('ai.generate');
+    Route::get('/ai/drafts/{draft}', [AiDraftController::class, 'show'])->name('ai.drafts.show');
+    Route::patch('/ai/drafts/{draft}', [AiDraftController::class, 'update'])->name('ai.drafts.update');
+    Route::post('/ai/drafts/{draft}/confirm', [AiDraftController::class, 'confirm'])->name('ai.drafts.confirm');
+    Route::post('/ai/drafts/{draft}/discard', [AiDraftController::class, 'discard'])->name('ai.drafts.discard');
 });
 
 require __DIR__.'/auth.php';

@@ -171,54 +171,54 @@ Fokus pada modul Habits, pembatasan kuota Freemium (`free` max 3 active habits) 
 Fokus pada integrasi **Laravel 13 AI SDK (`laravel/ai`)** dengan provider Google Gemini (Free Tier), penegakan kuota harian, *Prompt Injection Defense*, dan alur wajib *Human-in-the-Loop Drafts*.
 
 ### 4.1 Laravel AI SDK Setup & Configuration
-- [ ] Instal paket resmi `laravel/ai` melalui Composer dan publikasikan konfigurasi `config/ai.php`.
-- [ ] Konfigurasi provider `gemini` pada `config/ai.php` menggunakan `GEMINI_API_KEY` dan `GEMINI_MODEL` (`gemini-2.5-flash`).
-- [ ] Definisikan konfigurasi kuota harian (`AI_FREE_DAILY_QUOTA=10`, `AI_PRO_DAILY_QUOTA=100`) pada file konfigurasi aplikasi (mis. `config/ourtask.php` atau `config/ai.php`).
+- [x] Instal paket resmi `laravel/ai` melalui Composer dan publikasikan konfigurasi `config/ai.php`.
+- [x] Konfigurasi provider `gemini` pada `config/ai.php` menggunakan `GEMINI_API_KEY` dan `GEMINI_MODEL` (`gemini-2.5-flash`).
+- [x] Definisikan konfigurasi kuota harian (`AI_FREE_DAILY_QUOTA=10`, `AI_PRO_DAILY_QUOTA=100`) pada file konfigurasi aplikasi (mis. `config/ourtask.php` atau `config/ai.php`).
 
 ### 4.2 Models, Factories & Policy
-- [ ] Buat model `App\Models\AiUsage` (`#[ScopedBy([UserScope::class])]`, `BelongsToUser`).
-- [ ] Buat model `App\Models\AiRequest` (UUID PK, `HasUuids`, casts `status` -> `AiRequestStatus`).
-- [ ] Buat model `App\Models\AiActionDraft` (UUID PK, `HasUuids`, `#[ScopedBy([UserScope::class])]`, `BelongsToUser`, casts `proposed_payload` -> `array`, `resulting_entity_ids` -> `array`, `status` -> `AiDraftStatus`, `expires_at` -> `datetime`).
-- [ ] Buat `App\Policies\AiActionDraftPolicy` (`view`, `update`, `confirm`, `discard`).
+- [x] Buat model `App\Models\AiUsage` (`#[ScopedBy([UserScope::class])]`, `BelongsToUser`).
+- [x] Buat model `App\Models\AiRequest` (UUID PK, `HasUuids`, casts `status` -> `AiRequestStatus`).
+- [x] Buat model `App\Models\AiActionDraft` (UUID PK, `HasUuids`, `#[ScopedBy([UserScope::class])]`, `BelongsToUser`, casts `proposed_payload` -> `array`, `resulting_entity_ids` -> `array`, `status` -> `AiDraftStatus`, `expires_at` -> `datetime`).
+- [x] Buat `App\Policies\AiActionDraftPolicy` (`view`, `update`, `confirm`, `discard`).
 
 ### 4.3 Laravel AI SDK Agents (`app/Ai/Agents/`)
-- [ ] Buat 5 Agent class dengan *Structured Output* schema, dukungan bilingual (`id`/`en`), dan pembungkus konteks `<user_context>...</user_context>` dengan instruksi sistem anti *prompt-injection*:
-  - [ ] `TaskAssistantAgent` (menghasilkan draft task terstruktur dari instruksi natural).
-  - [ ] `TaskBreakdownAgent` (memecah task menjadi draft 1-level subtasks).
-  - [ ] `DailyPlannerAgent` (menyusun rencana harian berbasis task *Today* & kapasitas jam kerja pengguna).
-  - [ ] `ProductivityInsightsAgent` (ringkasan & analisis produktivitas berbasis rentang tanggal dan data minimal).
-  - [ ] `HabitCoachAgent` (saran/draft habit & refleksi — mensyaratkan minimal 1 habit aktif).
+- [x] Buat 5 Agent class dengan *Structured Output* schema, dukungan bilingual (`id`/`en`), dan pembungkus konteks `<user_context>...</user_context>` dengan instruksi sistem anti *prompt-injection*:
+  - [x] `TaskAssistantAgent` (menghasilkan draft task terstruktur dari instruksi natural).
+  - [x] `TaskBreakdownAgent` (memecah task menjadi draft 1-level subtasks).
+  - [x] `DailyPlannerAgent` (menyusun rencana harian berbasis task *Today* & kapasitas jam kerja pengguna).
+  - [x] `ProductivityInsightsAgent` (ringkasan & analisis produktivitas berbasis rentang tanggal dan data minimal).
+  - [x] `HabitCoachAgent` (saran/draft habit & refleksi — mensyaratkan minimal 1 habit aktif).
 
 ### 4.4 Form Requests (`app/Http/Requests/Ai/`)
-- [ ] `GenerateAiDraftRequest` (validasi `feature_key`, `prompt` / parameter spesifik fitur seperti `task_id` milik user atau `work_hours`, pesan lokal `__('...')`).
-- [ ] `UpdateAiDraftRequest` (validasi payload yang diedit user pada kartu pratinjau sebelum konfirmasi).
-- [ ] `ConfirmAiDraftRequest` (validasi item draft terpilih yang disetujui user untuk dieksekusi).
+- [x] `GenerateAiDraftRequest` (validasi `feature_key`, `prompt` / parameter spesifik fitur seperti `task_id` milik user atau `work_hours`, pesan lokal `__('...')`).
+- [x] `UpdateAiDraftRequest` (validasi payload yang diedit user pada kartu pratinjau sebelum konfirmasi).
+- [x] `ConfirmAiDraftRequest` (validasi item draft terpilih yang disetujui user untuk dieksekusi).
 
 ### 4.5 Service Layer (`app/Services/Ai/`)
-- [ ] Buat `App\Services\Ai\AiQuotaService`:
-  - [ ] Method `#[\NoDiscard]` untuk mengecek apakah sisa kuota harian (`reset_period = YYYY-MM-DD` berdasarkan timezone user) masih tersedia sesuai `users.plan`.
-  - [ ] Method untuk mencatat pemakaian kuota ke `ai_usage` **hanya** setelah respons valid diterima dari Gemini API.
-- [ ] Buat `App\Services\Ai\AiGatewayService`:
-  - [ ] Validasi entitlement fitur (mis. `HabitCoachAgent` membutuhkan minimal 1 habit aktif) dan kuota harian via `AiQuotaService`.
-  - [ ] Bangun konteks minimal milik user (hanya milik `Auth::user()`) dalam tag `<user_context>...</user_context>`.
-  - [ ] Panggil Laravel AI SDK Agent yang sesuai, catat metrik ke `ai_requests` (tanpa menyimpan raw prompt/response), dan tangani error jaringan, timeout, invalid output, atau HTTP `429 / 5xx` dengan aman (**tidak** mengurangi kuota).
-  - [ ] Simpan hasil terstruktur ke `ai_action_drafts` dengan `status = 'pending'` dan `expires_at = now()->addHours(24)`.
-  - [ ] `confirmDraft(AiActionDraft $draft, array $confirmedPayload)`: eksekusi penulisan ke `tasks` / `habits` (menggunakan `TaskService` / `HabitService`) di dalam `DB::transaction()`, ubah status draft menjadi `confirmed`, dan isi `resulting_entity_ids`.
-  - [ ] `discardDraft(AiActionDraft $draft)`: ubah status menjadi `discarded` tanpa menyentuh tabel `tasks` / `habits`.
+- [x] Buat `App\Services\Ai\AiQuotaService`:
+  - [x] Method `#[\NoDiscard]` untuk mengecek apakah sisa kuota harian (`reset_period = YYYY-MM-DD` berdasarkan timezone user) masih tersedia sesuai `users.plan`.
+  - [x] Method untuk mencatat pemakaian kuota ke `ai_usage` **hanya** setelah respons valid diterima dari Gemini API.
+- [x] Buat `App\Services\Ai\AiGatewayService`:
+  - [x] Validasi entitlement fitur (mis. `HabitCoachAgent` membutuhkan minimal 1 habit aktif) dan kuota harian via `AiQuotaService`.
+  - [x] Bangun konteks minimal milik user (hanya milik `Auth::user()`) dalam tag `<user_context>...</user_context>`.
+  - [x] Panggil Laravel AI SDK Agent yang sesuai, catat metrik ke `ai_requests` (tanpa menyimpan raw prompt/response), dan tangani error jaringan, timeout, invalid output, atau HTTP `429 / 5xx` dengan aman (**tidak** mengurangi kuota).
+  - [x] Simpan hasil terstruktur ke `ai_action_drafts` dengan `status = 'pending'` dan `expires_at = now()->addHours(24)`.
+  - [x] `confirmDraft(AiActionDraft $draft, array $confirmedPayload)`: eksekusi penulisan ke `tasks` / `habits` (menggunakan `TaskService` / `HabitService`) di dalam `DB::transaction()`, ubah status draft menjadi `confirmed`, dan isi `resulting_entity_ids`.
+  - [x] `discardDraft(AiActionDraft $draft)`: ubah status menjadi `discarded` tanpa menyentuh tabel `tasks` / `habits`.
 
 ### 4.6 Thin Controllers & UI (Blade + Alpine.js)
-- [ ] Buat `App\Http\Controllers\AiController` dan `App\Http\Controllers\AiDraftController` (thin orchestrators: FormRequest -> `$this->authorize()` -> `AiGatewayService` -> response).
-- [ ] Bangun UI OurTask AI (Blade + Alpine.js bilingual):
-  - [ ] Panel input prompt & pemilihan fitur AI, indikator sisa kuota harian, serta pemberitahuan privasi Gemini Free Tier.
-  - [ ] Kartu pratinjau *Draft Review Card* (edit item, hapus item tertentu, tombol **Discard**, tombol **Confirm**).
-  - [ ] Penanganan error `429` / timeout yang mempertahankan teks input pengguna di form.
+- [x] Buat `App\Http\Controllers\AiController` dan `App\Http\Controllers\AiDraftController` (thin orchestrators: FormRequest -> `$this->authorize()` -> `AiGatewayService` -> response).
+- [x] Bangun UI OurTask AI (Blade + Alpine.js bilingual):
+  - [x] Panel input prompt & pemilihan fitur AI, indikator sisa kuota harian, serta pemberitahuan privasi Gemini Free Tier.
+  - [x] Kartu pratinjau *Draft Review Card* (edit item, hapus item tertentu, tombol **Discard**, tombol **Confirm**).
+  - [x] Penanganan error `429` / timeout yang mempertahankan teks input pengguna di form.
 
 ### 4.7 Kriteria Pengujian Phase 4 (`php artisan test`)
-- [ ] **Pest Unit & Feature Tests (`tests/Unit/Services/Ai/`, `tests/Feature/Ai/`):**
-  - [ ] **AC-01 (Data Isolation):** User A tidak bisa melihat, mengedit, mengonfirmasi, atau membuang `AiActionDraft` milik User B; konteks yang dikirim ke Agent hanya berisi data milik user bersangkutan.
-  - [ ] **AC-06 (Laravel AI SDK Agent Faking & Human-in-the-Loop):** Menggunakan *Agent faking* bawaan Laravel 13 AI SDK (tanpa memukul API Gemini asli), request ke endpoint AI menyimpan draft `pending` di `ai_action_drafts` dan **tidak** menambah baris ke `tasks`/`habits`; setelah `confirm` dipanggil, task/habit baru tercipta dalam transaksi dan `ai_usage` bertambah.
-  - [ ] **AC-07 (AI Error & Quota Safety):** Simulasi error HTTP 429, timeout, atau invalid output dari provider ditangani dengan aman, mengembalikan pesan ramah, dan **tidak** mengurangi kuota harian user; user yang kehabisan kuota ditolak sebelum memanggil provider.
-- [ ] Jalankan `php artisan test` dan pastikan seluruh test Phase 1–4 lulus (*green*).
+- [x] **Pest Unit & Feature Tests (`tests/Unit/Services/Ai/`, `tests/Feature/Ai/`):**
+  - [x] **AC-01 (Data Isolation):** User A tidak bisa melihat, mengedit, mengonfirmasi, atau membuang `AiActionDraft` milik User B; konteks yang dikirim ke Agent hanya berisi data milik user bersangkutan.
+  - [x] **AC-06 (Laravel AI SDK Agent Faking & Human-in-the-Loop):** Menggunakan *Agent faking* bawaan Laravel 13 AI SDK (tanpa memukul API Gemini asli), request ke endpoint AI menyimpan draft `pending` di `ai_action_drafts` dan **tidak** menambah baris ke `tasks`/`habits`; setelah `confirm` dipanggil, task/habit baru tercipta dalam transaksi dan `ai_usage` bertambah.
+  - [x] **AC-07 (AI Error & Quota Safety):** Simulasi error HTTP 429, timeout, atau invalid output dari provider ditangani dengan aman, mengembalikan pesan ramah, dan **tidak** mengurangi kuota harian user; user yang kehabisan kuota ditolak sebelum memanggil provider.
+- [x] Jalankan `php artisan test` dan pastikan seluruh test Phase 1–4 lulus (*green*).
 
 ---
 
