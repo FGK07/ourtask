@@ -221,4 +221,20 @@ return [
         'habit_weekdays_required' => 'Please select at least one day of the week.',
         'habit_weekdays_invalid' => 'Selected weekdays must be valid ISO days (1-7).',
     ],
+
+    'errors' => [
+        'back_home' => 'Back to OurTask',
+        '403' => [
+            'title' => 'Access Denied',
+            'message' => 'You do not have permission to access this resource, or you have reached your plan limit.',
+        ],
+        '404' => [
+            'title' => 'Page Not Found',
+            'message' => 'The page or resource you are looking for could not be found.',
+        ],
+        '429' => [
+            'title' => 'Too Many Requests',
+            'message' => 'You have sent too many requests in a short time. Please wait a moment and try again.',
+        ],
+    ],
 ];

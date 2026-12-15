@@ -19,8 +19,16 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#7655D9">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
         <title>{{ config('app.name', __('ourtask.app_name')) }}</title>
+
+        <!-- PWA Manifest & Icons -->
+        <link rel="manifest" href="/manifest.json">
+        <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
+        <link rel="apple-touch-icon" href="/icons/icon-192.svg">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -226,5 +234,13 @@
                 </form>
             </div>
         </div>
+
+        <script>
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js').catch(() => {});
+                });
+            }
+        </script>
     </body>
 </html>

@@ -227,20 +227,20 @@ Fokus pada integrasi **Laravel 13 AI SDK (`laravel/ai`)** dengan provider Google
 Fokus pada penjadwalan tugas latar belakang, kapabilitas PWA, audit bilingual/tema/error-matrix, serta regresi penuh seluruh aplikasi.
 
 ### 5.1 Scheduler & Queue Hardening (`routes/console.php`)
-- [ ] Pastikan konfigurasi queue menggunakan driver `database` (dengan dukungan failover queue driver Laravel 13) untuk kompatibilitas shared hosting.
-- [ ] Buat scheduled command/job di `routes/console.php` untuk menandai `ai_action_drafts` yang melewati `expires_at` (`status = 'pending'` -> `status = 'expired'`).
-- [ ] Tambahkan tes Pest untuk command/job kedaluwarsa draft AI.
+- [x] Pastikan konfigurasi queue menggunakan driver `database` (dengan dukungan failover queue driver Laravel 13) untuk kompatibilitas shared hosting.
+- [x] Buat scheduled command/job di `routes/console.php` untuk menandai `ai_action_drafts` yang melewati `expires_at` (`status = 'pending'` -> `status = 'expired'`).
+- [x] Tambahkan tes Pest untuk command/job kedaluwarsa draft AI.
 
 ### 5.2 Progressive Web App (PWA)
-- [ ] Buat `public/manifest.json` dengan nama aplikasi **OurTask**, warna tema (`#7655D9`), background (`#F7F7FC` / `#12111A`), display `standalone`, dan ikon aplikasi.
-- [ ] Buat Service Worker dasar (`public/sw.js`) dan registrasikan di layout utama Blade agar aplikasi *installable* di desktop & mobile.
+- [x] Buat `public/manifest.json` dengan nama aplikasi **OurTask**, warna tema (`#7655D9`), background (`#F7F7FC` / `#12111A`), display `standalone`, dan ikon aplikasi.
+- [x] Buat Service Worker dasar (`public/sw.js`) dan registrasikan di layout utama Blade agar aplikasi *installable* di desktop & mobile.
 
 ### 5.3 UI/UX, Localization & Error Matrix Audit
-- [ ] Audit seluruh file Blade di `resources/views/` untuk memastikan **tidak ada** teks UI bahasa Indonesia atau Inggris yang di-hardcode (semua memakai `__('...')` dengan terjemahan lengkap di `lang/id/*.php` dan `lang/en/*.php`).
-- [ ] Audit konsistensi tema `light`, `dark`, dan `system` menggunakan kelas `dark:` Tailwind dan design tokens brand.
-- [ ] Verifikasi *Error Handling Matrix* pada frontend & backend (`422` validasi per kolom, `403` akses ditolak / batas Freemium, `429` kuota/sibuk AI tanpa menghapus input).
+- [x] Audit seluruh file Blade di `resources/views/` untuk memastikan **tidak ada** teks UI bahasa Indonesia atau Inggris yang di-hardcode (semua memakai `__('...')` dengan terjemahan lengkap di `lang/id/*.php` dan `lang/en/*.php`).
+- [x] Audit konsistensi tema `light`, `dark`, dan `system` menggunakan kelas `dark:` Tailwind dan design tokens brand.
+- [x] Verifikasi *Error Handling Matrix* pada frontend & backend (`422` validasi per kolom, `403` akses ditolak / batas Freemium, `429` kuota/sibuk AI tanpa menghapus input).
 
 ### 5.4 Final Quality Gate & Full Regression (`php artisan test`)
-- [ ] Periksa seluruh file PHP memiliki `declare(strict_types=1);` dan mematuhi aturan *Thin Controllers, FormRequest, Service Layering, BelongsToUser + Policy*.
-- [ ] Jalankan `vendor/bin/pint --test` untuk memastikan standar format kode Laravel terpenuhi.
-- [ ] Jalankan seluruh suite pengujian `php artisan test` (dengan deprecation notices PHP 8.5 aktif) dan pastikan **seluruh** kriteria penerimaan **AC-00 sampai AC-07** lulus 100% (*green*).
+- [x] Periksa seluruh file PHP memiliki `declare(strict_types=1);` dan mematuhi aturan *Thin Controllers, FormRequest, Service Layering, BelongsToUser + Policy*.
+- [x] Jalankan `vendor/bin/pint --test` untuk memastikan standar format kode Laravel terpenuhi.
+- [x] Jalankan seluruh suite pengujian `php artisan test` (dengan deprecation notices PHP 8.5 aktif) dan pastikan **seluruh** kriteria penerimaan **AC-00 sampai AC-07** lulus 100% (*green*).

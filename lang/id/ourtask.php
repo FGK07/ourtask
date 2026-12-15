@@ -221,4 +221,20 @@ return [
         'habit_weekdays_required' => 'Pilih minimal satu hari dalam seminggu.',
         'habit_weekdays_invalid' => 'Hari yang dipilih harus valid (1-7).',
     ],
+
+    'errors' => [
+        'back_home' => 'Kembali ke OurTask',
+        '403' => [
+            'title' => 'Akses Ditolak',
+            'message' => 'Anda tidak memiliki izin untuk mengakses halaman ini, atau Anda telah mencapai batas paket Anda.',
+        ],
+        '404' => [
+            'title' => 'Halaman Tidak Ditemukan',
+            'message' => 'Halaman atau data yang Anda cari tidak dapat ditemukan.',
+        ],
+        '429' => [
+            'title' => 'Terlalu Banyak Permintaan',
+            'message' => 'Anda mengirim terlalu banyak permintaan dalam waktu singkat. Silakan tunggu sebentar dan coba lagi.',
+        ],
+    ],
 ];
