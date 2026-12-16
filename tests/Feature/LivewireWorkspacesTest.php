@@ -7,6 +7,7 @@ use App\Enums\AiDraftStatus;
 use App\Enums\HabitFrequencyType;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Enums\UserPlan;
 use App\Livewire\Ai\AiWorkspace;
 use App\Livewire\Calendar\CalendarWorkspace;
 use App\Livewire\Dashboard\DashboardInteractive;
@@ -480,4 +481,31 @@ it('renders reports page, switches timeframes and sub-tabs, and enforces user is
         ->assertSet('activeTab', 'productivity')
         ->call('setTab', 'insights')
         ->assertSet('activeTab', 'insights');
+});
+
+it('renders settings and billing subscription tabs on profile page', function (): void {
+    $freeUser = User::factory()->create(['plan' => UserPlan::Free, 'locale' => 'en']);
+    $proUser = User::factory()->create(['plan' => UserPlan::Pro, 'locale' => 'en']);
+
+    $this->actingAs($freeUser)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Settings &amp; Subscription', false)
+        ->assertSee('Account &amp; Profile', false)
+        ->assertSee('Billing &amp; Subscription', false);
+
+    $this->actingAs($freeUser)
+        ->get(route('profile.edit', ['tab' => 'billing']))
+        ->assertOk()
+        ->assertSee('Free Plan')
+        ->assertSee('Rp29.000')
+        ->assertSee('Rp249.000')
+        ->assertSee('OurTask Pro Checkout')
+        ->assertSee('QRIS');
+
+    $this->actingAs($proUser)
+        ->get(route('profile.edit', ['tab' => 'billing']))
+        ->assertOk()
+        ->assertSee('OurTask Pro')
+        ->assertSee('You are currently enjoying all OurTask Pro features.');
 });

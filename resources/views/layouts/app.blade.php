@@ -279,9 +279,13 @@
                         {{ __('ourtask.upgrade.current_plan') }} — {{ __('ourtask.upgrade.coming_soon') }}
                     </div>
 
-                    <div class="flex justify-end">
+                    <div class="flex items-center justify-end gap-2">
+                        <a href="{{ route('profile.edit', ['tab' => 'billing']) }}"
+                           class="px-4 py-2 rounded-lg font-label text-label-md btn-primary-gradient text-white">
+                            {{ __('ourtask.settings.billing.upgrade_cta') }}
+                        </a>
                         <button type="button" @click="upgradeModal = false"
-                                class="px-4 py-2 rounded-lg font-label text-label-md bg-light-primary hover:bg-brand-purple-hover text-light-on-primary">
+                                class="px-4 py-2 rounded-lg font-label text-label-md border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface">
                             {{ __('ourtask.upgrade.close') }}
                         </button>
                     </div>
