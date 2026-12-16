@@ -367,6 +367,12 @@ return [
         'habit_targets_title' => 'Suggested Habit Targets',
         'subtasks_card_title' => 'Draft Subtasks',
         'chat_reply_label' => 'AI Assistant',
+        'new_chat' => 'New Chat',
+        'clear_history' => 'Clear History',
+        'history_cleared' => 'Chat history cleared.',
+        'status_saved' => 'Saved to Tasks',
+        'status_discarded' => 'Discarded',
+        'status_expired' => 'Expired',
         'features' => [
             'task_assistant' => 'Task Assistant',
             'task_breakdown' => 'Task Breakdown',

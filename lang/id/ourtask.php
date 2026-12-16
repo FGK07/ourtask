@@ -367,6 +367,12 @@ return [
         'habit_targets_title' => 'Saran Target Kebiasaan',
         'subtasks_card_title' => 'Draf Sub-tugas',
         'chat_reply_label' => 'Asisten AI',
+        'new_chat' => 'Obrolan Baru',
+        'clear_history' => 'Hapus Riwayat',
+        'history_cleared' => 'Riwayat percakapan telah dibersihkan.',
+        'status_saved' => 'Tersimpan ke Tugas',
+        'status_discarded' => 'Dibuang',
+        'status_expired' => 'Kedaluwarsa',
         'features' => [
             'task_assistant' => 'Asisten Tugas',
             'task_breakdown' => 'Pemecah Tugas',

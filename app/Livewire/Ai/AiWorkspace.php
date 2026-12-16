@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Livewire\Ai;
 
+use App\Enums\AiDraftStatus;
 use App\Enums\AiFeature;
 use App\Exceptions\AiProviderException;
 use App\Exceptions\AiQuotaExceededException;
 use App\Models\AiActionDraft;
+use App\Models\User;
 use App\Services\Ai\AiGatewayService;
 use App\Services\Ai\AiQuotaService;
 use App\Services\HabitService;
 use App\Services\TaskViewService;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -44,10 +48,19 @@ class AiWorkspace extends Component
     /** @var array<string, string> */
     public array $draftItemKeys = [];
 
+    /** @var array<int, array<string, mixed>> */
+    public array $chatHistory = [];
+
     public function mount(AiGatewayService $gatewayService): void
     {
         $this->dateFrom = now()->toDateString();
         $this->dateTo = now()->addDays(6)->toDateString();
+
+        $user = Auth::user();
+        if ($user !== null) {
+            $this->chatHistory = $this->loadChatHistory($user);
+        }
+
         $this->syncDraftItems($gatewayService);
     }
 
@@ -105,7 +118,7 @@ class AiWorkspace extends Component
         $effectivePrompt = trim((string) ($validated['prompt'] ?? $rawPrompt));
 
         try {
-            $gatewayService->generateDraft($user, [
+            $draft = $gatewayService->generateDraft($user, [
                 'feature_key' => $validated['featureKey'],
                 'prompt' => $effectivePrompt,
                 'task_id' => $validated['taskId'] ?? null,
@@ -116,6 +129,28 @@ class AiWorkspace extends Component
 
             $this->lastPrompt = $effectivePrompt;
             $this->prompt = '';
+
+            if ($effectivePrompt !== '') {
+                $this->appendChatEntry($user, [
+                    'id' => (string) Str::uuid(),
+                    'role' => 'user',
+                    'feature_key' => (string) $validated['featureKey'],
+                    'content' => $effectivePrompt,
+                    'created_at' => now()->toIso8601String(),
+                ]);
+            }
+
+            $this->appendChatEntry($user, [
+                'id' => (string) Str::uuid(),
+                'role' => 'assistant',
+                'feature_key' => $draft->feature_key,
+                'draft_id' => (string) $draft->id,
+                'draft_status' => $draft->status->value,
+                'payload' => $draft->proposed_payload ?? [],
+                'expires_at' => $draft->expires_at?->toIso8601String(),
+                'created_at' => now()->toIso8601String(),
+            ]);
+
             $this->syncDraftItems($gatewayService);
 
             $this->dispatch('notify', type: 'success', message: __('ourtask.ai.draft_generated'));
@@ -159,8 +194,9 @@ class AiWorkspace extends Component
         }
 
         try {
-            $gatewayService->confirmDraft($user, $draft, $editedPayload);
+            $confirmed = $gatewayService->confirmDraft($user, $draft, $editedPayload);
             unset($this->draftItems[$draftId], $this->draftItemKeys[$draftId]);
+            $this->updateHistoryDraftStatus($user, $draftId, AiDraftStatus::Confirmed->value, $confirmed->proposed_payload ?? []);
 
             $this->dispatch('notify', type: 'success', message: __('ourtask.ai.draft_confirmed'));
         } catch (AuthorizationException|ValidationException $exception) {
@@ -170,6 +206,7 @@ class AiWorkspace extends Component
 
     public function discardDraft(string $draftId, AiGatewayService $gatewayService): void
     {
+        $user = Auth::user();
         $draft = AiActionDraft::query()->findOrFail($draftId);
         Gate::authorize('discard', $draft);
 
@@ -177,10 +214,29 @@ class AiWorkspace extends Component
             $gatewayService->discardDraft($draft);
             unset($this->draftItems[$draftId], $this->draftItemKeys[$draftId]);
 
+            if ($user !== null) {
+                $this->updateHistoryDraftStatus($user, $draftId, AiDraftStatus::Discarded->value);
+            }
+
             $this->dispatch('notify', type: 'success', message: __('ourtask.ai.draft_discarded'));
         } catch (ValidationException $exception) {
             $this->dispatch('notify', type: 'error', message: $exception->getMessage());
         }
+    }
+
+    public function clearHistory(): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        session()->forget($this->chatHistorySessionKey($user));
+        session()->put($this->chatClearedAtSessionKey($user), now()->toIso8601String());
+        $this->chatHistory = [];
+        $this->lastPrompt = '';
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.history_cleared'));
     }
 
     public function render(
@@ -192,7 +248,7 @@ class AiWorkspace extends Component
         Gate::authorize('viewAny', AiActionDraft::class);
 
         $user = Auth::user();
-        $drafts = $gatewayService->listPendingDrafts($user);
+        $drafts = $gatewayService->listPendingDrafts($user)->sortBy('created_at')->values();
 
         foreach ($drafts as $draft) {
             if (! array_key_exists($draft->id, $this->draftItems)) {
@@ -204,9 +260,31 @@ class AiWorkspace extends Component
             }
         }
 
+        $historyDraftIds = collect($this->chatHistory)
+            ->pluck('draft_id')
+            ->filter()
+            ->all();
+
+        $clearedAt = session()->get($this->chatClearedAtSessionKey($user));
+
+        $unlinkedDrafts = $drafts
+            ->reject(function (AiActionDraft $draft) use ($historyDraftIds, $clearedAt): bool {
+                if (in_array((string) $draft->id, $historyDraftIds, true)) {
+                    return true;
+                }
+
+                if (is_string($clearedAt) && $draft->created_at !== null) {
+                    return $draft->created_at->lte(CarbonImmutable::parse($clearedAt));
+                }
+
+                return false;
+            })
+            ->values();
+
         return view('livewire.ai.ai-workspace', [
             'quota' => $quotaService->quotaSummary($user),
             'drafts' => $drafts,
+            'unlinkedDrafts' => $unlinkedDrafts,
             'rootTasks' => $taskViewService->allTasks($user)->whereNull('parent_task_id')->values(),
             'activeHabitsCount' => $habitService->listActive($user)->count(),
             'isPro' => $user->isPro(),
@@ -249,5 +327,57 @@ class AiWorkspace extends Component
             AiFeature::HabitCoach->value => 'suggested_habits',
             default => null,
         };
+    }
+
+    private function chatHistorySessionKey(User $user): string
+    {
+        return "ai_chat_history_{$user->id}";
+    }
+
+    private function chatClearedAtSessionKey(User $user): string
+    {
+        return "ai_chat_cleared_at_{$user->id}";
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function loadChatHistory(User $user): array
+    {
+        $history = session()->get($this->chatHistorySessionKey($user), []);
+
+        return is_array($history) ? array_values($history) : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     */
+    private function appendChatEntry(User $user, array $entry): void
+    {
+        $this->chatHistory[] = $entry;
+        $this->chatHistory = array_slice($this->chatHistory, -30);
+        session()->put($this->chatHistorySessionKey($user), $this->chatHistory);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $payload
+     */
+    private function updateHistoryDraftStatus(User $user, string $draftId, string $status, ?array $payload = null): void
+    {
+        $updated = false;
+
+        foreach ($this->chatHistory as $index => $entry) {
+            if (($entry['role'] ?? null) === 'assistant' && ($entry['draft_id'] ?? null) === $draftId) {
+                $this->chatHistory[$index]['draft_status'] = $status;
+                if ($payload !== null) {
+                    $this->chatHistory[$index]['payload'] = $payload;
+                }
+                $updated = true;
+            }
+        }
+
+        if ($updated) {
+            session()->put($this->chatHistorySessionKey($user), $this->chatHistory);
+        }
     }
 }

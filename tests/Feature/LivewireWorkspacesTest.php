@@ -491,6 +491,44 @@ it('keeps other mode selected after generate and renders conversational bubble w
     expect(Task::query()->where('user_id', $user->id)->count())->toBe(0);
 });
 
+it('persists chronological chat history in user session without duplicate responses and clears on clearHistory', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+
+    GeneralChatAgent::fake([
+        [
+            'reply' => 'Unique AI Reply One',
+            'bullet_points' => [],
+        ],
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(AiWorkspace::class)
+        ->call('selectQuickAction', 'other')
+        ->call('generate', 'First user question')
+        ->assertSee('First user question')
+        ->assertSee('Unique AI Reply One');
+
+    $sessionKey = "ai_chat_history_{$user->id}";
+    expect(session()->get($sessionKey))->toHaveCount(2);
+
+    // Re-mount component (simulating navigation away and back / page reload)
+    $remounted = Livewire::actingAs($user)->test(AiWorkspace::class);
+    $html = $remounted->html();
+
+    expect(substr_count($html, '>First user question</p>'))->toBe(1);
+    expect(substr_count($html, '>Unique AI Reply One</p>'))->toBe(1);
+
+    // Clear history removes session entry and resets view to welcome message
+    $remounted
+        ->call('clearHistory')
+        ->assertSet('chatHistory', [])
+        ->assertDispatched('notify', type: 'success')
+        ->assertDontSee('First user question')
+        ->assertSee(__('ourtask.ai.welcome_message'));
+
+    expect(session()->has($sessionKey))->toBeFalse();
+});
+
 it('renders reports page, switches timeframes and sub-tabs, and enforces user isolation in ReportsWorkspace', function (): void {
     $owner = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
     $other = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
