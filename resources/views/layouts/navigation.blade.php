@@ -63,10 +63,10 @@
             <!-- Projects -->
             <div x-data="{ openProjects: {{ request()->routeIs('projects.*') ? 'true' : 'false' }} }" class="flex flex-col gap-gutter-xs">
                 <div class="flex items-center justify-between px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ request()->routeIs('projects.*') ? $navActive : $navIdle }}">
-                    <button type="button" @click="openProjects = !openProjects" class="flex items-center gap-gutter-md flex-1 text-left">
+                    <a href="{{ route('projects.index') }}" class="flex items-center gap-gutter-md flex-1 text-left">
                         <x-icon name="layers" class="w-5 h-5" />
                         <span>{{ __('ourtask.nav.projects') }}</span>
-                    </button>
+                    </a>
                     <button type="button"
                             @click="newProjectModal = true"
                             title="{{ __('ourtask.nav.new_project') }}"

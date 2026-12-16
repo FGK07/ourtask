@@ -6,9 +6,12 @@ use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Livewire\Dashboard\DashboardInteractive;
 use App\Livewire\Habits\HabitWorkspace;
+use App\Livewire\Projects\ProjectDetail;
+use App\Livewire\Projects\ProjectWorkspace;
 use App\Livewire\Tasks\QuickCreateTaskModal;
 use App\Livewire\Tasks\TaskWorkspace;
 use App\Models\Habit;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Livewire\Livewire;
@@ -198,4 +201,73 @@ it('moves tasks across Kanban columns via moveTask and enforces authorization', 
         ->assertDispatched('notify', type: 'error');
 
     expect($task->refresh()->status)->toBe(TaskStatus::Todo);
+});
+
+it('creates, edits, archives, unarchives, and deletes projects reactively in ProjectWorkspace', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    $component = Livewire::actingAs($user)
+        ->test(ProjectWorkspace::class)
+        ->call('openCreateModal')
+        ->assertSet('showModal', true)
+        ->set('name', 'Stitch Project Alpha')
+        ->set('description', 'Project description')
+        ->set('color', '#7655D9')
+        ->call('saveProject')
+        ->assertSet('showModal', false)
+        ->assertDispatched('notify', type: 'success');
+
+    $project = Project::query()->where('user_id', $user->id)->where('name', 'Stitch Project Alpha')->firstOrFail();
+
+    $component
+        ->call('openEditModal', $project->id)
+        ->set('name', 'Stitch Project Beta')
+        ->call('saveProject')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($project->refresh()->name)->toBe('Stitch Project Beta');
+
+    $component
+        ->call('archiveProject', $project->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($project->refresh()->isArchived())->toBeTrue();
+
+    $component
+        ->call('unarchiveProject', $project->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($project->refresh()->isArchived())->toBeFalse();
+
+    $component
+        ->call('deleteProject', $project->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect(Project::query()->find($project->id))->toBeNull();
+});
+
+it('adds and toggles tasks reactively in ProjectDetail and enforces authorization', function (): void {
+    $owner = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $other = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $project = Project::factory()->for($owner)->create(['name' => 'Detail Project']);
+
+    $component = Livewire::actingAs($owner)
+        ->test(ProjectDetail::class, ['project' => $project])
+        ->set('newTaskTitle', 'Project Detail Task')
+        ->call('addTask')
+        ->assertDispatched('notify', type: 'success');
+
+    $task = Task::query()->where('project_id', $project->id)->where('title', 'Project Detail Task')->firstOrFail();
+
+    $component
+        ->call('toggleTaskComplete', $task->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
+
+    Livewire::actingAs($other)
+        ->test(ProjectDetail::class, ['project' => $project])
+        ->assertNotFound();
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
 });
