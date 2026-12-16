@@ -4,9 +4,10 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#7655D9">
-        <title>@yield('code') — {{ __('ourtask.app_name') }}</title>
+        <title>@yield('code') — OurTask | Task Management</title>
+        <meta name="title" content="OurTask | Task Management">
         <link rel="manifest" href="/manifest.json">
-        <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
+        <link rel="icon" type="image/webp" href="{{ asset('icons/Icon OurTask.webp') }}">
         <script>
             (function () {
                 const mode = '{{ auth()->user()?->theme?->value ?? 'system' }}';

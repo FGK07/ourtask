@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\AiDraftController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HabitController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -14,9 +15,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -53,6 +54,12 @@ Route::middleware('auth')->group(function () {
     Route::patch('/habits/{habit}/archive', [HabitController::class, 'archive'])->name('habits.archive');
     Route::patch('/habits/{habit}/unarchive', [HabitController::class, 'unarchive'])->name('habits.unarchive');
     Route::delete('/habits/{habit}', [HabitController::class, 'destroy'])->name('habits.destroy');
+
+    // Calendar
+    Route::view('/calendar', 'calendar.index')->name('calendar.index');
+
+    // Reports & Analytics
+    Route::view('/reports', 'reports.index')->name('reports.index');
 
     // OurTask AI
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');

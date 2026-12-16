@@ -3,15 +3,161 @@
 @tailwind utilities;
 
 :root {
-    --ot-primary: #7655D9;
-    --ot-accent: #25B987;
-    --ot-surface: #F7F7FC;
-    --ot-ink: #242238;
+    /* BRAND */
+    --brand-primary: #7655D9;
+    --brand-primary-hover: #6242C4;
+    --brand-primary-dark: #5033A9;
+    --brand-accent: #25B987;
+
+    /* PURPLE SCALE */
+    --purple-50: #F5F2FF;
+    --purple-100: #EAE3FF;
+    --purple-200: #D4C5FF;
+    --purple-300: #B69BFF;
+    --purple-400: #9675F2;
+    --purple-500: #7655D9;
+    --purple-600: #6242C4;
+    --purple-700: #5033A9;
+    --purple-800: #402987;
+    --purple-900: #30205F;
+    --purple-950: #21163F;
+
+    /* GREEN SCALE */
+    --green-50: #EDFCF5;
+    --green-100: #D6F7E8;
+    --green-200: #A9EED0;
+    --green-300: #75DDB4;
+    --green-400: #45CB9B;
+    --green-500: #25B987;
+    --green-600: #168F69;
+    --green-700: #117353;
+    --green-800: #105B44;
+    --green-900: #104A39;
+    --green-950: #082E23;
+
+    /* NEUTRAL SCALE */
+    --neutral-0: #FFFFFF;
+    --neutral-50: #F7F7FC;
+    --neutral-100: #F0EFF6;
+    --neutral-200: #E7E7F2;
+    --neutral-300: #D5D4E2;
+    --neutral-400: #B5B3C6;
+    --neutral-500: #9290A6;
+    --neutral-600: #68667B;
+    --neutral-700: #49475C;
+    --neutral-800: #302E43;
+    --neutral-900: #242238;
+    --neutral-950: #171529;
+
+    /* SEMANTIC */
+    --success: #25B987;
+    --success-bg: #E8F8F1;
+    --warning: #D99016;
+    --warning-bg: #FFF6E5;
+    --danger: #E05260;
+    --danger-bg: #FFF0F1;
+    --info: #4385E8;
+    --info-bg: #EDF4FF;
+
+    /* LIGHT THEME */
+    --background: #F4F2FC;
+    --surface: #FFFFFF;
+    --surface-secondary: #F0EFF6;
+    --surface-elevated: #FFFFFF;
+    --text-primary: #242238;
+    --text-secondary: #68667B;
+    --text-muted: #9290A6;
+    --border: #E4DFF5;
+    --focus-ring: #B69BFF;
+
+    /* GRADIENTS */
+    --gradient-primary: linear-gradient(120deg, #7655D9, #9675F2);
+    --gradient-progress: linear-gradient(120deg, #25B987, #75DDB4);
+    --gradient-brand: linear-gradient(120deg, #7655D9, #25B987);
+
+    /* LEGACY ALIASES */
+    --ot-primary: var(--brand-primary);
+    --ot-accent: var(--brand-accent);
+    --ot-surface: var(--background);
+    --ot-ink: var(--text-primary);
 }
 
+[data-theme="dark"],
 .dark {
-    --ot-primary: #7655D9;
-    --ot-accent: #25B987;
-    --ot-surface: #12111A;
-    --ot-ink: #F4F4F8;
+    --background: #171529;
+    --surface: #242238;
+    --surface-secondary: #302E43;
+    --surface-elevated: #38354D;
+    --text-primary: #FFFFFF;
+    --text-secondary: #C5C2D5;
+    --text-muted: #9290A6;
+    --border: #49475C;
+    --brand-primary: #9675F2;
+    --brand-primary-hover: #B69BFF;
+    --brand-accent: #45CB9B;
+    --focus-ring: #B69BFF;
+
+    /* LEGACY ALIASES */
+    --ot-primary: var(--brand-primary);
+    --ot-accent: var(--brand-accent);
+    --ot-surface: var(--background);
+    --ot-ink: var(--text-primary);
+}
+
+.material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+}
+
+.ai-banner-gradient {
+    background: var(--gradient-primary);
+}
+
+.todays-focus-gradient {
+    background: linear-gradient(135deg, #EFE9FF 0%, #E2D6FF 100%);
+    border-color: #D4C5FF;
+}
+
+[data-theme="dark"] .todays-focus-gradient,
+.dark .todays-focus-gradient {
+    background: linear-gradient(135deg, #30205F 0%, #24194A 100%);
+    border-color: #49475C;
+}
+
+.btn-primary-gradient {
+    background: linear-gradient(135deg, #7655D9 0%, #8C68F2 100%);
+    box-shadow: 0 4px 14px rgba(118, 85, 217, 0.25);
+    color: #FFFFFF;
+}
+
+.btn-primary-gradient:hover {
+    background: linear-gradient(135deg, #6242C4 0%, #7655D9 100%);
+}
+
+.btn-primary-gradient:active {
+    background: linear-gradient(135deg, #5033A9 0%, #6242C4 100%);
+}
+
+.upgrade-card-gradient {
+    background: linear-gradient(180deg, #F5F2FF 0%, #E6DCFF 100%);
+}
+
+[data-theme="dark"] .upgrade-card-gradient,
+.dark .upgrade-card-gradient {
+    background: linear-gradient(180deg, var(--purple-900) 0%, var(--purple-950) 100%);
+}
+
+.progress-gradient {
+    background: var(--gradient-progress);
+}
+
+.fab-shadow {
+    box-shadow: 0 4px 14px rgba(118, 85, 217, 0.25);
 }

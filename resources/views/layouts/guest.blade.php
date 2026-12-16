@@ -6,21 +6,25 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#7655D9">
 
-        <title>{{ config('app.name', __('ourtask.app_name')) }}</title>
+        <title>OurTask | Task Management</title>
+        <meta name="title" content="OurTask | Task Management">
 
         <!-- PWA Manifest & Icons -->
         <link rel="manifest" href="/manifest.json">
-        <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
-        <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+        <link rel="icon" type="image/webp" href="{{ asset('icons/Icon OurTask.webp') }}">
+        <link rel="apple-touch-icon" href="{{ asset('icons/Icon OurTask.webp') }}">
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
         <script>
             (function () {
                 const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (isDark) document.documentElement.classList.add('dark');
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
             })();
         </script>
 
@@ -28,6 +32,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased bg-surface-light dark:bg-surface-dark text-ink-light dark:text-ink-dark">
+        <x-toast-notification />
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0">
             <div>
                 <a href="/" class="flex items-center gap-2.5 font-bold text-xl text-primary">

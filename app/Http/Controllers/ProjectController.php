@@ -25,9 +25,9 @@ class ProjectController extends Controller
     ) {}
 
     /**
-     * Display active projects (JSON or redirect).
+     * Display active projects.
      */
-    public function index(Request $request): JsonResponse|RedirectResponse
+    public function index(Request $request): View|JsonResponse
     {
         $this->authorize('viewAny', Project::class);
 
@@ -37,7 +37,10 @@ class ProjectController extends Controller
             return ProjectResource::collection($projects)->response();
         }
 
-        return redirect()->route('tasks.index', ['view' => 'inbox']);
+        return view('projects.index', [
+            'projects' => $projects,
+            'activeProjects' => $projects,
+        ]);
     }
 
     /**
