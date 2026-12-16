@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Ai\Agents\GeneralChatAgent;
 use App\Ai\Agents\TaskAssistantAgent;
 use App\Enums\AiDraftStatus;
 use App\Enums\HabitFrequencyType;
@@ -381,6 +382,8 @@ it('renders AI assistant page, selects quick actions, generates draft with faked
         ->call('selectQuickAction', 'daily_planner')
         ->assertSet('featureKey', 'daily_planner')
         ->call('selectQuickAction', 'other')
+        ->assertSet('featureKey', 'other')
+        ->call('selectQuickAction', 'task_assistant')
         ->assertSet('featureKey', 'task_assistant')
         ->call('useExample', 'Plan my release tasks for today')
         ->assertSet('prompt', 'Plan my release tasks for today')
@@ -460,6 +463,32 @@ it('dispatches optimistic chat lifecycle events and restores prompt on failure i
         ->assertSet('prompt', 'Preserve this failed prompt')
         ->assertDispatched('notify', type: 'error')
         ->assertDispatched('ai-generate-finished', status: 'error', restorePrompt: 'Preserve this failed prompt');
+});
+
+it('keeps other mode selected after generate and renders conversational bubble without Confirm & Save', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'id']);
+
+    GeneralChatAgent::fake([
+        [
+            'reply' => 'Halo! Ada yang bisa saya bantu hari ini untuk mengatur fokusmu?',
+            'bullet_points' => ['Mulai dari satu tugas terpenting', 'Ambil jeda singkat tiap 25 menit'],
+        ],
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(AiWorkspace::class)
+        ->call('selectQuickAction', 'other')
+        ->assertSet('featureKey', 'other')
+        ->call('generate', 'Halo, lagi capek banget nih')
+        ->assertSet('featureKey', 'other')
+        ->assertSet('prompt', '')
+        ->assertDispatched('ai-generate-finished', status: 'success')
+        ->assertSee('Halo! Ada yang bisa saya bantu hari ini untuk mengatur fokusmu?')
+        ->assertSee('Mulai dari satu tugas terpenting')
+        ->assertSee(__('ourtask.ai.copy'))
+        ->assertDontSee(__('ourtask.ai.confirm_save'));
+
+    expect(Task::query()->where('user_id', $user->id)->count())->toBe(0);
 });
 
 it('renders reports page, switches timeframes and sub-tabs, and enforces user isolation in ReportsWorkspace', function (): void {

@@ -53,12 +53,6 @@ class AiWorkspace extends Component
 
     public function selectQuickAction(string $action): void
     {
-        if ($action === 'other') {
-            $this->featureKey = AiFeature::TaskAssistant->value;
-
-            return;
-        }
-
         $feature = AiFeature::tryFrom($action);
         if ($feature !== null) {
             $this->featureKey = $feature->value;

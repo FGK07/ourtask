@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Ai;
 
 use App\Ai\Agents\DailyPlannerAgent;
+use App\Ai\Agents\GeneralChatAgent;
 use App\Ai\Agents\HabitCoachAgent;
 use App\Ai\Agents\ProductivityInsightsAgent;
 use App\Ai\Agents\TaskAssistantAgent;
@@ -344,6 +345,7 @@ class AiGatewayService
             AiFeature::DailyPlanner => new DailyPlannerAgent($locale),
             AiFeature::Insights => new ProductivityInsightsAgent($locale),
             AiFeature::HabitCoach => new HabitCoachAgent($locale),
+            AiFeature::Other => new GeneralChatAgent($locale),
         };
     }
 
@@ -494,6 +496,11 @@ class AiGatewayService
                     })->all(),
                 ];
             })(),
+
+            AiFeature::Other => [
+                'local_today' => $localToday,
+                'timezone' => $timezone,
+            ],
         };
     }
 
@@ -512,6 +519,12 @@ class AiGatewayService
      */
     private function isValidStructuredOutput(AiFeature $feature, array $structured): bool
     {
+        if ($feature === AiFeature::Other) {
+            $reply = $structured['reply'] ?? $structured['summary'] ?? null;
+
+            return is_string($reply) && trim($reply) !== '';
+        }
+
         if (! isset($structured['summary']) || ! is_string($structured['summary']) || trim($structured['summary']) === '') {
             return false;
         }
@@ -595,6 +608,15 @@ class AiGatewayService
                         ? (string) $item['frequency_type']
                         : 'daily',
                 ])
+                ->values()
+                ->all();
+        }
+
+        if ($feature === AiFeature::Other) {
+            $structured['reply'] = trim((string) ($structured['reply'] ?? $structured['summary'] ?? ''));
+            $structured['bullet_points'] = collect($structured['bullet_points'] ?? [])
+                ->filter(fn ($point): bool => is_string($point) && trim($point) !== '')
+                ->map(fn (string $point): string => trim($point))
                 ->values()
                 ->all();
         }

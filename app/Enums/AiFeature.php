@@ -11,4 +11,5 @@ enum AiFeature: string
     case DailyPlanner = 'daily_planner';
     case Insights = 'insights';
     case HabitCoach = 'habit_coach';
+    case Other = 'other';
 }

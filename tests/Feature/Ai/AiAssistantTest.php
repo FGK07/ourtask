@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Ai\Agents\DailyPlannerAgent;
+use App\Ai\Agents\GeneralChatAgent;
 use App\Ai\Agents\HabitCoachAgent;
 use App\Ai\Agents\ProductivityInsightsAgent;
 use App\Ai\Agents\TaskAssistantAgent;
@@ -341,4 +342,27 @@ test('provider HTTP errors include sanitized detail when app.debug is true and h
     expect($prodResponse->json('message'))
         ->toBe(__('ourtask.ai.provider_busy'))
         ->not->toContain('HTTP 404');
+});
+
+test('other mode generates conversational reply without mutating tasks or habits', function (): void {
+    $user = User::factory()->create(['locale' => 'en']);
+
+    GeneralChatAgent::fake([
+        [
+            'reply' => 'Take a deep breath. Focus on one small win right now.',
+            'bullet_points' => ['Drink a glass of water', 'Pick one 10-minute task'],
+        ],
+    ]);
+
+    $response = $this->actingAs($user)->postJson(route('ai.generate'), [
+        'feature_key' => 'other',
+        'prompt' => 'I feel overwhelmed today',
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('draft.feature_key', 'other')
+        ->assertJsonPath('draft.proposed_payload.reply', 'Take a deep breath. Focus on one small win right now.');
+
+    expect(Task::query()->withoutGlobalScopes()->where('user_id', $user->id)->count())->toBe(0);
+    expect(Habit::query()->withoutGlobalScopes()->where('user_id', $user->id)->count())->toBe(0);
 });

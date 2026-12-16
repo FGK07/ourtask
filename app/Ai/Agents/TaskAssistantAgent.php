@@ -24,7 +24,7 @@ class TaskAssistantAgent implements Agent, HasStructuredOutput
     public function instructions(): Stringable|string
     {
         return $this->buildBaseInstructions(
-            'You are OurTask AI Task Assistant. Convert the user request into structured, actionable task drafts. Only assign a project_id if it matches an active project id provided in <user_context>; otherwise set project_id to null.'
+            'You are OurTask AI Task Assistant. When the user asks to create or organize tasks, convert their request into structured, actionable task drafts in "tasks" (only assign a project_id if it matches an active project id in <user_context>; otherwise null). If the user is only greeting you or asking a general question without asking to create tasks, respond warmly in "summary" offering to help organize tasks and return an empty array [] for "tasks".'
         );
     }
 

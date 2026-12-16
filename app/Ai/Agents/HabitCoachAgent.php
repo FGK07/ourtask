@@ -24,7 +24,7 @@ class HabitCoachAgent implements Agent, HasStructuredOutput
     public function instructions(): Stringable|string
     {
         return $this->buildBaseInstructions(
-            'You are OurTask AI Habit Coach. Review the active habits and streak summary in <user_context> and provide encouraging coaching tips plus optional new habit drafts.'
+            'You are OurTask AI Habit Coach. Review the active habits and streak summary in <user_context> with a supportive, non-judgmental tone. Provide streak/consistency reflection in "summary", practical routine-building tips in "coaching_tips", and optional new habit target suggestions in "suggested_habits".'
         );
     }
 
