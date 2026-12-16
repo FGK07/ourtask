@@ -13,6 +13,7 @@ use App\Livewire\Dashboard\DashboardInteractive;
 use App\Livewire\Habits\HabitWorkspace;
 use App\Livewire\Projects\ProjectDetail;
 use App\Livewire\Projects\ProjectWorkspace;
+use App\Livewire\Reports\ReportsWorkspace;
 use App\Livewire\Tasks\QuickCreateTaskModal;
 use App\Livewire\Tasks\TaskWorkspace;
 use App\Models\AiActionDraft;
@@ -420,4 +421,63 @@ it('renders AI assistant page, selects quick actions, generates draft with faked
         ->assertNotFound();
 
     expect($otherDraft->refresh()->status)->toBe(AiDraftStatus::Pending);
+});
+
+it('renders reports page, switches timeframes and sub-tabs, and enforces user isolation in ReportsWorkspace', function (): void {
+    $owner = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+    $other = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+
+    $ownerProject = Project::factory()->for($owner)->create(['name' => 'Owner Analytics Project']);
+    $otherProject = Project::factory()->for($other)->create(['name' => 'Secret Other Project']);
+
+    Task::factory()->for($owner)->create([
+        'title' => 'Owner Report Task',
+        'project_id' => $ownerProject->id,
+        'status' => TaskStatus::Completed,
+        'due_date' => now('Asia/Jakarta')->toDateString(),
+    ]);
+
+    Task::factory()->for($other)->create([
+        'title' => 'Other Secret Task',
+        'project_id' => $otherProject->id,
+        'status' => TaskStatus::Completed,
+        'due_date' => now('Asia/Jakarta')->toDateString(),
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('reports.index'))
+        ->assertOk()
+        ->assertSeeLivewire(ReportsWorkspace::class);
+
+    Livewire::actingAs($owner)
+        ->test(ReportsWorkspace::class)
+        ->assertSet('timeframe', 'week')
+        ->assertSet('activeTab', 'overview')
+        ->assertSee('Owner Analytics Project')
+        ->assertDontSee('Secret Other Project')
+        ->assertViewHas('totalTasks', 1)
+        ->assertViewHas('completedTasks', 1)
+        ->assertViewHas('taskCompletionRate', 100)
+        ->call('setTimeframe', 'month')
+        ->assertSet('timeframe', 'month')
+        ->call('setTimeframe', 'quarter')
+        ->assertSet('timeframe', 'quarter')
+        ->call('setTimeframe', 'year')
+        ->assertSet('timeframe', 'year')
+        ->call('previousPeriod')
+        ->assertSet('periodOffset', -1)
+        ->call('nextPeriod')
+        ->assertSet('periodOffset', 0)
+        ->call('setTab', 'tasks')
+        ->assertSet('activeTab', 'tasks')
+        ->assertSee('Owner Report Task')
+        ->assertDontSee('Other Secret Task')
+        ->call('setTab', 'projects')
+        ->assertSet('activeTab', 'projects')
+        ->call('setTab', 'habits')
+        ->assertSet('activeTab', 'habits')
+        ->call('setTab', 'productivity')
+        ->assertSet('activeTab', 'productivity')
+        ->call('setTab', 'insights')
+        ->assertSet('activeTab', 'insights');
 });

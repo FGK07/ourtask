@@ -58,6 +58,9 @@ Route::middleware('auth')->group(function () {
     // Calendar
     Route::view('/calendar', 'calendar.index')->name('calendar.index');
 
+    // Reports & Analytics
+    Route::view('/reports', 'reports.index')->name('reports.index');
+
     // OurTask AI
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
     Route::post('/ai/generate', [AiController::class, 'generate'])->name('ai.generate');

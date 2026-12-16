@@ -121,8 +121,9 @@
             </a>
 
             <!-- Reports -->
-            <a href="{{ route('dashboard') }}#productivity-overview"
-               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ $navIdle }}">
+            <a href="{{ route('reports.index') }}"
+               @if(request()->routeIs('reports.*')) aria-current="page" @endif
+               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ request()->routeIs('reports.*') ? $navActive : $navIdle }}">
                 <x-icon name="bar_chart" class="w-5 h-5" />
                 <span>{{ __('ourtask.nav.reports') }}</span>
             </a>
