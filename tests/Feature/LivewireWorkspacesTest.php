@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
+use App\Livewire\Dashboard\DashboardInteractive;
+use App\Livewire\Habits\HabitWorkspace;
+use App\Livewire\Tasks\QuickCreateTaskModal;
+use App\Livewire\Tasks\TaskWorkspace;
+use App\Models\Habit;
+use App\Models\Task;
+use App\Models\User;
+use Livewire\Livewire;
+
+it('allows creating, completing, editing, subtasking, and deleting tasks reactively in TaskWorkspace', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    $component = Livewire::actingAs($user)
+        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->set('newTitle', 'Livewire Reactive Task')
+        ->set('newPriority', TaskPriority::High->value)
+        ->call('createTask')
+        ->assertDispatched('notify', type: 'success');
+
+    $task = Task::query()->where('title', 'Livewire Reactive Task')->firstOrFail();
+
+    $component
+        ->call('toggleComplete', $task->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
+
+    $component
+        ->call('toggleComplete', $task->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Todo);
+
+    $component
+        ->call('startEdit', $task->id)
+        ->set('editTitle', 'Updated Livewire Task')
+        ->call('updateTask')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->title)->toBe('Updated Livewire Task');
+
+    $component
+        ->set("subtaskTitles.{$task->id}", 'Subtask One')
+        ->call('addSubtask', $task->id)
+        ->assertDispatched('notify', type: 'success');
+
+    $subtask = Task::query()->where('parent_task_id', $task->id)->firstOrFail();
+    expect($subtask->title)->toBe('Subtask One');
+
+    $component
+        ->call('deleteTask', $task->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect(Task::query()->find($task->id))->toBeNull();
+});
+
+it('prevents TaskWorkspace from mutating another users task', function (): void {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $task = Task::factory()->for($owner)->create(['title' => 'Owner Only']);
+
+    Livewire::actingAs($other)
+        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->call('toggleComplete', $task->id)
+        ->assertDispatched('notify', type: 'error');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Todo);
+});
+
+it('allows toggling tasks and checking in habits in DashboardInteractive', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $task = Task::factory()->for($user)->create([
+        'title' => 'Dashboard Task',
+        'due_date' => now('Asia/Jakarta')->toDateString(),
+        'status' => TaskStatus::Todo,
+    ]);
+    $habit = Habit::factory()->for($user)->create(['name' => 'Drink Water']);
+
+    Livewire::actingAs($user)
+        ->test(DashboardInteractive::class)
+        ->call('toggleTask', $task->id)
+        ->assertDispatched('notify', type: 'success')
+        ->call('checkInHabit', $habit->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
+    expect($habit->logs()->count())->toBe(1);
+});
+
+it('enforces free tier 3-habit limit and supports check-in and edit in HabitWorkspace', function (): void {
+    $user = User::factory()->create(['plan' => 'free', 'timezone' => 'Asia/Jakarta']);
+    Habit::factory()->count(3)->for($user)->create();
+
+    Livewire::actingAs($user)
+        ->test(HabitWorkspace::class)
+        ->set('name', 'Fourth Habit')
+        ->call('createHabit')
+        ->assertSet('showUpgradeModal', true)
+        ->assertDispatched('notify', type: 'error');
+
+    expect(Habit::query()->where('user_id', $user->id)->count())->toBe(3);
+
+    $habit = Habit::query()->where('user_id', $user->id)->firstOrFail();
+
+    Livewire::actingAs($user)
+        ->test(HabitWorkspace::class)
+        ->call('checkIn', $habit->id)
+        ->assertDispatched('notify', type: 'success')
+        ->call('startEdit', $habit->id)
+        ->set('editName', 'Renamed Habit')
+        ->call('updateHabit')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($habit->refresh()->name)->toBe('Renamed Habit');
+});
+
+it('creates a task via QuickCreateTaskModal, closes modal, and dispatches events', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    Livewire::actingAs($user)
+        ->test(QuickCreateTaskModal::class)
+        ->call('openModal')
+        ->assertSet('open', true)
+        ->set('title', '')
+        ->call('save')
+        ->assertHasErrors(['title'])
+        ->assertSet('open', true)
+        ->assertDispatched('notify', type: 'error')
+        ->set('title', 'Global Modal Task')
+        ->set('priority', TaskPriority::High->value)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('open', false)
+        ->assertSet('title', '')
+        ->assertDispatched('task-created')
+        ->assertDispatched('notify', type: 'success');
+
+    expect(Task::query()->where('user_id', $user->id)->where('title', 'Global Modal Task')->exists())->toBeTrue();
+});
+
+it('switches cleanly from completed to board tab without keeping completed active', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    Livewire::actingAs($user)
+        ->test(TaskWorkspace::class, ['view' => 'all', 'filters' => ['show_completed' => true]])
+        ->assertSet('tab', 'completed')
+        ->assertSet('viewMode', 'list')
+        ->call('setTab', 'board')
+        ->assertSet('tab', 'board')
+        ->assertSet('viewMode', 'board')
+        ->call('setTab', 'inbox')
+        ->assertSet('tab', 'inbox')
+        ->assertSet('viewMode', 'list')
+        ->assertSet('showCompleted', false);
+});
+
+it('moves tasks across Kanban columns via moveTask and enforces authorization', function (): void {
+    $owner = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $other = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $task = Task::factory()->for($owner)->create([
+        'title' => 'Kanban Task',
+        'status' => TaskStatus::Todo,
+    ]);
+
+    Livewire::actingAs($owner)
+        ->test(TaskWorkspace::class, ['view' => 'today'])
+        ->call('setTab', 'board')
+        ->call('moveTask', $task->id, 'in_progress')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::InProgress);
+
+    Livewire::actingAs($owner)
+        ->test(TaskWorkspace::class, ['view' => 'today'])
+        ->call('moveTask', $task->id, 'completed')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Completed);
+    expect($task->completed_at)->not->toBeNull();
+
+    Livewire::actingAs($owner)
+        ->test(TaskWorkspace::class, ['view' => 'today'])
+        ->call('moveTask', $task->id, 'todo')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Todo);
+    expect($task->completed_at)->toBeNull();
+
+    Livewire::actingAs($other)
+        ->test(TaskWorkspace::class, ['view' => 'today'])
+        ->call('moveTask', $task->id, 'completed')
+        ->assertDispatched('notify', type: 'error');
+
+    expect($task->refresh()->status)->toBe(TaskStatus::Todo);
+});
