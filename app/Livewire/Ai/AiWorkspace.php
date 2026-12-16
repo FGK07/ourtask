@@ -51,14 +51,22 @@ class AiWorkspace extends Component
     /** @var array<int, array<string, mixed>> */
     public array $chatHistory = [];
 
+    /** @var array<int, array<string, mixed>> */
+    public array $sessions = [];
+
+    public string $activeSessionId = '';
+
+    public string $activeSessionTitle = '';
+
     public function mount(AiGatewayService $gatewayService): void
     {
         $this->dateFrom = now()->toDateString();
         $this->dateTo = now()->addDays(6)->toDateString();
+        $this->activeSessionTitle = __('ourtask.ai.new_chat');
 
         $user = Auth::user();
         if ($user !== null) {
-            $this->chatHistory = $this->loadChatHistory($user);
+            $this->initializeSessions($user);
         }
 
         $this->syncDraftItems($gatewayService);
@@ -69,6 +77,11 @@ class AiWorkspace extends Component
         $feature = AiFeature::tryFrom($action);
         if ($feature !== null) {
             $this->featureKey = $feature->value;
+
+            $user = Auth::user();
+            if ($user !== null) {
+                $this->syncActiveSessionMode($user);
+            }
         }
     }
 
@@ -224,19 +237,168 @@ class AiWorkspace extends Component
         }
     }
 
-    public function clearHistory(): void
+    public function newSession(): void
     {
         $user = Auth::user();
         if ($user === null) {
             return;
         }
 
-        session()->forget($this->chatHistorySessionKey($user));
-        session()->put($this->chatClearedAtSessionKey($user), now()->toIso8601String());
+        $sessionId = (string) Str::uuid();
+        $defaultTitle = __('ourtask.ai.new_chat');
+
+        $newSession = [
+            'id' => $sessionId,
+            'title' => $defaultTitle,
+            'has_custom_title' => false,
+            'mode' => $this->featureKey,
+            'updated_at' => now()->toIso8601String(),
+            'messages' => [],
+        ];
+
+        array_unshift($this->sessions, $newSession);
+        $this->sessions = array_slice($this->sessions, 0, 15);
+        $this->activeSessionId = $sessionId;
+        $this->activeSessionTitle = $defaultTitle;
         $this->chatHistory = [];
         $this->lastPrompt = '';
 
-        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.history_cleared'));
+        session()->put($this->chatClearedAtSessionKey($user), now()->toIso8601String());
+        $this->persistSessions($user);
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.session_created'));
+        $this->dispatch('ai-session-switched');
+    }
+
+    public function switchSession(string $sessionId): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        $target = collect($this->sessions)->firstWhere('id', $sessionId);
+        if (! is_array($target)) {
+            return;
+        }
+
+        $this->activeSessionId = (string) $target['id'];
+        $this->activeSessionTitle = (string) ($target['title'] ?? __('ourtask.ai.new_chat'));
+        $this->chatHistory = is_array($target['messages'] ?? null) ? array_values($target['messages']) : [];
+        $this->lastPrompt = '';
+
+        $mode = (string) ($target['mode'] ?? '');
+        if (AiFeature::tryFrom($mode) !== null) {
+            $this->featureKey = $mode;
+        }
+
+        session()->put($this->activeSessionSessionKey($user), $this->activeSessionId);
+        $this->dispatch('ai-session-switched');
+    }
+
+    public function renameSession(string $sessionId, string $newTitle): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        $trimmed = trim(mb_substr($newTitle, 0, 80));
+        if ($trimmed === '') {
+            return;
+        }
+
+        $found = false;
+        foreach ($this->sessions as $index => $session) {
+            if (($session['id'] ?? '') === $sessionId) {
+                $this->sessions[$index]['title'] = $trimmed;
+                $this->sessions[$index]['has_custom_title'] = true;
+                $this->sessions[$index]['updated_at'] = now()->toIso8601String();
+                $found = true;
+                break;
+            }
+        }
+
+        if (! $found && $sessionId === $this->activeSessionId) {
+            array_unshift($this->sessions, [
+                'id' => $this->activeSessionId,
+                'title' => $trimmed,
+                'has_custom_title' => true,
+                'mode' => $this->featureKey,
+                'updated_at' => now()->toIso8601String(),
+                'messages' => $this->chatHistory,
+            ]);
+            $this->sessions = array_slice($this->sessions, 0, 15);
+        }
+
+        if ($sessionId === $this->activeSessionId) {
+            $this->activeSessionTitle = $trimmed;
+        }
+
+        $this->persistSessions($user);
+        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.session_renamed'));
+    }
+
+    public function deleteSession(string $sessionId): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        $this->sessions = array_values(array_filter(
+            $this->sessions,
+            static fn (array $session): bool => ($session['id'] ?? '') !== $sessionId
+        ));
+
+        if ($sessionId === $this->activeSessionId) {
+            if ($this->sessions !== []) {
+                $first = $this->sessions[0];
+                $this->activeSessionId = (string) $first['id'];
+                $this->activeSessionTitle = (string) ($first['title'] ?? __('ourtask.ai.new_chat'));
+                $this->chatHistory = is_array($first['messages'] ?? null) ? array_values($first['messages']) : [];
+
+                $mode = (string) ($first['mode'] ?? '');
+                if (AiFeature::tryFrom($mode) !== null) {
+                    $this->featureKey = $mode;
+                }
+            } else {
+                $this->activeSessionId = (string) Str::uuid();
+                $this->activeSessionTitle = __('ourtask.ai.new_chat');
+                $this->chatHistory = [];
+                $this->lastPrompt = '';
+                session()->put($this->chatClearedAtSessionKey($user), now()->toIso8601String());
+            }
+        }
+
+        $this->persistSessions($user);
+        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.session_deleted'));
+        $this->dispatch('ai-session-switched');
+    }
+
+    public function clearAllSessions(): void
+    {
+        $user = Auth::user();
+        if ($user === null) {
+            return;
+        }
+
+        session()->forget($this->sessionsSessionKey($user));
+        session()->forget($this->activeSessionSessionKey($user));
+        session()->put($this->chatClearedAtSessionKey($user), now()->toIso8601String());
+
+        $this->sessions = [];
+        $this->activeSessionId = (string) Str::uuid();
+        $this->activeSessionTitle = __('ourtask.ai.new_chat');
+        $this->chatHistory = [];
+        $this->lastPrompt = '';
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.ai.sessions_cleared'));
+    }
+
+    public function clearHistory(): void
+    {
+        $this->clearAllSessions();
     }
 
     public function render(
@@ -329,9 +491,14 @@ class AiWorkspace extends Component
         };
     }
 
-    private function chatHistorySessionKey(User $user): string
+    private function sessionsSessionKey(User $user): string
     {
-        return "ai_chat_history_{$user->id}";
+        return "ai_chat_sessions_{$user->id}";
+    }
+
+    private function activeSessionSessionKey(User $user): string
+    {
+        return "ai_active_session_{$user->id}";
     }
 
     private function chatClearedAtSessionKey(User $user): string
@@ -339,14 +506,60 @@ class AiWorkspace extends Component
         return "ai_chat_cleared_at_{$user->id}";
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function loadChatHistory(User $user): array
+    private function initializeSessions(User $user): void
     {
-        $history = session()->get($this->chatHistorySessionKey($user), []);
+        $stored = session()->get($this->sessionsSessionKey($user), []);
+        $this->sessions = is_array($stored) ? array_values(array_slice($stored, 0, 15)) : [];
 
-        return is_array($history) ? array_values($history) : [];
+        $storedActiveId = session()->get($this->activeSessionSessionKey($user));
+        $activeSession = is_string($storedActiveId)
+            ? collect($this->sessions)->firstWhere('id', $storedActiveId)
+            : null;
+
+        if (! is_array($activeSession) && $this->sessions !== []) {
+            $activeSession = $this->sessions[0];
+        }
+
+        if (is_array($activeSession)) {
+            $this->activeSessionId = (string) $activeSession['id'];
+            $this->activeSessionTitle = (string) ($activeSession['title'] ?? __('ourtask.ai.new_chat'));
+            $this->chatHistory = is_array($activeSession['messages'] ?? null)
+                ? array_values($activeSession['messages'])
+                : [];
+
+            $mode = (string) ($activeSession['mode'] ?? '');
+            if (AiFeature::tryFrom($mode) !== null) {
+                $this->featureKey = $mode;
+            }
+
+            return;
+        }
+
+        $this->activeSessionId = (string) Str::uuid();
+        $this->activeSessionTitle = __('ourtask.ai.new_chat');
+        $this->chatHistory = [];
+    }
+
+    private function persistSessions(User $user): void
+    {
+        $this->sessions = array_values(array_slice($this->sessions, 0, 15));
+        session()->put($this->sessionsSessionKey($user), $this->sessions);
+
+        if ($this->activeSessionId !== '') {
+            session()->put($this->activeSessionSessionKey($user), $this->activeSessionId);
+        }
+    }
+
+    private function syncActiveSessionMode(User $user): void
+    {
+        foreach ($this->sessions as $index => $session) {
+            if (($session['id'] ?? '') === $this->activeSessionId) {
+                $this->sessions[$index]['mode'] = $this->featureKey;
+                $this->persistSessions($user);
+
+                return;
+            }
+        }
     }
 
     /**
@@ -356,7 +569,57 @@ class AiWorkspace extends Component
     {
         $this->chatHistory[] = $entry;
         $this->chatHistory = array_slice($this->chatHistory, -30);
-        session()->put($this->chatHistorySessionKey($user), $this->chatHistory);
+
+        if ($this->activeSessionId === '') {
+            $this->activeSessionId = (string) Str::uuid();
+        }
+
+        $existingIndex = null;
+        foreach ($this->sessions as $index => $session) {
+            if (($session['id'] ?? '') === $this->activeSessionId) {
+                $existingIndex = $index;
+                break;
+            }
+        }
+
+        if ($existingIndex === null) {
+            $title = ($entry['role'] ?? '') === 'user'
+                ? trim(mb_substr((string) ($entry['content'] ?? ''), 0, 45))
+                : __('ourtask.ai.new_chat');
+            if ($title === '') {
+                $title = __('ourtask.ai.new_chat');
+            }
+
+            $sessionData = [
+                'id' => $this->activeSessionId,
+                'title' => $title,
+                'has_custom_title' => false,
+                'mode' => $this->featureKey,
+                'updated_at' => now()->toIso8601String(),
+                'messages' => $this->chatHistory,
+            ];
+            $this->activeSessionTitle = $title;
+        } else {
+            $sessionData = $this->sessions[$existingIndex];
+            $hasCustomTitle = (bool) ($sessionData['has_custom_title'] ?? false);
+            $wasEmpty = empty($sessionData['messages']);
+
+            if (! $hasCustomTitle && $wasEmpty && ($entry['role'] ?? '') === 'user') {
+                $autoTitle = trim(mb_substr((string) ($entry['content'] ?? ''), 0, 45));
+                if ($autoTitle !== '') {
+                    $sessionData['title'] = $autoTitle;
+                    $this->activeSessionTitle = $autoTitle;
+                }
+            }
+
+            $sessionData['mode'] = $this->featureKey;
+            $sessionData['updated_at'] = now()->toIso8601String();
+            $sessionData['messages'] = $this->chatHistory;
+            unset($this->sessions[$existingIndex]);
+        }
+
+        array_unshift($this->sessions, $sessionData);
+        $this->persistSessions($user);
     }
 
     /**
@@ -376,8 +639,21 @@ class AiWorkspace extends Component
             }
         }
 
+        foreach ($this->sessions as $sessionIndex => $session) {
+            $messages = is_array($session['messages'] ?? null) ? $session['messages'] : [];
+            foreach ($messages as $msgIndex => $entry) {
+                if (($entry['role'] ?? null) === 'assistant' && ($entry['draft_id'] ?? null) === $draftId) {
+                    $this->sessions[$sessionIndex]['messages'][$msgIndex]['draft_status'] = $status;
+                    if ($payload !== null) {
+                        $this->sessions[$sessionIndex]['messages'][$msgIndex]['payload'] = $payload;
+                    }
+                    $updated = true;
+                }
+            }
+        }
+
         if ($updated) {
-            session()->put($this->chatHistorySessionKey($user), $this->chatHistory);
+            $this->persistSessions($user);
         }
     }
 }

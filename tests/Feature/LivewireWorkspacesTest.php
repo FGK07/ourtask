@@ -508,8 +508,10 @@ it('persists chronological chat history in user session without duplicate respon
         ->assertSee('First user question')
         ->assertSee('Unique AI Reply One');
 
-    $sessionKey = "ai_chat_history_{$user->id}";
-    expect(session()->get($sessionKey))->toHaveCount(2);
+    $sessionsKey = "ai_chat_sessions_{$user->id}";
+    $storedSessions = session()->get($sessionsKey);
+    expect($storedSessions)->toHaveCount(1);
+    expect($storedSessions[0]['messages'])->toHaveCount(2);
 
     // Re-mount component (simulating navigation away and back / page reload)
     $remounted = Livewire::actingAs($user)->test(AiWorkspace::class);
@@ -518,15 +520,91 @@ it('persists chronological chat history in user session without duplicate respon
     expect(substr_count($html, '>First user question</p>'))->toBe(1);
     expect(substr_count($html, '>Unique AI Reply One</p>'))->toBe(1);
 
-    // Clear history removes session entry and resets view to welcome message
+    // Clear history removes all sessions and resets view to welcome message
     $remounted
         ->call('clearHistory')
         ->assertSet('chatHistory', [])
+        ->assertSet('sessions', [])
         ->assertDispatched('notify', type: 'success')
-        ->assertDontSee('First user question')
+        ->assertDontSee('>First user question</p>', false)
         ->assertSee(__('ourtask.ai.welcome_message'));
 
-    expect(session()->has($sessionKey))->toBeFalse();
+    expect(session()->has($sessionsKey))->toBeFalse();
+});
+
+it('supports multi-session new, switch, rename, and delete actions in AiWorkspace', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+
+    GeneralChatAgent::fake([
+        ['reply' => 'Reply in session one', 'bullet_points' => []],
+    ]);
+
+    TaskAssistantAgent::fake([
+        [
+            'summary' => 'Reply in session two',
+            'tasks' => [
+                [
+                    'title' => 'Review roadmap',
+                    'description' => null,
+                    'priority' => 'high',
+                    'due_date' => null,
+                    'project_id' => null,
+                ],
+            ],
+        ],
+    ]);
+
+    $component = Livewire::actingAs($user)
+        ->test(AiWorkspace::class)
+        ->call('selectQuickAction', 'other')
+        ->call('generate', 'Session one prompt about focus')
+        ->assertSee('Reply in session one');
+
+    $firstSessionId = $component->get('activeSessionId');
+    expect($component->get('activeSessionTitle'))->toBe('Session one prompt about focus');
+
+    // 1. Rename first session
+    $component
+        ->call('renameSession', $firstSessionId, 'Focus Brainstorming')
+        ->assertSet('activeSessionTitle', 'Focus Brainstorming')
+        ->assertDispatched('notify', type: 'success');
+
+    // 2. Create new session and switch it to task_assistant mode
+    $component
+        ->call('newSession')
+        ->assertDispatched('notify', type: 'success')
+        ->call('selectQuickAction', 'task_assistant')
+        ->assertSet('chatHistory', [])
+        ->assertSee(__('ourtask.ai.welcome_message'));
+
+    $secondSessionId = $component->get('activeSessionId');
+    expect($secondSessionId)->not->toBe($firstSessionId);
+
+    $component
+        ->call('generate', 'Create roadmap task')
+        ->assertSee('Reply in session two');
+
+    expect($component->get('sessions'))->toHaveCount(2);
+
+    // 3. Switch back to first session (syncs mode back to 'other' and loads messages)
+    $component
+        ->call('switchSession', $firstSessionId)
+        ->assertSet('activeSessionId', $firstSessionId)
+        ->assertSet('activeSessionTitle', 'Focus Brainstorming')
+        ->assertSet('featureKey', 'other')
+        ->assertSee('Reply in session one')
+        ->assertDontSee('Reply in session two');
+
+    // 4. Delete active (first) session -> automatically switches to second session
+    $component
+        ->call('deleteSession', $firstSessionId)
+        ->assertSet('activeSessionId', $secondSessionId)
+        ->assertSet('featureKey', 'task_assistant')
+        ->assertDispatched('notify', type: 'success')
+        ->assertSee('Reply in session two')
+        ->assertDontSee('Focus Brainstorming');
+
+    expect($component->get('sessions'))->toHaveCount(1);
 });
 
 it('renders reports page, switches timeframes and sub-tabs, and enforces user isolation in ReportsWorkspace', function (): void {
