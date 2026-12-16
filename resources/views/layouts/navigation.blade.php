@@ -11,7 +11,7 @@
 @endphp
 
 <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
-       class="fixed inset-y-0 left-0 z-50 w-60 shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col justify-between p-gutter-xl transition-transform duration-surface-enter ease-surface-enter md:static md:min-h-screen">
+       class="fixed inset-y-0 left-0 z-50 w-60 h-screen shrink-0 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col justify-between overflow-hidden p-gutter-xl transition-transform duration-surface-enter ease-surface-enter md:sticky md:top-0 md:h-screen">
     <div class="flex flex-col gap-gutter-xl min-h-0 flex-1">
         <!-- Brand Logo -->
         <div class="flex items-center justify-between px-gutter-xs">
@@ -130,7 +130,7 @@
     </div>
 
     <!-- Bottom Section: Settings, Upgrade Card & Logout -->
-    <div class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-border dark:border-dark-border">
+    <div class="shrink-0 flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-border dark:border-dark-border">
         @auth
             <a href="{{ route('profile.edit') }}"
                class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ request()->routeIs('profile.*') ? $navActive : $navIdle }}">

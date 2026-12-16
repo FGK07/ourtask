@@ -271,3 +271,21 @@ it('adds and toggles tasks reactively in ProjectDetail and enforces authorizatio
 
     expect($task->refresh()->status)->toBe(TaskStatus::Completed);
 });
+
+it('switches tabs, navigates calendar, and computes progress in HabitWorkspace', function (): void {
+    $user = User::factory()->create(['plan' => 'free', 'timezone' => 'Asia/Jakarta']);
+    $habit = Habit::factory()->for($user)->create(['name' => 'Read a Book']);
+
+    $component = Livewire::actingAs($user)
+        ->test(HabitWorkspace::class)
+        ->assertSet('activeTab', 'overview')
+        ->assertViewHas('todayProgressPct', 0)
+        ->call('setTab', 'calendar')
+        ->assertSet('activeTab', 'calendar')
+        ->call('previousMonth')
+        ->call('nextMonth')
+        ->call('setTab', 'overview')
+        ->call('checkIn', $habit->id)
+        ->assertDispatched('notify', type: 'success')
+        ->assertViewHas('todayProgressPct', 100);
+});

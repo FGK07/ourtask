@@ -63,7 +63,7 @@
             $isFreeUser = Auth::check() && (Auth::user()->plan?->value ?? 'free') === 'free';
         @endphp
 
-        <div class="min-h-screen flex bg-light-canvas dark:bg-dark-canvas">
+        <div class="min-h-screen flex items-start bg-light-canvas dark:bg-dark-canvas">
             <!-- Mobile Sidebar Backdrop -->
             <div x-show="sidebarOpen"
                  x-transition.opacity
