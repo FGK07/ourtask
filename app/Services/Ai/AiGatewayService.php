@@ -117,6 +117,12 @@ class AiGatewayService
 
             throw new AiProviderException(__('ourtask.ai.invalid_output'), 422, $e);
         } catch (AiException $e) {
+            if ($this->isGeminiApiKeyMissing()) {
+                $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'api_key_missing');
+
+                throw new AiProviderException(__('ourtask.ai.api_key_missing'), 503, $e);
+            }
+
             $status = str_contains(strtolower($e->getMessage()), 'timeout')
                 ? AiRequestStatus::Failed
                 : AiRequestStatus::Failed;
@@ -125,6 +131,12 @@ class AiGatewayService
 
             throw new AiProviderException(__('ourtask.ai.provider_busy'), 429, $e);
         } catch (Throwable $e) {
+            if ($this->isGeminiApiKeyMissing()) {
+                $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'api_key_missing');
+
+                throw new AiProviderException(__('ourtask.ai.api_key_missing'), 503, $e);
+            }
+
             $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'unexpected_error');
 
             throw new AiProviderException(__('ourtask.ai.provider_busy'), 429, $e);
@@ -706,5 +718,13 @@ class AiGatewayService
         ]);
         $aiRequest->user_id = $user->id;
         $aiRequest->save();
+    }
+
+    private function isGeminiApiKeyMissing(): bool
+    {
+        $aiKey = trim((string) config('ai.providers.gemini.key', ''));
+        $servicesKey = trim((string) config('services.gemini.api_key', ''));
+
+        return $aiKey === '' && $servicesKey === '';
     }
 }

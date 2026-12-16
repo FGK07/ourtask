@@ -36,9 +36,21 @@ return [
         'search_placeholder' => 'Search tasks, projects, or ask AI...',
     ],
 
+    'plan' => [
+        'free' => 'Free',
+        'pro' => 'Pro',
+    ],
+
+    'actions' => [
+        'close' => 'Close',
+        'delete' => 'Delete',
+        'cancel' => 'Cancel',
+    ],
+
     'upgrade' => [
         'title' => 'Upgrade to Premium',
         'description' => 'Unlock all features, unlimited habits, and higher AI limits.',
+        'body' => 'Upgrade to OurTask Pro to unlock unlimited active habits, higher daily AI quotas, and deeper productivity insights.',
         'cta' => 'Upgrade Now →',
         'modal_title' => 'OurTask Pro',
         'modal_subtitle' => 'Take your personal productivity to the next level.',
@@ -327,6 +339,22 @@ return [
         'task_not_found' => 'The selected task was not found.',
         'subtask_breakdown_forbidden' => 'Subtasks cannot be broken down further (1-level limit).',
         'draft_not_pending' => 'This AI draft is no longer pending.',
+        'welcome_message' => 'Hi! I am your OurTask AI Assistant. I can help you plan your day, break tasks into subtasks, and review productivity insights.',
+        'review_hint' => 'All AI suggestions are staged as drafts first so you can review and edit them before anything is saved.',
+        'task_assistant' => 'Task Assistant',
+        'task_breakdown' => 'Task Breakdown',
+        'daily_planner' => 'Daily Planner',
+        'insights' => 'Productivity Insights',
+        'habit_coach' => 'Habit Coach',
+        'generate' => 'Generate',
+        'generating' => 'Generating...',
+        'confirm_save' => 'Confirm & Save',
+        'discard' => 'Discard',
+        'draft_review_title' => 'Review Draft Before Saving',
+        'draft_generated' => 'AI draft generated. Please review and confirm before saving.',
+        'select_task' => 'Select task to break down...',
+        'work_hours' => 'Work hours:',
+        'api_key_missing' => 'GEMINI_API_KEY is not configured in the .env file.',
         'features' => [
             'task_assistant' => 'Task Assistant',
             'task_breakdown' => 'Task Breakdown',

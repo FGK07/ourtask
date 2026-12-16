@@ -36,9 +36,21 @@ return [
         'search_placeholder' => 'Cari tugas, proyek, atau tanya AI...',
     ],
 
+    'plan' => [
+        'free' => 'Gratis',
+        'pro' => 'Pro',
+    ],
+
+    'actions' => [
+        'close' => 'Tutup',
+        'delete' => 'Hapus',
+        'cancel' => 'Batal',
+    ],
+
     'upgrade' => [
         'title' => 'Upgrade ke Premium',
         'description' => 'Buka semua fitur, habit tanpa batas, dan AI lebih maksimal.',
+        'body' => 'Tingkatkan ke OurTask Pro untuk membuka kebiasaan tanpa batas, kuota AI harian lebih besar, dan analisis produktivitas mendalam.',
         'cta' => 'Upgrade Sekarang →',
         'modal_title' => 'OurTask Pro',
         'modal_subtitle' => 'Tingkatkan produktivitas Anda tanpa batas.',
@@ -327,6 +339,22 @@ return [
         'task_not_found' => 'Tugas yang dipilih tidak ditemukan.',
         'subtask_breakdown_forbidden' => 'Sub-tugas tidak dapat dipecah lebih lanjut (batas 1 level).',
         'draft_not_pending' => 'Draf AI ini sudah tidak berstatus pending.',
+        'welcome_message' => 'Halo! Saya Asisten AI OurTask. Saya siap membantu Anda menyusun rencana harian, memecah tugas menjadi subtask, dan memberi wawasan produktivitas.',
+        'review_hint' => 'Semua saran AI akan ditampilkan sebagai draf terlebih dahulu agar Anda dapat meninjau dan mengedit sebelum disimpan.',
+        'task_assistant' => 'Asisten Tugas',
+        'task_breakdown' => 'Pemecah Tugas',
+        'daily_planner' => 'Perencana Harian',
+        'insights' => 'Wawasan Produktivitas',
+        'habit_coach' => 'Pelatih Kebiasaan',
+        'generate' => 'Kirim',
+        'generating' => 'Memproses...',
+        'confirm_save' => 'Konfirmasi & Simpan',
+        'discard' => 'Buang',
+        'draft_review_title' => 'Tinjau Draf Sebelum Disimpan',
+        'draft_generated' => 'Draf AI berhasil dibuat. Silakan tinjau dan konfirmasi sebelum menyimpan.',
+        'select_task' => 'Pilih tugas untuk dipecah...',
+        'work_hours' => 'Jam kerja:',
+        'api_key_missing' => 'GEMINI_API_KEY belum dikonfigurasi di file .env.',
         'features' => [
             'task_assistant' => 'Asisten Tugas',
             'task_breakdown' => 'Pemecah Tugas',

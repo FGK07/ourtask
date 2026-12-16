@@ -38,11 +38,8 @@
                 </span>
             </div>
             <div class="flex items-baseline justify-between gap-2 mb-1.5">
-                <span class="text-sm font-bold text-[var(--text-primary)]">
-                    {{ $used }} / {{ $quota['limit'] ?? 0 }}
-                </span>
-                <span class="text-xs text-[var(--text-secondary)]">
-                    {{ __('ourtask.ai.usage_requests_today') }}
+                <span class="text-sm font-bold text-[var(--text-primary)] tabular-nums">
+                    {{ __('ourtask.ai.usage_requests_today', ['used' => $used, 'limit' => $quota['limit'] ?? 0]) }}
                 </span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--surface-secondary)] overflow-hidden">
@@ -328,12 +325,12 @@
                         <button
                             type="button"
                             wire:click="selectQuickAction('{{ $qa['key'] }}')"
-                            class="flex flex-col items-start gap-2 p-3 rounded-xl border text-left transition {{ $isSelected ? 'border-[#7655D9] bg-[#F5F2FF] text-[#6242C4] dark:bg-[#2A2247] dark:text-[#D4C5FF]' : 'border-[var(--border)] bg-[var(--surface-secondary)]/40 text-[var(--text-primary)] hover:border-[#B69BFF]' }}"
+                            class="min-w-0 w-full flex flex-col justify-between items-start gap-2 p-3 rounded-xl border text-left overflow-hidden transition {{ $isSelected ? 'border-[#7655D9] bg-[#F5F2FF] text-[#6242C4] dark:bg-[#2A2247] dark:text-[#D4C5FF]' : 'border-[var(--border)] bg-[var(--surface-secondary)]/40 text-[var(--text-primary)] hover:border-[#B69BFF]' }}"
                         >
-                            <div class="w-8 h-8 rounded-lg flex items-center justify-center {{ $isSelected ? 'bg-[#7655D9] text-white' : 'bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF]' }}">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ $isSelected ? 'bg-[#7655D9] text-white' : 'bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF]' }}">
                                 <x-icon :name="$qa['icon']" class="w-4 h-4" />
                             </div>
-                            <span class="text-xs font-semibold leading-snug">{{ $qa['label'] }}</span>
+                            <span class="w-full break-words text-xs sm:text-sm font-semibold leading-snug">{{ $qa['label'] }}</span>
                         </button>
                     @endforeach
                 </div>
