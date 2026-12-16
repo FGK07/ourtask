@@ -4,10 +4,11 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#7655D9">
-        <title>{{ config('app.name', __('ourtask.app_name')) }}</title>
+        <title>OurTask | Task Management</title>
+        <meta name="title" content="OurTask | Task Management">
         <link rel="manifest" href="/manifest.json">
-        <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
-        <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+        <link rel="icon" type="image/webp" href="{{ asset('icons/Icon OurTask.webp') }}">
+        <link rel="apple-touch-icon" href="{{ asset('icons/Icon OurTask.webp') }}">
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
         <script>

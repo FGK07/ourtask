@@ -3,18 +3,22 @@
       x-data="{
           sidebarOpen: false,
           newProjectModal: false,
+          upgradeModal: false,
           theme: '{{ Auth::user()?->theme?->value ?? 'system' }}'
       }"
       x-init="
           const applyTheme = (mode) => {
               const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
               document.documentElement.classList.toggle('dark', isDark);
+              document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
           };
           applyTheme(theme);
           window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
               if (theme === 'system') applyTheme('system');
           });
-      ">
+      "
+      @keydown.window.ctrl.k.prevent="$refs.globalSearch?.focus()"
+      @keydown.window.meta.k.prevent="$refs.globalSearch?.focus()">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,177 +27,170 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-        <title>{{ config('app.name', __('ourtask.app_name')) }}</title>
+        <title>OurTask | Task Management</title>
+        <meta name="title" content="OurTask | Task Management">
 
         <!-- PWA Manifest & Icons -->
         <link rel="manifest" href="/manifest.json">
-        <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
-        <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+        <link rel="icon" type="image/webp" href="{{ asset('icons/Icon OurTask.webp') }}">
+        <link rel="apple-touch-icon" href="{{ asset('icons/Icon OurTask.webp') }}">
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
         <script>
             (function () {
                 const mode = '{{ Auth::user()?->theme?->value ?? 'system' }}';
                 const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                if (isDark) document.documentElement.classList.add('dark');
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
             })();
         </script>
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @livewireStyles
     </head>
-    <body class="font-sans antialiased bg-surface-light dark:bg-surface-dark text-ink-light dark:text-ink-dark">
+    <body class="font-body antialiased bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
+        <x-toast-notification />
         @php
             $sidebarProjects = $activeProjects ?? (Auth::check()
                 ? Auth::user()->projects()->where('status', \App\Enums\ProjectStatus::Active)->orderBy('name')->get()
                 : collect());
+            $isFreeUser = Auth::check() && (Auth::user()->plan?->value ?? 'free') === 'free';
         @endphp
 
-        <div class="min-h-screen flex">
+        <div class="min-h-screen flex bg-light-canvas dark:bg-dark-canvas">
             <!-- Mobile Sidebar Backdrop -->
             <div x-show="sidebarOpen"
                  x-transition.opacity
                  @click="sidebarOpen = false"
-                 class="fixed inset-0 z-30 bg-black/40 lg:hidden"
+                 class="fixed inset-0 z-40 bg-black/40 md:hidden"
                  style="display: none;"></div>
 
-            <!-- Sidebar -->
-            <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-                   class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-[#1A1826] border-r border-gray-200 dark:border-white/10 flex flex-col transition-transform duration-200 lg:static">
-                <!-- Brand -->
-                <div class="h-16 px-5 flex items-center justify-between border-b border-gray-200 dark:border-white/10">
-                    <a href="{{ route('tasks.index', ['view' => 'today']) }}" class="flex items-center gap-2.5 font-bold text-lg text-primary">
-                        <span class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center text-sm font-bold">OT</span>
-                        <span class="text-ink-light dark:text-ink-dark">{{ __('ourtask.app_name') }}</span>
-                    </a>
-                    <button @click="sidebarOpen = false" class="lg:hidden text-gray-500 hover:text-gray-700 dark:text-gray-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
-                </div>
+            <!-- Left Sidebar -->
+            @include('layouts.navigation')
 
-                <!-- Navigation -->
-                <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-                    <a href="{{ route('tasks.index', ['view' => 'inbox']) }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('tasks.index') && request('view') === 'inbox' ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.inbox') }}</span>
-                    </a>
-
-                    <a href="{{ route('tasks.index', ['view' => 'today']) }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('tasks.index') && request('view', 'today') === 'today' ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.today') }}</span>
-                    </a>
-
-                    <a href="{{ route('tasks.index', ['view' => 'upcoming']) }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('tasks.index') && request('view') === 'upcoming' ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.upcoming') }}</span>
-                    </a>
-
-                    <a href="{{ route('tasks.index', ['view' => 'all']) }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('tasks.index') && request('view') === 'all' ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.all_tasks') }}</span>
-                    </a>
-
-                    <a href="{{ route('habits.index') }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('habits.*') ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.habits') }}</span>
-                    </a>
-
-                    <a href="{{ route('ai.index') }}"
-                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('ai.*') ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                        <span>{{ __('ourtask.nav.ai_assistant') }}</span>
-                    </a>
-
-                    <!-- Projects Section -->
-                    <div class="pt-5 pb-1 px-3 flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                            {{ __('ourtask.nav.projects') }}
+            <!-- Main Content Area -->
+            <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+                <!-- Desktop Top Header Bar -->
+                <header class="hidden md:flex bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-page-padding py-gutter-lg items-center justify-between gap-gutter-md">
+                    <!-- Search Input -->
+                    <form method="GET" action="{{ route('tasks.index') }}" class="relative flex-1 max-w-md">
+                        <input type="hidden" name="view" value="all">
+                        <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                            <x-icon name="search" class="w-4 h-4" />
                         </span>
+                        <input x-ref="globalSearch"
+                               type="search"
+                               name="q"
+                               value="{{ request('q') }}"
+                               aria-label="{{ __('ourtask.nav.search_placeholder') }}"
+                               placeholder="{{ __('ourtask.nav.search_placeholder') }}"
+                               class="w-full pl-10 pr-16 py-gutter-sm rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:outline-none focus:ring-2 focus:ring-brand-purple">
+                        <kbd class="hidden sm:inline-flex absolute right-3 top-1/2 -translate-y-1/2 px-gutter-sm py-gutter-xs rounded-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            Ctrl K
+                        </kbd>
+                    </form>
+
+                    <!-- Right Controls -->
+                    <div class="flex items-center gap-gutter-md shrink-0">
+                        @auth
+                            <a href="{{ route('profile.edit') }}"
+                               class="inline-flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-md py-gutter-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors duration-state-change ease-state-change">
+                                <span class="w-8 h-8 rounded-full bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center font-label text-label-md uppercase">
+                                    {{ mb_substr(Auth::user()->name, 0, 1) }}
+                                </span>
+                                <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ Auth::user()->name }}</span>
+                            </a>
+                        @endauth
+
                         <button type="button"
-                                @click="newProjectModal = true"
-                                title="{{ __('ourtask.nav.new_project') }}"
-                                class="text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary text-lg leading-none font-bold">
-                            +
+                                @click="window.Livewire ? window.Livewire.dispatch('open-quick-create-task') : $dispatch('open-quick-create-task')"
+                                class="shrink-0 inline-flex items-center justify-center gap-gutter-xs h-10 px-gutter-lg rounded-lg btn-primary-gradient focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-all duration-state-change ease-state-change">
+                            <x-icon name="add" class="w-4 h-4" />
+                            <span class="font-label text-label-lg">{{ __('ourtask.nav.new_task') }}</span>
                         </button>
                     </div>
+                </header>
 
-                    <div class="space-y-1">
-                        @foreach($sidebarProjects as $sidebarProject)
-                            <a href="{{ route('projects.show', $sidebarProject) }}"
-                               class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('projects.show') && request()->route('project')?->id === $sidebarProject->id ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                                <span class="flex items-center gap-2.5 truncate">
-                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $sidebarProject->color }}"></span>
-                                    <span class="truncate">{{ $sidebarProject->name }}</span>
-                                </span>
-                                @if(isset($sidebarProject->open_tasks_count) && $sidebarProject->open_tasks_count > 0)
-                                    <span class="text-xs text-gray-400 dark:text-gray-500">{{ $sidebarProject->open_tasks_count }}</span>
-                                @endif
-                            </a>
-                        @endforeach
-
-                        <a href="{{ route('projects.archived') }}"
-                           class="flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('projects.archived') ? 'bg-primary/10 text-primary dark:bg-primary/20' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5' }}">
-                            <span>{{ __('ourtask.nav.archived_projects') }}</span>
-                        </a>
-                    </div>
-                </nav>
-
-                <!-- User Footer -->
-                @auth
-                    <div class="p-3 border-t border-gray-200 dark:border-white/10 space-y-1">
-                        <a href="{{ route('profile.edit') }}"
-                           class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5">
-                            <span class="truncate">{{ Auth::user()->name }}</span>
-                            <span class="text-xs text-gray-400">{{ __('ourtask.nav.profile') }}</span>
-                        </a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit"
-                                    class="w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10">
-                                {{ __('ourtask.nav.logout') }}
-                            </button>
-                        </form>
-                    </div>
-                @endauth
-            </aside>
-
-            <!-- Main Content -->
-            <div class="flex-1 flex flex-col min-w-0">
                 <!-- Mobile Top Bar -->
-                <header class="h-14 lg:hidden flex items-center justify-between px-4 bg-white dark:bg-[#1A1826] border-b border-gray-200 dark:border-white/10">
-                    <button @click="sidebarOpen = true" class="text-gray-600 dark:text-gray-300">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <header class="h-16 md:hidden flex items-center justify-between px-4 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border">
+                    <button type="button" @click="sidebarOpen = true" aria-label="Open menu" class="text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        <x-icon name="menu" class="w-6 h-6" />
                     </button>
-                    <span class="font-semibold text-primary">{{ __('ourtask.app_name') }}</span>
-                    <div class="w-6"></div>
+                    <a href="{{ route('dashboard') }}" class="flex items-center justify-center">
+                        <img src="{{ asset('icons/OurTask Logo Horizontal.webp') }}"
+                             alt="{{ __('ourtask.app_name') }}"
+                             class="h-9 sm:h-10 w-auto max-w-[180px] object-contain rounded">
+                    </a>
+                    <a href="{{ route('ai.index') }}" aria-label="{{ __('ourtask.nav.ai_assistant') }}" class="text-brand-purple dark:text-dark-primary">
+                        <x-icon name="auto_awesome" class="w-5 h-5" />
+                    </a>
                 </header>
 
                 <!-- Page Heading -->
                 @isset($header)
-                    <header class="bg-white/80 dark:bg-[#1A1826]/80 backdrop-blur border-b border-gray-200 dark:border-white/10">
-                        <div class="max-w-5xl mx-auto py-5 px-4 sm:px-6 lg:px-8">
+                    <header class="bg-light-surface/80 dark:bg-dark-surface/80 backdrop-blur border-b border-light-border dark:border-dark-border">
+                        <div class="max-w-[1200px] mx-auto py-gutter-xl px-4 sm:px-6 lg:px-page-padding">
                             {{ $header }}
                         </div>
                     </header>
                 @endisset
 
-                <!-- Flash Status -->
-                @if (session('status'))
-                    <div class="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                        <div class="rounded-lg bg-accent/10 border border-accent/30 text-accent-600 dark:text-accent px-4 py-2.5 text-sm font-medium">
-                            {{ session('status') }}
-                        </div>
-                    </div>
-                @endif
-
                 <!-- Page Content -->
-                <main class="flex-1 max-w-5xl w-full mx-auto py-6 px-4 sm:px-6 lg:px-8">
+                <main class="flex-1 max-w-[1200px] w-full mx-auto py-gutter-2xl px-4 sm:px-6 lg:px-page-padding">
                     {{ $slot }}
                 </main>
             </div>
         </div>
+
+        <!-- Mobile Fixed Bottom Navigation Bar with Center '+' FAB -->
+        @auth
+            <nav aria-label="Mobile navigation" class="md:hidden fixed bottom-0 inset-x-0 bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border px-gutter-lg py-gutter-sm z-30">
+                <div class="grid grid-cols-5 items-center max-w-md mx-auto">
+                    <a href="{{ route('dashboard') }}"
+                       @if(request()->routeIs('dashboard')) aria-current="page" @endif
+                       class="flex flex-col items-center gap-gutter-xs {{ request()->routeIs('dashboard') ? 'text-brand-purple dark:text-dark-primary' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                        <x-icon name="home" class="w-5 h-5" />
+                        <span class="font-label text-label-sm">{{ __('ourtask.nav.home') }}</span>
+                    </a>
+
+                    <a href="{{ route('tasks.index', ['view' => 'today']) }}"
+                       @if(request()->routeIs('tasks.*')) aria-current="page" @endif
+                       class="flex flex-col items-center gap-gutter-xs {{ request()->routeIs('tasks.*') ? 'text-brand-purple dark:text-dark-primary' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                        <x-icon name="check_box" class="w-5 h-5" />
+                        <span class="font-label text-label-sm">{{ __('ourtask.nav.tasks') }}</span>
+                    </a>
+
+                    <div class="flex justify-center">
+                        <button type="button"
+                                @click="window.Livewire ? window.Livewire.dispatch('open-quick-create-task') : $dispatch('open-quick-create-task')"
+                                aria-label="{{ __('ourtask.nav.new_task') }}"
+                                class="w-12 h-12 -mt-6 rounded-full btn-primary-gradient flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-all duration-state-change ease-state-change">
+                            <x-icon name="add" class="w-6 h-6" />
+                        </button>
+                    </div>
+
+                    <a href="{{ route('habits.index') }}"
+                       @if(request()->routeIs('habits.*')) aria-current="page" @endif
+                       class="flex flex-col items-center gap-gutter-xs {{ request()->routeIs('habits.*') ? 'text-brand-purple dark:text-dark-primary' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                        <x-icon name="schedule" class="w-5 h-5" />
+                        <span class="font-label text-label-sm">{{ __('ourtask.nav.habits') }}</span>
+                    </a>
+
+                    <button type="button"
+                            @click="sidebarOpen = true"
+                            class="flex flex-col items-center gap-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        <x-icon name="apps" class="w-5 h-5" />
+                        <span class="font-label text-label-sm">{{ __('ourtask.nav.more') }}</span>
+                    </button>
+                </div>
+            </nav>
+        @endauth
 
         <!-- New Project Modal -->
         <div x-show="newProjectModal"
@@ -201,33 +198,33 @@
              class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
              style="display: none;">
             <div @click.away="newProjectModal = false"
-                 class="w-full max-w-md rounded-xl bg-white dark:bg-[#1E1C2E] border border-gray-200 dark:border-white/10 p-6 shadow-xl">
-                <h3 class="text-lg font-semibold mb-4">{{ __('ourtask.projects.create_title') }}</h3>
+                 class="w-full max-w-md rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-6 shadow-xl">
+                <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface mb-4">{{ __('ourtask.projects.create_title') }}</h3>
                 <form method="POST" action="{{ route('projects.store') }}" class="space-y-4">
                     @csrf
                     <div>
-                        <label class="block text-sm font-medium mb-1">{{ __('ourtask.projects.name') }}</label>
+                        <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.projects.name') }}</label>
                         <input type="text" name="name" required maxlength="150"
                                placeholder="{{ __('ourtask.projects.name_placeholder') }}"
-                               class="w-full rounded-lg border-gray-300 dark:border-white/15 dark:bg-[#12111A] dark:text-ink-dark focus:border-primary focus:ring-primary text-sm">
+                               class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface focus:border-brand-purple focus:ring-brand-purple text-body-md">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">{{ __('ourtask.projects.description') }}</label>
+                        <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.projects.description') }}</label>
                         <textarea name="description" rows="2"
-                                  class="w-full rounded-lg border-gray-300 dark:border-white/15 dark:bg-[#12111A] dark:text-ink-dark focus:border-primary focus:ring-primary text-sm"></textarea>
+                                  class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface focus:border-brand-purple focus:ring-brand-purple text-body-md"></textarea>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium mb-1">{{ __('ourtask.projects.color') }}</label>
+                        <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.projects.color') }}</label>
                         <input type="color" name="color" value="#7655D9"
-                               class="h-10 w-16 rounded border border-gray-300 dark:border-white/15 cursor-pointer bg-transparent">
+                               class="h-10 w-16 rounded border border-light-border dark:border-dark-border cursor-pointer bg-transparent">
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button type="button" @click="newProjectModal = false"
-                                class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5">
+                                class="px-4 py-2 rounded-lg font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
                             {{ __('ourtask.tasks.cancel') }}
                         </button>
                         <button type="submit"
-                                class="px-4 py-2 rounded-lg text-sm font-medium bg-primary hover:bg-primary-600 text-white">
+                                class="px-4 py-2 rounded-lg font-label text-label-md bg-light-primary hover:bg-brand-purple-hover text-light-on-primary fab-shadow">
                             {{ __('ourtask.projects.create') }}
                         </button>
                     </div>
@@ -235,6 +232,64 @@
             </div>
         </div>
 
+        <!-- New Task Modal (Livewire) -->
+        @auth
+            <livewire:tasks.quick-create-task-modal />
+        @endauth
+
+        <!-- Upgrade to Pro Info Modal -->
+        @if($isFreeUser)
+            <div x-show="upgradeModal"
+                 x-transition.opacity
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                 style="display: none;">
+                <div @click.away="upgradeModal = false"
+                     class="w-full max-w-md rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-6 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-9 h-9 rounded-lg bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
+                                <x-icon name="workspace_premium" class="w-5 h-5" />
+                            </span>
+                            <div>
+                                <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.upgrade.modal_title') }}</h3>
+                                <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.upgrade.modal_subtitle') }}</p>
+                            </div>
+                        </div>
+                        <button type="button" @click="upgradeModal = false" class="text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface">
+                            <x-icon name="close" class="w-5 h-5" />
+                        </button>
+                    </div>
+
+                    <ul class="space-y-2.5 text-body-md text-light-on-surface dark:text-dark-on-surface">
+                        <li class="flex items-start gap-2.5">
+                            <x-icon name="check_circle" class="w-5 h-5 text-accent-emerald mt-0.5" />
+                            <span>{{ __('ourtask.upgrade.benefit_habits') }}</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <x-icon name="check_circle" class="w-5 h-5 text-accent-emerald mt-0.5" />
+                            <span>{{ __('ourtask.upgrade.benefit_ai') }}</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <x-icon name="check_circle" class="w-5 h-5 text-accent-emerald mt-0.5" />
+                            <span>{{ __('ourtask.upgrade.benefit_insights') }}</span>
+                        </li>
+                    </ul>
+
+                    <div class="rounded-lg bg-light-lavender-card dark:bg-dark-lavender-card px-3.5 py-2.5 text-body-sm text-brand-purple dark:text-dark-primary font-medium">
+                        {{ __('ourtask.upgrade.current_plan') }} — {{ __('ourtask.upgrade.coming_soon') }}
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="button" @click="upgradeModal = false"
+                                class="px-4 py-2 rounded-lg font-label text-label-md bg-light-primary hover:bg-brand-purple-hover text-light-on-primary">
+                            {{ __('ourtask.upgrade.close') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        @livewireScripts
         <script>
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
