@@ -51,7 +51,59 @@
     {{-- Main 12-Col Grid --}}
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {{-- Left Panel: Conversational Workspace & Draft Review Cards --}}
-        <div class="xl:col-span-8 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm flex flex-col min-h-[620px]">
+        <div
+            x-data="{
+                draftInput: $wire.entangle('prompt'),
+                pendingPrompt: '',
+                isSending: false,
+                lastFailedPrompt: '',
+                scrollToBottom() {
+                    this.$nextTick(() => {
+                        const stream = this.$refs.chatStream;
+                        if (stream) {
+                            stream.scrollTop = stream.scrollHeight;
+                        }
+                    });
+                },
+                async submitChat() {
+                    if (this.isSending) {
+                        return;
+                    }
+
+                    const text = String(this.draftInput ?? '').trim();
+                    this.pendingPrompt = text;
+                    this.lastFailedPrompt = '';
+                    this.draftInput = '';
+                    this.isSending = true;
+                    this.scrollToBottom();
+
+                    try {
+                        await this.$wire.generate(text);
+                    } catch (error) {
+                        this.handleFailure(text);
+                    }
+                },
+                handleFinished(detail) {
+                    if (detail?.status === 'success') {
+                        this.pendingPrompt = '';
+                        this.isSending = false;
+                        this.scrollToBottom();
+                        return;
+                    }
+
+                    this.handleFailure(detail?.restorePrompt ?? this.pendingPrompt);
+                },
+                handleFailure(promptToRestore) {
+                    const restored = String(promptToRestore ?? this.pendingPrompt ?? '');
+                    this.lastFailedPrompt = restored;
+                    this.draftInput = restored;
+                    this.pendingPrompt = '';
+                    this.isSending = false;
+                },
+            }"
+            x-on:ai-generate-finished.window="handleFinished($event.detail)"
+            class="xl:col-span-8 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm flex flex-col min-h-[620px]"
+        >
             {{-- Active Mode Toolbar --}}
             <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-secondary)]/40 rounded-t-2xl">
                 <div class="flex items-center gap-2">
@@ -100,10 +152,10 @@
             </div>
 
             {{-- Conversation & Drafts Stream --}}
-            <div class="flex-1 p-5 space-y-5 overflow-y-auto">
+            <div x-ref="chatStream" class="flex-1 p-5 space-y-5 overflow-y-auto scroll-smooth">
                 {{-- Welcome / Assistant Intro Bubble --}}
                 @if ($drafts->isEmpty() && $lastPrompt === '')
-                    <div class="flex items-start gap-3 max-w-2xl">
+                    <div x-show="!isSending" class="flex items-start gap-3 max-w-2xl transition-all duration-200 ease-out">
                         <div class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF] flex items-center justify-center shrink-0">
                             <x-icon name="auto_awesome" class="w-4 h-4" />
                         </div>
@@ -120,7 +172,7 @@
 
                 {{-- User Last Prompt Bubble --}}
                 @if ($lastPrompt !== '')
-                    <div class="flex justify-end">
+                    <div class="flex justify-end transition-all duration-200 ease-out">
                         <div class="max-w-xl bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-sm shadow-[#7655D9]/20">
                             <p class="text-sm leading-relaxed">{{ $lastPrompt }}</p>
                         </div>
@@ -134,7 +186,7 @@
                         $itemKey = $draftItemKeys[$draft->id] ?? null;
                         $items = $draftItems[$draft->id] ?? [];
                     @endphp
-                    <div wire:key="draft-{{ $draft->id }}" class="flex items-start gap-3">
+                    <div wire:key="draft-{{ $draft->id }}" class="flex items-start gap-3 transition-all duration-200 ease-out">
                         <div class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF] flex items-center justify-center shrink-0 mt-1">
                             <x-icon name="auto_awesome" class="w-4 h-4" />
                         </div>
@@ -242,6 +294,41 @@
                         </div>
                     </div>
                 @endforeach
+
+                {{-- Optimistic User Message Bubble (Instant on Submit) --}}
+                <div
+                    x-cloak
+                    x-show="isSending && pendingPrompt !== ''"
+                    x-transition:enter="transition-all duration-200 ease-out"
+                    x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+                    x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                    class="flex justify-end"
+                >
+                    <div class="max-w-xl bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-sm shadow-[#7655D9]/20">
+                        <p class="text-sm leading-relaxed" x-text="pendingPrompt"></p>
+                    </div>
+                </div>
+
+                {{-- AI Typing Indicator Bubble --}}
+                <div
+                    x-cloak
+                    x-show="isSending"
+                    x-transition:enter="transition-all duration-200 ease-out"
+                    x-transition:enter-start="opacity-0 translate-y-2"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    class="flex items-start gap-3 max-w-2xl"
+                    aria-live="polite"
+                >
+                    <div class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF] flex items-center justify-center shrink-0 animate-pulse">
+                        <x-icon name="auto_awesome" class="w-4 h-4" />
+                    </div>
+                    <div class="bg-[var(--surface-secondary)] border border-[var(--border)] rounded-2xl rounded-tl-sm px-4 py-3.5 inline-flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-[#7655D9] dark:bg-[#B69BFF] animate-bounce [animation-delay:0ms]"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#7655D9] dark:bg-[#B69BFF] animate-bounce [animation-delay:150ms]"></span>
+                        <span class="w-2 h-2 rounded-full bg-[#7655D9] dark:bg-[#B69BFF] animate-bounce [animation-delay:300ms]"></span>
+                        <span class="sr-only">{{ __('ourtask.ai.generating') }}</span>
+                    </div>
+                </div>
             </div>
 
             {{-- Bottom Suggestion Chips & Pill Input Bar --}}
@@ -259,31 +346,26 @@
                     @endforeach
                 </div>
 
-                <form wire:submit="generate" class="flex items-center gap-2 bg-[var(--surface)] border border-[var(--border)] focus-within:border-[#7655D9] rounded-full p-1.5 pl-4 shadow-sm transition">
+                <form @submit.prevent="submitChat()" class="flex items-center gap-2 bg-[var(--surface)] border border-[var(--border)] focus-within:border-[#7655D9] rounded-full p-1.5 pl-4 shadow-sm transition">
                     <input
                         type="text"
-                        wire:model="prompt"
+                        x-model="draftInput"
+                        :disabled="isSending"
+                        :class="{ 'opacity-60 cursor-not-allowed': isSending }"
                         placeholder="{{ __('ourtask.ai.chat_placeholder') }}"
-                        class="flex-1 bg-transparent border-0 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:ring-0 p-0"
+                        class="flex-1 bg-transparent border-0 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:ring-0 p-0 transition-opacity duration-150"
                     >
                     <button
                         type="submit"
-                        wire:loading.attr="disabled"
-                        wire:target="generate"
+                        :disabled="isSending"
+                        :class="{ 'opacity-60 cursor-not-allowed': isSending }"
                         class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white shadow-sm shadow-[#7655D9]/25 hover:opacity-95 transition disabled:opacity-60 shrink-0"
                     >
-                        <span wire:loading.remove wire:target="generate" class="inline-flex items-center gap-1.5">
+                        <span class="inline-flex items-center gap-1.5">
                             <span>{{ __('ourtask.ai.generate') }}</span>
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" />
                             </svg>
-                        </span>
-                        <span wire:loading wire:target="generate" class="inline-flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4Z"></path>
-                            </svg>
-                            <span>{{ __('ourtask.ai.generating') }}</span>
                         </span>
                     </button>
                 </form>

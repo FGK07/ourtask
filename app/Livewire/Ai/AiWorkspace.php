@@ -70,7 +70,7 @@ class AiWorkspace extends Component
         $this->prompt = $text;
     }
 
-    public function generate(AiGatewayService $gatewayService): void
+    public function generate(AiGatewayService $gatewayService, ?string $submittedPrompt = null): void
     {
         $user = Auth::user();
         if ($user === null) {
@@ -78,6 +78,12 @@ class AiWorkspace extends Component
         }
 
         Gate::authorize('create', AiActionDraft::class);
+
+        if ($submittedPrompt !== null) {
+            $this->prompt = $submittedPrompt;
+        }
+
+        $rawPrompt = trim($this->prompt);
 
         try {
             $validated = $this->validate([
@@ -95,32 +101,39 @@ class AiWorkspace extends Component
             ]);
         } catch (ValidationException $exception) {
             $firstMessage = collect($exception->errors())->flatten()->first() ?? __('validation.required', ['attribute' => 'prompt']);
+            $this->prompt = $rawPrompt;
             $this->dispatch('notify', type: 'error', message: (string) $firstMessage);
+            $this->dispatch('ai-generate-finished', status: 'error', restorePrompt: $rawPrompt);
 
             throw $exception;
         }
 
+        $effectivePrompt = trim((string) ($validated['prompt'] ?? $rawPrompt));
+
         try {
             $gatewayService->generateDraft($user, [
                 'feature_key' => $validated['featureKey'],
-                'prompt' => trim((string) ($validated['prompt'] ?? '')),
+                'prompt' => $effectivePrompt,
                 'task_id' => $validated['taskId'] ?? null,
                 'work_hours' => $validated['workHours'] ?? 8,
                 'date_from' => $validated['dateFrom'] ?: null,
                 'date_to' => $validated['dateTo'] ?: null,
             ]);
 
-            $this->lastPrompt = trim($this->prompt);
+            $this->lastPrompt = $effectivePrompt;
             $this->prompt = '';
             $this->syncDraftItems($gatewayService);
 
             $this->dispatch('notify', type: 'success', message: __('ourtask.ai.draft_generated'));
+            $this->dispatch('ai-generate-finished', status: 'success');
         } catch (AiQuotaExceededException|AiProviderException|AuthorizationException|ValidationException $exception) {
             $message = $exception instanceof ValidationException
                 ? (string) (collect($exception->errors())->flatten()->first() ?? $exception->getMessage())
                 : $exception->getMessage();
 
+            $this->prompt = $effectivePrompt;
             $this->dispatch('notify', type: 'error', message: $message);
+            $this->dispatch('ai-generate-finished', status: 'error', restorePrompt: $effectivePrompt);
         }
     }
 

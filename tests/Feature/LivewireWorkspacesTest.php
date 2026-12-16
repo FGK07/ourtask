@@ -22,6 +22,7 @@ use App\Models\Habit;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Laravel\Ai\Exceptions\RateLimitedException;
 use Livewire\Livewire;
 
 it('allows creating, completing, editing, subtasking, and deleting tasks reactively in TaskWorkspace', function (): void {
@@ -422,6 +423,43 @@ it('renders AI assistant page, selects quick actions, generates draft with faked
         ->assertNotFound();
 
     expect($otherDraft->refresh()->status)->toBe(AiDraftStatus::Pending);
+});
+
+it('dispatches optimistic chat lifecycle events and restores prompt on failure in AiWorkspace', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+
+    TaskAssistantAgent::fake([
+        [
+            'summary' => 'Generated 1 task.',
+            'tasks' => [
+                [
+                    'title' => 'Ship optimistic chat',
+                    'description' => null,
+                    'priority' => 'medium',
+                    'due_date' => null,
+                    'project_id' => null,
+                ],
+            ],
+        ],
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(AiWorkspace::class)
+        ->call('generate', 'Plan optimistic chat')
+        ->assertSet('prompt', '')
+        ->assertSet('lastPrompt', 'Plan optimistic chat')
+        ->assertDispatched('ai-generate-finished', status: 'success');
+
+    TaskAssistantAgent::fake(function (): never {
+        throw RateLimitedException::forProvider('gemini');
+    });
+
+    Livewire::actingAs($user)
+        ->test(AiWorkspace::class)
+        ->call('generate', 'Preserve this failed prompt')
+        ->assertSet('prompt', 'Preserve this failed prompt')
+        ->assertDispatched('notify', type: 'error')
+        ->assertDispatched('ai-generate-finished', status: 'error', restorePrompt: 'Preserve this failed prompt');
 });
 
 it('renders reports page, switches timeframes and sub-tabs, and enforces user isolation in ReportsWorkspace', function (): void {
