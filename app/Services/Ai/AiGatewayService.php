@@ -33,7 +33,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
 use Laravel\Ai\Contracts\Agent;
@@ -107,15 +109,45 @@ class AiGatewayService
         } catch (RateLimitedException $e) {
             $this->logRequest($user, $feature, AiRequestStatus::RateLimited, $startedAt, null, 'rate_limited');
 
-            throw new AiProviderException(__('ourtask.ai.provider_busy'), 429, $e);
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.provider_busy'), $e),
+                429,
+                $e,
+            );
         } catch (ProviderConnectionException|ProviderOverloadedException|ConnectionException $e) {
             $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'provider_timeout');
 
-            throw new AiProviderException(__('ourtask.ai.provider_timeout'), 429, $e);
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.provider_timeout'), $e),
+                429,
+                $e,
+            );
+        } catch (RequestException $e) {
+            if ($this->isGeminiApiKeyMissing()) {
+                $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'api_key_missing');
+
+                throw new AiProviderException(__('ourtask.ai.api_key_missing'), 503, $e);
+            }
+
+            $httpStatus = $e->response?->status();
+            $requestStatus = $httpStatus === 429 ? AiRequestStatus::RateLimited : AiRequestStatus::Failed;
+            $errorCode = $httpStatus === 429 ? 'rate_limited' : 'http_'.($httpStatus ?? 'error');
+
+            $this->logRequest($user, $feature, $requestStatus, $startedAt, null, $errorCode);
+
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.provider_busy'), $e),
+                429,
+                $e,
+            );
         } catch (JsonException $e) {
             $this->logRequest($user, $feature, AiRequestStatus::InvalidOutput, $startedAt, null, 'invalid_output');
 
-            throw new AiProviderException(__('ourtask.ai.invalid_output'), 422, $e);
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.invalid_output'), $e),
+                422,
+                $e,
+            );
         } catch (AiException $e) {
             if ($this->isGeminiApiKeyMissing()) {
                 $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'api_key_missing');
@@ -123,13 +155,13 @@ class AiGatewayService
                 throw new AiProviderException(__('ourtask.ai.api_key_missing'), 503, $e);
             }
 
-            $status = str_contains(strtolower($e->getMessage()), 'timeout')
-                ? AiRequestStatus::Failed
-                : AiRequestStatus::Failed;
+            $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'ai_error');
 
-            $this->logRequest($user, $feature, $status, $startedAt, null, 'ai_error');
-
-            throw new AiProviderException(__('ourtask.ai.provider_busy'), 429, $e);
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.provider_busy'), $e),
+                429,
+                $e,
+            );
         } catch (Throwable $e) {
             if ($this->isGeminiApiKeyMissing()) {
                 $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'api_key_missing');
@@ -139,7 +171,11 @@ class AiGatewayService
 
             $this->logRequest($user, $feature, AiRequestStatus::Failed, $startedAt, null, 'unexpected_error');
 
-            throw new AiProviderException(__('ourtask.ai.provider_busy'), 429, $e);
+            throw new AiProviderException(
+                $this->formatProviderErrorMessage(__('ourtask.ai.provider_busy'), $e),
+                429,
+                $e,
+            );
         }
 
         $structured = $response instanceof StructuredAgentResponse
@@ -157,7 +193,7 @@ class AiGatewayService
         $this->logRequest($user, $feature, AiRequestStatus::Success, $startedAt, $response, null);
 
         $provider = (string) config('ourtask.ai.default_provider', 'gemini');
-        $model = (string) config('ourtask.ai.gemini_model', 'gemini-2.5-flash');
+        $model = (string) config('ourtask.ai.gemini_model', 'gemini-3.1-flash-lite');
         $this->quotaService->recordUsage($user, $feature->value, $provider, $model);
 
         $ttlHours = (int) config('ourtask.ai.draft_ttl_hours', 24);
@@ -726,5 +762,66 @@ class AiGatewayService
         $servicesKey = trim((string) config('services.gemini.api_key', ''));
 
         return $aiKey === '' && $servicesKey === '';
+    }
+
+    /**
+     * Append a sanitized Gemini API status/error summary in debug mode without ever leaking API keys.
+     */
+    private function formatProviderErrorMessage(string $baseMessage, Throwable $exception): string
+    {
+        if (! config('app.debug')) {
+            return $baseMessage;
+        }
+
+        $summary = $this->extractProviderErrorSummary($exception);
+        if ($summary === '') {
+            return $baseMessage;
+        }
+
+        return "{$baseMessage} ({$summary})";
+    }
+
+    private function extractProviderErrorSummary(Throwable $exception): string
+    {
+        $requestException = match (true) {
+            $exception instanceof RequestException => $exception,
+            $exception->getPrevious() instanceof RequestException => $exception->getPrevious(),
+            default => null,
+        };
+
+        if ($requestException instanceof RequestException && $requestException->response !== null) {
+            $status = $requestException->response->status();
+            $apiMessage = $requestException->response->json('error.message')
+                ?? $requestException->response->json('0.error.message')
+                ?? $requestException->getMessage();
+
+            $raw = "HTTP {$status}: ".(is_string($apiMessage) ? $apiMessage : $requestException->getMessage());
+        } else {
+            $message = trim($exception->getMessage());
+            $code = (int) $exception->getCode();
+            $raw = $code > 0 && ! str_contains($message, (string) $code)
+                ? "HTTP {$code}: {$message}"
+                : $message;
+        }
+
+        return $this->sanitizeProviderErrorText($raw);
+    }
+
+    private function sanitizeProviderErrorText(string $text): string
+    {
+        $secrets = array_filter([
+            trim((string) config('ai.providers.gemini.key', '')),
+            trim((string) config('services.gemini.api_key', '')),
+        ], static fn (string $secret): bool => $secret !== '');
+
+        $sanitized = $text;
+        foreach ($secrets as $secret) {
+            $sanitized = str_replace($secret, '[REDACTED]', $sanitized);
+        }
+
+        $sanitized = (string) preg_replace('/([?&]key=)[^&\s]+/i', '$1[REDACTED]', $sanitized);
+        $sanitized = trim((string) preg_replace('/\s+/', ' ', $sanitized));
+
+        return Str::limit($sanitized, 220);
     }
 }

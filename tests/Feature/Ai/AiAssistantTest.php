@@ -21,6 +21,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
 
@@ -294,4 +295,50 @@ test('habit coach requires at least one active habit', function (): void {
     ])->assertForbidden();
 
     HabitCoachAgent::assertNeverPrompted();
+});
+
+test('provider HTTP errors include sanitized detail when app.debug is true and hide it when false', function (): void {
+    $user = User::factory()->create(['locale' => 'en']);
+    config([
+        'ai.providers.gemini.key' => 'AIzaSuperSecretTestKey123',
+        'app.debug' => true,
+    ]);
+
+    Http::fake([
+        'https://example.test/*' => Http::response([
+            'error' => [
+                'message' => 'Model not found for key AIzaSuperSecretTestKey123',
+            ],
+        ], 404),
+    ]);
+
+    TaskAssistantAgent::fake(function (): never {
+        Http::get('https://example.test/models')->throw();
+    });
+
+    $debugResponse = $this->actingAs($user)->postJson(route('ai.generate'), [
+        'feature_key' => 'task_assistant',
+        'prompt' => 'Test debug error',
+    ]);
+
+    $debugResponse->assertStatus(429);
+    expect($debugResponse->json('message'))
+        ->toContain('HTTP 404: Model not found for key [REDACTED]')
+        ->not->toContain('AIzaSuperSecretTestKey123');
+
+    config(['app.debug' => false]);
+
+    TaskAssistantAgent::fake(function (): never {
+        Http::get('https://example.test/models')->throw();
+    });
+
+    $prodResponse = $this->actingAs($user)->postJson(route('ai.generate'), [
+        'feature_key' => 'task_assistant',
+        'prompt' => 'Test production error',
+    ]);
+
+    $prodResponse->assertStatus(429);
+    expect($prodResponse->json('message'))
+        ->toBe(__('ourtask.ai.provider_busy'))
+        ->not->toContain('HTTP 404');
 });

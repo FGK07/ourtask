@@ -15,7 +15,7 @@ use Laravel\Ai\Promptable;
 use Stringable;
 
 #[Provider('gemini')]
-#[Timeout(30)]
+#[Timeout(60)]
 class TaskBreakdownAgent implements Agent, HasStructuredOutput
 {
     use HasOurTaskInstructions;

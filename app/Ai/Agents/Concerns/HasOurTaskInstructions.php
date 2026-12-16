@@ -15,7 +15,7 @@ trait HasOurTaskInstructions
      */
     public function model(): string
     {
-        return (string) config('ourtask.ai.gemini_model', 'gemini-2.5-flash');
+        return (string) config('ourtask.ai.gemini_model', 'gemini-3.1-flash-lite');
     }
 
     /**
