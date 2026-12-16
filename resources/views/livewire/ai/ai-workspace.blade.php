@@ -1,0 +1,438 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    @php
+        $used = (int) ($quota['used'] ?? 0);
+        $limit = max(1, (int) ($quota['limit'] ?? 1));
+        $usagePercent = min(100, (int) round(($used / $limit) * 100));
+        $featureLabels = [
+            'task_assistant' => __('ourtask.ai.task_assistant'),
+            'task_breakdown' => __('ourtask.ai.task_breakdown'),
+            'daily_planner' => __('ourtask.ai.daily_planner'),
+            'insights' => __('ourtask.ai.insights'),
+            'habit_coach' => __('ourtask.ai.habit_coach'),
+        ];
+    @endphp
+
+    {{-- Header & Dynamic AI Usage Card --}}
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#7655D9] to-[#8C68F2] text-white flex items-center justify-center shadow-sm shadow-[#7655D9]/25 shrink-0">
+                <x-icon name="auto_awesome" class="w-6 h-6" />
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                    {{ __('ourtask.ai.title') }}
+                </h1>
+                <p class="text-sm text-[var(--text-secondary)] mt-0.5">
+                    {{ __('ourtask.ai.subtitle') }}
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl px-4 py-3 min-w-[260px] shadow-sm">
+            <div class="flex items-center justify-between gap-3 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                    {{ __('ourtask.ai.usage_title') }}
+                </span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $isPro ? 'bg-[#EDFCF5] text-[#117353] dark:bg-[#104A39]/50 dark:text-[#75DDB4]' : 'bg-[#F5F2FF] text-[#6242C4] dark:bg-[#2A2247] dark:text-[#D4C5FF]' }}">
+                    {{ $isPro ? __('ourtask.plan.pro') : __('ourtask.plan.free') }}
+                </span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2 mb-1.5">
+                <span class="text-sm font-bold text-[var(--text-primary)]">
+                    {{ $used }} / {{ $quota['limit'] ?? 0 }}
+                </span>
+                <span class="text-xs text-[var(--text-secondary)]">
+                    {{ __('ourtask.ai.usage_requests_today') }}
+                </span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--surface-secondary)] overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-[#7655D9] to-[#8C68F2] transition-all duration-300" style="width: {{ $usagePercent }}%"></div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Main 12-Col Grid --}}
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {{-- Left Panel: Conversational Workspace & Draft Review Cards --}}
+        <div class="xl:col-span-8 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm flex flex-col min-h-[620px]">
+            {{-- Active Mode Toolbar --}}
+            <div class="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3 bg-[var(--surface-secondary)]/40 rounded-t-2xl">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EDE7FF] text-[#6242C4] dark:bg-[#2A2247] dark:text-[#D4C5FF]">
+                        <x-icon name="bolt" class="w-3.5 h-3.5" />
+                        {{ $featureLabels[$featureKey] ?? __('ourtask.ai.task_assistant') }}
+                    </span>
+                </div>
+
+                {{-- Contextual Controls --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($featureKey === 'task_breakdown')
+                        <select
+                            wire:model.live="taskId"
+                            aria-label="{{ __('ourtask.ai.select_task') }}"
+                            class="text-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] px-3 py-1.5 focus:border-[#7655D9] focus:ring-[#7655D9]"
+                        >
+                            <option value="">{{ __('ourtask.ai.select_task') }}</option>
+                            @foreach ($rootTasks as $rootTask)
+                                <option value="{{ $rootTask->id }}">{{ $rootTask->title }}</option>
+                            @endforeach
+                        </select>
+                    @elseif ($featureKey === 'daily_planner')
+                        <label class="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                            <span>{{ __('ourtask.ai.work_hours') }}</span>
+                            <input
+                                type="number"
+                                min="1"
+                                max="16"
+                                wire:model="workHours"
+                                class="w-16 text-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] px-2.5 py-1 focus:border-[#7655D9] focus:ring-[#7655D9]"
+                            >
+                        </label>
+                    @elseif ($featureKey === 'insights')
+                        <div class="flex items-center gap-1.5 text-xs">
+                            <input type="date" wire:model="dateFrom" class="text-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] px-2.5 py-1">
+                            <span class="text-[var(--text-secondary)]">-</span>
+                            <input type="date" wire:model="dateTo" class="text-xs rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)] px-2.5 py-1">
+                        </div>
+                    @elseif ($featureKey === 'habit_coach' && $activeHabitsCount === 0)
+                        <span class="text-xs font-medium text-[#D99016] bg-[#FFF6E5] dark:bg-[#3B2E14] px-2.5 py-1 rounded-full">
+                            {{ __('ourtask.ai.habit_coach_requires_habit') }}
+                        </span>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Conversation & Drafts Stream --}}
+            <div class="flex-1 p-5 space-y-5 overflow-y-auto">
+                {{-- Welcome / Assistant Intro Bubble --}}
+                @if ($drafts->isEmpty() && $lastPrompt === '')
+                    <div class="flex items-start gap-3 max-w-2xl">
+                        <div class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF] flex items-center justify-center shrink-0">
+                            <x-icon name="auto_awesome" class="w-4 h-4" />
+                        </div>
+                        <div class="bg-[var(--surface-secondary)] border border-[var(--border)] rounded-2xl rounded-tl-sm px-4 py-3.5 space-y-2">
+                            <p class="text-sm font-medium text-[var(--text-primary)]">
+                                {{ __('ourtask.ai.welcome_message') }}
+                            </p>
+                            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
+                                {{ __('ourtask.ai.review_hint') }}
+                            </p>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- User Last Prompt Bubble --}}
+                @if ($lastPrompt !== '')
+                    <div class="flex justify-end">
+                        <div class="max-w-xl bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-sm shadow-[#7655D9]/20">
+                            <p class="text-sm leading-relaxed">{{ $lastPrompt }}</p>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- Pending Structured Draft Review Cards --}}
+                @foreach ($drafts as $draft)
+                    @php
+                        $payload = $draft->proposed_payload ?? [];
+                        $itemKey = $draftItemKeys[$draft->id] ?? null;
+                        $items = $draftItems[$draft->id] ?? [];
+                    @endphp
+                    <div wire:key="draft-{{ $draft->id }}" class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF] flex items-center justify-center shrink-0 mt-1">
+                            <x-icon name="auto_awesome" class="w-4 h-4" />
+                        </div>
+
+                        <div class="flex-1 bg-[var(--surface-secondary)]/60 border border-[#D4C5FF] dark:border-[#5033A9] rounded-2xl rounded-tl-sm p-4 sm:p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#7655D9] text-white">
+                                        {{ $featureLabels[$draft->feature_key] ?? $draft->feature_key }}
+                                    </span>
+                                    <span class="text-xs font-medium text-[#6242C4] dark:text-[#D4C5FF]">
+                                        {{ __('ourtask.ai.draft_review_title') }}
+                                    </span>
+                                </div>
+                                @if ($draft->expires_at)
+                                    <span class="text-xs text-[var(--text-secondary)]">
+                                        {{ __('ourtask.ai.expires_at', ['time' => $draft->expires_at->diffForHumans()]) }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            @if (! empty($payload['summary']))
+                                <p class="text-sm text-[var(--text-primary)] leading-relaxed">
+                                    {{ $payload['summary'] }}
+                                </p>
+                            @endif
+
+                            {{-- Highlights or Coaching Tips --}}
+                            @php
+                                $tips = $payload['highlights'] ?? $payload['coaching_tips'] ?? [];
+                            @endphp
+                            @if (! empty($tips))
+                                <div class="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3.5 space-y-2">
+                                    <h4 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                                        {{ __('ourtask.ai.tips_title') }}
+                                    </h4>
+                                    <ul class="space-y-1.5">
+                                        @foreach ($tips as $tip)
+                                            <li class="flex items-start gap-2 text-xs text-[var(--text-primary)]">
+                                                <x-icon name="check_circle" class="w-4 h-4 text-[#25B987] shrink-0 mt-0.5" />
+                                                <span>{{ $tip }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            {{-- Editable Proposed Items --}}
+                            @if ($itemKey !== null && ! empty($items))
+                                <div class="space-y-2">
+                                    @foreach ($items as $idx => $item)
+                                        <div wire:key="draft-{{ $draft->id }}-item-{{ $idx }}" class="flex items-center gap-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2">
+                                            <x-icon name="check_circle" class="w-4 h-4 text-[#7655D9] shrink-0" />
+                                            <input
+                                                type="text"
+                                                wire:model="draftItems.{{ $draft->id }}.{{ $idx }}.{{ isset($item['name']) ? 'name' : 'title' }}"
+                                                class="flex-1 bg-transparent border-0 text-sm text-[var(--text-primary)] focus:ring-0 p-0"
+                                            >
+                                            @if (! empty($item['priority']))
+                                                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--surface-secondary)] text-[var(--text-secondary)] uppercase">
+                                                    {{ $item['priority'] }}
+                                                </span>
+                                            @endif
+                                            @if (! empty($item['due_date']))
+                                                <span class="text-[11px] text-[var(--text-secondary)]">
+                                                    {{ $item['due_date'] }}
+                                                </span>
+                                            @endif
+                                            <button
+                                                type="button"
+                                                wire:click="removeDraftItem('{{ $draft->id }}', {{ $idx }})"
+                                                class="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[#E05260] hover:bg-[#FFF0F1] dark:hover:bg-[#3D1B22] transition"
+                                                title="{{ __('ourtask.actions.delete') }}"
+                                            >
+                                                <x-icon name="close" class="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            {{-- Draft Review Actions --}}
+                            <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
+                                <button
+                                    type="button"
+                                    wire:click="discardDraft('{{ $draft->id }}')"
+                                    wire:loading.attr="disabled"
+                                    wire:target="discardDraft('{{ $draft->id }}'),confirmDraft('{{ $draft->id }}')"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--border)] text-[var(--text-secondary)] hover:text-[#E05260] hover:border-[#E05260] transition disabled:opacity-50"
+                                >
+                                    <x-icon name="close" class="w-4 h-4" />
+                                    {{ __('ourtask.ai.discard') }}
+                                </button>
+                                <button
+                                    type="button"
+                                    wire:click="confirmDraft('{{ $draft->id }}')"
+                                    wire:loading.attr="disabled"
+                                    wire:target="confirmDraft('{{ $draft->id }}'),discardDraft('{{ $draft->id }}')"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white shadow-sm shadow-[#7655D9]/25 hover:opacity-95 transition disabled:opacity-50"
+                                >
+                                    <x-icon name="check" class="w-4 h-4" />
+                                    {{ __('ourtask.ai.confirm_save') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- Bottom Suggestion Chips & Pill Input Bar --}}
+            <div class="p-4 border-t border-[var(--border)] bg-[var(--surface-secondary)]/30 rounded-b-2xl space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    @foreach ([__('ourtask.ai.chip_1'), __('ourtask.ai.chip_2'), __('ourtask.ai.chip_3')] as $chip)
+                        <button
+                            type="button"
+                            wire:click="useExample({{ \Illuminate\Support\Js::from($chip) }})"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-secondary)] hover:border-[#7655D9] hover:text-[#7655D9] transition"
+                        >
+                            <x-icon name="auto_awesome" class="w-3 h-3 text-[#7655D9]" />
+                            {{ $chip }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <form wire:submit="generate" class="flex items-center gap-2 bg-[var(--surface)] border border-[var(--border)] focus-within:border-[#7655D9] rounded-full p-1.5 pl-4 shadow-sm transition">
+                    <input
+                        type="text"
+                        wire:model="prompt"
+                        placeholder="{{ __('ourtask.ai.chat_placeholder') }}"
+                        class="flex-1 bg-transparent border-0 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:ring-0 p-0"
+                    >
+                    <button
+                        type="submit"
+                        wire:loading.attr="disabled"
+                        wire:target="generate"
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white shadow-sm shadow-[#7655D9]/25 hover:opacity-95 transition disabled:opacity-60 shrink-0"
+                    >
+                        <span wire:loading.remove wire:target="generate" class="inline-flex items-center gap-1.5">
+                            <span>{{ __('ourtask.ai.generate') }}</span>
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" />
+                            </svg>
+                        </span>
+                        <span wire:loading wire:target="generate" class="inline-flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4Z"></path>
+                            </svg>
+                            <span>{{ __('ourtask.ai.generating') }}</span>
+                        </span>
+                    </button>
+                </form>
+
+                @error('prompt')
+                    <p class="text-xs text-[#E05260] px-2">{{ $message }}</p>
+                @enderror
+                @error('taskId')
+                    <p class="text-xs text-[#E05260] px-2">{{ $message }}</p>
+                @enderror
+                @error('dateTo')
+                    <p class="text-xs text-[#E05260] px-2">{{ $message }}</p>
+                @enderror
+            </div>
+        </div>
+
+        {{-- Right Panel: Quick Actions, Example Prompts, Pro Card --}}
+        <div class="xl:col-span-4 space-y-5">
+            {{-- Quick Actions (6 Tiles) --}}
+            <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-3.5">
+                <h2 class="text-sm font-bold text-[var(--text-primary)]">
+                    {{ __('ourtask.ai.quick_actions_title') }}
+                </h2>
+                <div class="grid grid-cols-2 gap-2.5">
+                    @php
+                        $quickActions = [
+                            ['key' => 'daily_planner', 'label' => __('ourtask.ai.daily_planner'), 'icon' => 'calendar_today'],
+                            ['key' => 'task_breakdown', 'label' => __('ourtask.ai.task_breakdown'), 'icon' => 'format_list_bulleted'],
+                            ['key' => 'task_assistant', 'label' => __('ourtask.ai.task_assistant'), 'icon' => 'check_circle'],
+                            ['key' => 'insights', 'label' => __('ourtask.ai.insights'), 'icon' => 'bar_chart'],
+                            ['key' => 'habit_coach', 'label' => __('ourtask.ai.habit_coach'), 'icon' => 'track_changes'],
+                            ['key' => 'other', 'label' => __('ourtask.ai.quick_other'), 'icon' => 'apps'],
+                        ];
+                    @endphp
+                    @foreach ($quickActions as $qa)
+                        @php
+                            $isSelected = $featureKey === $qa['key'];
+                        @endphp
+                        <button
+                            type="button"
+                            wire:click="selectQuickAction('{{ $qa['key'] }}')"
+                            class="flex flex-col items-start gap-2 p-3 rounded-xl border text-left transition {{ $isSelected ? 'border-[#7655D9] bg-[#F5F2FF] text-[#6242C4] dark:bg-[#2A2247] dark:text-[#D4C5FF]' : 'border-[var(--border)] bg-[var(--surface-secondary)]/40 text-[var(--text-primary)] hover:border-[#B69BFF]' }}"
+                        >
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center {{ $isSelected ? 'bg-[#7655D9] text-white' : 'bg-[#EDE7FF] text-[#7655D9] dark:bg-[#2A2247] dark:text-[#B69BFF]' }}">
+                                <x-icon :name="$qa['icon']" class="w-4 h-4" />
+                            </div>
+                            <span class="text-xs font-semibold leading-snug">{{ $qa['label'] }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Example Prompts --}}
+            <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-5 shadow-sm space-y-3">
+                <h2 class="text-sm font-bold text-[var(--text-primary)]">
+                    {{ __('ourtask.ai.examples_title') }}
+                </h2>
+                <div class="space-y-2">
+                    @foreach ([__('ourtask.ai.example_1'), __('ourtask.ai.example_2'), __('ourtask.ai.example_3'), __('ourtask.ai.example_4')] as $example)
+                        <button
+                            type="button"
+                            wire:click="useExample({{ \Illuminate\Support\Js::from($example) }})"
+                            class="w-full text-left px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)]/40 text-xs text-[var(--text-primary)] hover:border-[#7655D9] hover:bg-[#F5F2FF]/60 dark:hover:bg-[#2A2247]/60 transition leading-relaxed"
+                        >
+                            "{{ $example }}"
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Upgrade to Pro Card --}}
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-[#7655D9] via-[#6242C4] to-[#5033A9] text-white shadow-md shadow-[#7655D9]/20 space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                        <x-icon name="auto_awesome" class="w-5 h-5 text-white" />
+                    </div>
+                    <h2 class="text-sm font-bold leading-snug">
+                        {{ __('ourtask.ai.pro_card_title') }}
+                    </h2>
+                </div>
+
+                <ul class="space-y-2 text-xs text-white/90">
+                    @foreach ([__('ourtask.ai.pro_benefit_1'), __('ourtask.ai.pro_benefit_2'), __('ourtask.ai.pro_benefit_3'), __('ourtask.ai.pro_benefit_4')] as $benefit)
+                        <li class="flex items-start gap-2">
+                            <x-icon name="check_circle" class="w-4 h-4 text-[#75DDB4] shrink-0 mt-0.5" />
+                            <span>{{ $benefit }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <button
+                    type="button"
+                    wire:click="$set('showUpgradeModal', true)"
+                    class="w-full py-2.5 px-4 rounded-xl bg-white text-[#6242C4] text-xs font-bold hover:bg-[#F5F2FF] transition shadow-sm"
+                >
+                    {{ __('ourtask.upgrade.cta') }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Upgrade to Pro Modal --}}
+    @if ($showUpgradeModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#7655D9] to-[#8C68F2] text-white flex items-center justify-center">
+                            <x-icon name="auto_awesome" class="w-5 h-5" />
+                        </div>
+                        <h3 class="text-base font-bold text-[var(--text-primary)]">
+                            {{ __('ourtask.upgrade.title') }}
+                        </h3>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="$set('showUpgradeModal', false)"
+                        class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)]"
+                    >
+                        <x-icon name="close" class="w-4 h-4" />
+                    </button>
+                </div>
+
+                <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {{ __('ourtask.upgrade.body') }}
+                </p>
+
+                <ul class="space-y-2 text-xs text-[var(--text-primary)]">
+                    @foreach ([__('ourtask.ai.pro_benefit_1'), __('ourtask.ai.pro_benefit_2'), __('ourtask.ai.pro_benefit_3'), __('ourtask.ai.pro_benefit_4')] as $benefit)
+                        <li class="flex items-center gap-2">
+                            <x-icon name="check_circle" class="w-4 h-4 text-[#25B987] shrink-0" />
+                            <span>{{ $benefit }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="flex justify-end pt-2">
+                    <button
+                        type="button"
+                        wire:click="$set('showUpgradeModal', false)"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#7655D9] to-[#8C68F2] text-white"
+                    >
+                        {{ __('ourtask.actions.close') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>

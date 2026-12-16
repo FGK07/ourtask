@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Ai\Agents\TaskAssistantAgent;
+use App\Enums\AiDraftStatus;
 use App\Enums\HabitFrequencyType;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Livewire\Ai\AiWorkspace;
 use App\Livewire\Calendar\CalendarWorkspace;
 use App\Livewire\Dashboard\DashboardInteractive;
 use App\Livewire\Habits\HabitWorkspace;
@@ -12,6 +15,7 @@ use App\Livewire\Projects\ProjectDetail;
 use App\Livewire\Projects\ProjectWorkspace;
 use App\Livewire\Tasks\QuickCreateTaskModal;
 use App\Livewire\Tasks\TaskWorkspace;
+use App\Models\AiActionDraft;
 use App\Models\Habit;
 use App\Models\Project;
 use App\Models\Task;
@@ -336,4 +340,84 @@ it('renders calendar page and supports navigation, category filters, task creati
     $component
         ->call('toggleTask', $otherTask->id)
         ->assertDispatched('notify', type: 'error');
+});
+
+it('renders AI assistant page, selects quick actions, generates draft with faked AI, and confirms or discards drafts in AiWorkspace', function (): void {
+    $owner = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+    $other = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+
+    $this->actingAs($owner)
+        ->get(route('ai.index'))
+        ->assertOk()
+        ->assertSeeLivewire(AiWorkspace::class);
+
+    TaskAssistantAgent::fake([
+        [
+            'summary' => 'Generated 2 sprint tasks.',
+            'tasks' => [
+                [
+                    'title' => 'Prepare release checklist',
+                    'description' => 'Verify migrations and tests',
+                    'priority' => 'high',
+                    'due_date' => now()->toDateString(),
+                    'project_id' => null,
+                ],
+                [
+                    'title' => 'Draft release notes',
+                    'description' => null,
+                    'priority' => 'low',
+                    'due_date' => null,
+                    'project_id' => null,
+                ],
+            ],
+        ],
+    ]);
+
+    $component = Livewire::actingAs($owner)
+        ->test(AiWorkspace::class)
+        ->call('selectQuickAction', 'daily_planner')
+        ->assertSet('featureKey', 'daily_planner')
+        ->call('selectQuickAction', 'other')
+        ->assertSet('featureKey', 'task_assistant')
+        ->call('useExample', 'Plan my release tasks for today')
+        ->assertSet('prompt', 'Plan my release tasks for today')
+        ->call('generate')
+        ->assertSet('prompt', '')
+        ->assertDispatched('notify', type: 'success');
+
+    $draft = AiActionDraft::query()->where('user_id', $owner->id)->firstOrFail();
+    expect($draft->status)->toBe(AiDraftStatus::Pending);
+    expect(Task::query()->where('user_id', $owner->id)->count())->toBe(0);
+
+    $component
+        ->call('removeDraftItem', $draft->id, 1)
+        ->call('confirmDraft', $draft->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($draft->refresh()->status)->toBe(AiDraftStatus::Confirmed);
+    expect(Task::query()->where('user_id', $owner->id)->where('title', 'Prepare release checklist')->exists())->toBeTrue();
+    expect(Task::query()->where('user_id', $owner->id)->where('title', 'Draft release notes')->exists())->toBeFalse();
+
+    $discardableDraft = AiActionDraft::factory()->for($owner)->create([
+        'status' => AiDraftStatus::Pending,
+        'expires_at' => now()->addHour(),
+    ]);
+
+    $component
+        ->call('discardDraft', $discardableDraft->id)
+        ->assertDispatched('notify', type: 'success');
+
+    expect($discardableDraft->refresh()->status)->toBe(AiDraftStatus::Discarded);
+
+    $otherDraft = AiActionDraft::factory()->for($other)->create([
+        'status' => AiDraftStatus::Pending,
+        'expires_at' => now()->addHour(),
+    ]);
+
+    Livewire::actingAs($owner)
+        ->test(AiWorkspace::class)
+        ->call('confirmDraft', $otherDraft->id)
+        ->assertNotFound();
+
+    expect($otherDraft->refresh()->status)->toBe(AiDraftStatus::Pending);
 });
