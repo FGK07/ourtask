@@ -55,6 +55,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/habits/{habit}/unarchive', [HabitController::class, 'unarchive'])->name('habits.unarchive');
     Route::delete('/habits/{habit}', [HabitController::class, 'destroy'])->name('habits.destroy');
 
+    // Calendar
+    Route::view('/calendar', 'calendar.index')->name('calendar.index');
+
     // OurTask AI
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
     Route::post('/ai/generate', [AiController::class, 'generate'])->name('ai.generate');

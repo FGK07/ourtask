@@ -104,10 +104,10 @@
                 <span>{{ __('ourtask.nav.habits') }}</span>
             </a>
 
-            <!-- Calendar (Upcoming) -->
-            <a href="{{ route('tasks.index', ['view' => 'upcoming']) }}"
-               @if(request()->routeIs('tasks.index') && request('view') === 'upcoming') aria-current="page" @endif
-               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ request()->routeIs('tasks.index') && request('view') === 'upcoming' ? $navActive : $navIdle }}">
+            <!-- Calendar -->
+            <a href="{{ route('calendar.index') }}"
+               @if(request()->routeIs('calendar.*')) aria-current="page" @endif
+               class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-lg font-label text-label-lg transition-colors duration-state-change ease-state-change {{ request()->routeIs('calendar.*') ? $navActive : $navIdle }}">
                 <x-icon name="calendar_today" class="w-5 h-5" />
                 <span>{{ __('ourtask.nav.calendar') }}</span>
             </a>

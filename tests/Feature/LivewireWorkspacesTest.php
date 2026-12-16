@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\HabitFrequencyType;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Livewire\Calendar\CalendarWorkspace;
 use App\Livewire\Dashboard\DashboardInteractive;
 use App\Livewire\Habits\HabitWorkspace;
 use App\Livewire\Projects\ProjectDetail;
@@ -288,4 +290,50 @@ it('switches tabs, navigates calendar, and computes progress in HabitWorkspace',
         ->call('checkIn', $habit->id)
         ->assertDispatched('notify', type: 'success')
         ->assertViewHas('todayProgressPct', 100);
+});
+
+it('renders calendar page and supports navigation, category filters, task creation, and user isolation in CalendarWorkspace', function (): void {
+    $owner = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $other = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+
+    $this->actingAs($owner)
+        ->get(route('calendar.index'))
+        ->assertOk()
+        ->assertSeeLivewire(CalendarWorkspace::class);
+
+    $otherTask = Task::factory()->for($other)->create([
+        'title' => 'Secret Other Task',
+        'due_date' => now('Asia/Jakarta')->toDateString(),
+    ]);
+
+    $habit = Habit::factory()->for($owner)->create(['name' => 'Morning Meditation']);
+    $habit->schedules()->create([
+        'frequency_type' => HabitFrequencyType::Daily,
+        'effective_from' => now('Asia/Jakarta')->toDateString(),
+    ]);
+
+    $component = Livewire::actingAs($owner)
+        ->test(CalendarWorkspace::class)
+        ->assertDontSee('Secret Other Task')
+        ->assertSee('Morning Meditation')
+        ->call('setViewMode', 'month')
+        ->assertSet('viewMode', 'month')
+        ->call('setCategory', 'tasks')
+        ->assertSet('category', 'tasks')
+        ->call('previousPeriod')
+        ->call('nextPeriod')
+        ->call('goToday')
+        ->call('openAddModal')
+        ->assertSet('showAddModal', true)
+        ->set('newTitle', 'Calendar Scheduled Task')
+        ->call('createTask')
+        ->assertSet('showAddModal', false)
+        ->assertDispatched('task-created')
+        ->assertDispatched('notify', type: 'success');
+
+    expect(Task::query()->where('user_id', $owner->id)->where('title', 'Calendar Scheduled Task')->exists())->toBeTrue();
+
+    $component
+        ->call('toggleTask', $otherTask->id)
+        ->assertDispatched('notify', type: 'error');
 });
