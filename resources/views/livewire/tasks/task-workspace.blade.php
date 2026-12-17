@@ -421,7 +421,7 @@
             :class="(isDragging || isTouchDragging) ? 'snap-none scroll-auto' : 'snap-x snap-mandatory'"
             :style="isTouchDragging ? 'touch-action: none; scroll-snap-type: none; scroll-behavior: auto;' : ''"
             aria-label="Kanban Board View"
-            class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-stretch"
+            class="flex overflow-x-auto gap-3 p-1.5 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:p-1.5 items-stretch"
         >
             {{-- Floating Ghost Card for Touch Drag --}}
             <template x-if="isTouchDragging && ghostTask">
@@ -459,8 +459,8 @@
                 <div data-kanban-column="{{ $colKey }}"
                      @dragover.prevent="dragOverStatus = '{{ $colKey }}'; handlePointerMove($event.clientX)"
                      @dragleave.self="if (dragOverStatus === '{{ $colKey }}') dragOverStatus = null"
-                     @drop.prevent="const id = draggedTaskId || Number($event.dataTransfer.getData('text/plain')); const from = draggedFromStatus; stopDrag(); if (id && from !== '{{ $colKey }}') $wire.moveTask(id, '{{ $colKey }}')"
-                     :class="dragOverStatus === '{{ $colKey }}' ? 'ring-2 ring-[#7655D9] bg-[#F5F2FF]/70 dark:bg-dark-lavender-card/50 shadow-md' : ''"
+                     @drop.prevent="dropOnColumn('{{ $colKey }}', $event)"
+                     :class="dragOverStatus === '{{ $colKey }}' ? 'ring-2 ring-inset ring-[#7655D9] bg-[#F5F2FF]/70 dark:bg-dark-lavender-card/50 shadow-md' : ''"
                      class="min-w-[85vw] sm:min-w-[300px] lg:min-w-0 snap-center {{ $col['containerClass'] }} rounded-2xl p-4 flex flex-col gap-3 min-h-[240px] flex-1 transition-all duration-150">
                     <div class="flex items-center justify-between px-1">
                         <div class="flex items-center gap-2">
@@ -470,7 +470,7 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col gap-2.5 flex-1">
+                    <div data-kanban-list="{{ $colKey }}" class="flex flex-col gap-2.5 flex-1">
                         @foreach ($col['tasks'] as $task)
                             @php
                                 $priorityLabel = $task->priority->value !== 'none'
@@ -520,7 +520,7 @@
                                             {{ $task->title }}
                                         </button>
                                     </div>
-                                    <button type="button" data-no-drag wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
+                                    <button type="button" wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
                                         @if ($task->isCompleted())
                                             <x-icon name="check" class="w-3 h-3" />
                                         @endif
@@ -543,12 +543,11 @@
                                 @endif
 
                                 {{-- Quick Status Switcher (Unified across Desktop, Tablet, Mobile) --}}
-                                <div data-no-drag class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-light-border/60 dark:border-dark-border/60">
+                                <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-light-border/60 dark:border-dark-border/60">
                                     @foreach (\App\Enums\TaskStatus::cases() as $targetStatus)
                                         @if ($targetStatus->value !== $colKey)
                                             <button
                                                 type="button"
-                                                data-no-drag
                                                 wire:click="moveTask({{ $task->id }}, '{{ $targetStatus->value }}')"
                                                 class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-light-surface-subtle dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#7655D9] hover:bg-[#F5F2FF] dark:hover:bg-dark-lavender-card/40 transition-colors"
                                             >
@@ -738,7 +737,7 @@
                     if (this.isTouchDragging || (event.touches && event.touches.length > 1)) {
                         return;
                     }
-                    if (event.target?.closest('[data-drag-handle], [data-no-drag], input, select, textarea')) {
+                    if (event.target?.closest('button, a, input, select, textarea')) {
                         return;
                     }
 
@@ -829,6 +828,16 @@
                     this.dragOverStatus = colEl ? colEl.getAttribute('data-kanban-column') : null;
                 },
 
+                dropOnColumn(targetStatus, event) {
+                    const taskId = this.draggedTaskId || Number(event?.dataTransfer?.getData('text/plain'));
+                    const fromStatus = this.draggedFromStatus;
+                    this.stopDrag();
+
+                    if (taskId && targetStatus && targetStatus !== fromStatus) {
+                        this.performOptimisticMove(taskId, targetStatus);
+                    }
+                },
+
                 finishTouchDrag(event) {
                     this.clearLongPress();
                     if (!this.isTouchDragging) {
@@ -849,8 +858,34 @@
                     this.stopDrag();
 
                     if (taskId && targetStatus && targetStatus !== fromStatus) {
-                        $wire.moveTask(taskId, targetStatus);
+                        this.performOptimisticMove(taskId, targetStatus);
                     }
+                },
+
+                performOptimisticMove(taskId, targetStatus) {
+                    const board = this.$refs.kanbanBoard;
+                    const sourceCard = board?.querySelector(`[data-kanban-card][data-task-id="${taskId}"]`);
+                    const targetList = board?.querySelector(`[data-kanban-list="${targetStatus}"]`);
+                    let clone = null;
+
+                    if (sourceCard && targetList) {
+                        clone = sourceCard.cloneNode(true);
+                        clone.removeAttribute('wire:key');
+                        clone.setAttribute('data-optimistic-clone', 'true');
+                        clone.classList.remove('opacity-40', 'scale-95');
+                        clone.classList.add('opacity-70');
+                        targetList.appendChild(clone);
+                        sourceCard.style.display = 'none';
+                    }
+
+                    Promise.resolve($wire.moveTask(taskId, targetStatus)).finally(() => {
+                        if (clone && clone.isConnected) {
+                            clone.remove();
+                        }
+                        if (sourceCard && sourceCard.isConnected) {
+                            sourceCard.style.display = '';
+                        }
+                    });
                 },
 
                 handlePointerMove(clientX, clientY = null) {
