@@ -109,7 +109,7 @@
 
         {{-- 5 Horizontal Scrollable Navigation Tabs + View/Filter Controls --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div role="tablist" aria-label="Task views" class="flex overflow-x-auto gap-1.5 pb-1 sm:pb-0 no-scrollbar">
+            <div role="tablist" aria-label="Task views" class="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden gap-1.5 px-0.5 pb-1.5">
                 <button type="button"
                         wire:click="setTab('unscheduled')"
                         role="tab"

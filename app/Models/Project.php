@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\ProjectPriority;
 use App\Enums\ProjectStatus;
 use App\Models\Concerns\BelongsToUser;
 use App\Models\Scopes\UserScope;
@@ -15,7 +16,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[ScopedBy([UserScope::class])]
-#[Fillable(['name', 'description', 'color', 'status'])]
+#[Fillable([
+    'name',
+    'description',
+    'objective',
+    'status',
+    'priority',
+    'color',
+    'icon',
+    'start_date',
+    'due_date',
+    'notes',
+    'completed_at',
+    'archived_at',
+    'status_changed_at',
+])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
@@ -30,6 +45,12 @@ class Project extends Model
     {
         return [
             'status' => ProjectStatus::class,
+            'priority' => ProjectPriority::class,
+            'start_date' => 'date',
+            'due_date' => 'date',
+            'completed_at' => 'datetime',
+            'archived_at' => 'datetime',
+            'status_changed_at' => 'datetime',
         ];
     }
 
@@ -41,6 +62,42 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * Get the milestones belonging to this project.
+     *
+     * @return HasMany<ProjectMilestone, $this>
+     */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(ProjectMilestone::class)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Determine whether this project is active.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === ProjectStatus::Active;
+    }
+
+    /**
+     * Determine whether this project is on hold.
+     */
+    public function isOnHold(): bool
+    {
+        return $this->status === ProjectStatus::OnHold;
+    }
+
+    /**
+     * Determine whether this project is completed.
+     */
+    public function isCompleted(): bool
+    {
+        return $this->status === ProjectStatus::Completed;
     }
 
     /**
