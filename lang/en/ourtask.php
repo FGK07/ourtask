@@ -422,6 +422,8 @@ return [
         'project_created_label' => 'Active Project',
         'habit_scheduled_label' => 'Scheduled Habit',
         'filters_panel' => 'Filters & Insights',
+        'show_insights' => 'Show Insights',
+        'hide_insights' => 'Hide Insights',
         'quick_add_event' => 'Quick Add Event',
         'prev' => 'Previous',
         'today' => 'Today',

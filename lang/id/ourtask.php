@@ -422,6 +422,8 @@ return [
         'project_created_label' => 'Proyek Aktif',
         'habit_scheduled_label' => 'Kebiasaan Terjadwal',
         'filters_panel' => 'Filter & Wawasan',
+        'show_insights' => 'Tampilkan Wawasan',
+        'hide_insights' => 'Sembunyikan Wawasan',
         'quick_add_event' => 'Tambah Agenda',
         'prev' => 'Sebelumnya',
         'today' => 'Hari Ini',
