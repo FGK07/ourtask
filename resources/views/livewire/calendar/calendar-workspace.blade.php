@@ -791,29 +791,44 @@
 
                 <div class="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
                     @forelse($dayItems as $item)
+                        @php
+                            $itemSource = $item['source'] ?? 'event';
+                            $itemCompleted = (bool) ($item['is_completed'] ?? false);
+                            $itemColor = $item['color'] ?? '#7655D9';
+                            $itemLabel = $item['source_label'] ?? match ($itemSource) {
+                                'task' => 'Task',
+                                'habit' => 'Habit',
+                                'project_deadline' => 'Project',
+                                'milestone' => 'Milestone',
+                                'event' => 'Event',
+                                default => 'Item',
+                            };
+                            $itemStart = $item['start_time'] ?? null;
+                            $itemEnd = $item['end_time'] ?? null;
+                        @endphp
                         <div class="p-3 rounded-xl border border-light-border/70 dark:border-dark-border/70 bg-light-canvas/60 dark:bg-dark-surface-subtle/60 flex items-start gap-2.5">
-                            @if(in_array($item['source'], ['task', 'habit', 'event'], true))
+                            @if(in_array($itemSource, ['task', 'habit', 'event'], true))
                                 <button type="button"
-                                        wire:click="{{ $item['source'] === 'task' ? 'toggleTask('.$item['source_id'].')' : ($item['source'] === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
-                                        class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 {{ $item['is_completed'] ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-slate-400 bg-white dark:bg-dark-surface' }}">
-                                    @if($item['is_completed'])<x-icon name="check" class="w-3 h-3" />@endif
+                                        wire:click="{{ $itemSource === 'task' ? 'toggleTask('.$item['source_id'].')' : ($itemSource === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
+                                        class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 {{ $itemCompleted ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-slate-400 bg-white dark:bg-dark-surface' }}">
+                                    @if($itemCompleted)<x-icon name="check" class="w-3 h-3" />@endif
                                 </button>
                             @else
-                                <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $item['color'] }};"></span>
+                                <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $itemColor }};"></span>
                             @endif
 
                             <button type="button"
-                                    wire:click="$set('showDayModal', false); openItemDetail('{{ $item['source'] }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
+                                    wire:click="$set('showDayModal', false); openItemDetail('{{ $itemSource }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
                                     class="text-left flex-1 min-w-0">
-                                <p class="text-xs font-semibold break-words {{ $item['is_completed'] ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
+                                <p class="text-xs font-semibold break-words {{ $itemCompleted ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
                                     {{ $item['title'] }}
                                 </p>
                                 <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-light-on-surface-muted">
-                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style="background-color: {{ $item['color'] }};">
-                                        {{ $item['source_label'] }}
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style="background-color: {{ $itemColor }};">
+                                        {{ $itemLabel }}
                                     </span>
-                                    @if($item['start_time'])
-                                        <span class="tabular-nums">{{ $item['start_time'] }}@if($item['end_time']) – {{ $item['end_time'] }}@endif</span>
+                                    @if($itemStart)
+                                        <span class="tabular-nums">{{ $itemStart }}@if($itemEnd) – {{ $itemEnd }}@endif</span>
                                     @endif
                                 </div>
                             </button>
