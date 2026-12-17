@@ -15,8 +15,31 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'locale', 'theme', 'timezone'])]
+#[Fillable([
+    'name',
+    'email',
+    'phone',
+    'password',
+    'google_id',
+    'avatar',
+    'avatar_path',
+    'locale',
+    'theme',
+    'timezone',
+    'date_format',
+    'time_format',
+    'default_calendar_view',
+    'notification_preferences',
+    'ai_context_enabled',
+    'external_calendar_integrations',
+    'plan',
+    'plan_expires_at',
+    'billing_cycle',
+    'subscription_status',
+    'billing_history',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -37,7 +60,20 @@ class User extends Authenticatable
             'theme' => UserTheme::class,
             'plan' => UserPlan::class,
             'plan_expires_at' => 'datetime',
+            'notification_preferences' => 'array',
+            'ai_context_enabled' => 'boolean',
+            'external_calendar_integrations' => 'array',
+            'billing_history' => 'array',
         ];
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (is_string($this->avatar_path) && $this->avatar_path !== '') {
+            return Storage::disk('public')->url($this->avatar_path);
+        }
+
+        return is_string($this->avatar) && $this->avatar !== '' ? $this->avatar : null;
     }
 
     /**
