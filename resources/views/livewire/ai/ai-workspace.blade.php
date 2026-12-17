@@ -371,7 +371,7 @@
                         @keydown.enter.exact.prevent="submitChat()"
                         rows="1"
                         placeholder="{{ __('ourtask.ai.chat_placeholder') }}"
-                        class="min-w-0 flex-1 resize-none bg-transparent border-0 focus:ring-0 py-1.5 text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted max-h-24"
+                        class="min-w-0 flex-1 resize-none bg-transparent border-0 focus:ring-0 py-2.5 leading-5 text-[13px] sm:text-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted placeholder:whitespace-nowrap placeholder:truncate max-h-24"
                     ></textarea>
 
                     <button type="submit"

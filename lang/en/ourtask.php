@@ -650,7 +650,7 @@ return [
         'pro_benefit_3' => 'Deeper productivity analytics',
         'pro_benefit_4' => 'Seamless tasks, projects & habits integration',
         'tips_title' => 'Tips & Highlights:',
-        'chat_placeholder' => 'Ask anything about productivity...',
+        'chat_placeholder' => 'Ask anything...',
         'quota_badge' => 'Daily Quota: :used / :limit (:remaining remaining)',
         'privacy_notice' => 'Privacy Notice: AI requests are processed via the external Google Gemini API (Free Tier). Avoid submitting sensitive personal secrets.',
         'feature_label' => 'AI Feature',

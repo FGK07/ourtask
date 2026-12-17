@@ -650,7 +650,7 @@ return [
         'pro_benefit_3' => 'Analisis produktivitas lebih mendalam',
         'pro_benefit_4' => 'Integrasi dengan tugas, proyek, dan habit',
         'tips_title' => 'Tips & Sorotan:',
-        'chat_placeholder' => 'Tanyakan apa saja tentang produktivitas...',
+        'chat_placeholder' => 'Tanyakan apa saja...',
         'quota_badge' => 'Kuota Harian: :used / :limit (sisa :remaining)',
         'privacy_notice' => 'Pemberitahuan Privasi: Permintaan AI diproses melalui layanan eksternal Google Gemini API (Free Tier). Hindari memasukkan rahasia pribadi sensitif.',
         'feature_label' => 'Fitur AI',
