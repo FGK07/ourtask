@@ -168,7 +168,7 @@ class ProjectController extends Controller
     {
         $this->authorize('delete', $project);
 
-        $this->projectService->delete($project);
+        $this->projectService->deleteProject($project, $request->boolean('delete_tasks', false));
 
         if ($request->wantsJson()) {
             return response()->json(['message' => __('ourtask.projects.deleted')]);

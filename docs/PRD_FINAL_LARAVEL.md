@@ -180,10 +180,34 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * `user_id` (FK -> `users.id`, `ON DELETE CASCADE`)
 * `name` (VARCHAR 150)
 * `description` (TEXT, NULLABLE)
+* `objective` (TEXT, NULLABLE)
+* `status` (VARCHAR 32: `'active'`, `'on_hold'`, `'completed'`, `'archived'`, default `'active'`)
+* `priority` (VARCHAR 20: `'low'`, `'medium'`, `'high'`, `'urgent'`, default `'medium'`)
 * `color` (VARCHAR 20, default `'#7655D9'`)
-* `status` (ENUM: `'active'`, `'archived'`, default `'active'`)
+* `icon` (VARCHAR 50, NULLABLE)
+* `start_date` (DATE, NULLABLE)
+* `due_date` (DATE, NULLABLE)
+* `notes` (TEXT, NULLABLE)
+* `completed_at` (TIMESTAMP, NULLABLE) — *Dicatat saat status `completed`, di-reset `NULL` saat dibuka kembali.*
+* `archived_at` (TIMESTAMP, NULLABLE)
+* `status_changed_at` (TIMESTAMP, NULLABLE)
 * `timestamps`
-* *Index:* `(user_id, status)`
+* *Index:* `(user_id, status)`, `(user_id, priority)`, `(user_id, due_date)`
+* *Aturan Relasi & Hapus:* Satu Task terhubung maksimal 1 Project. Saat menghapus Project, pengguna memilih: mempertahankan Task (`project_id = NULL`) atau menghapus Task terkait.
+* *Freemium:* Paket **Free** dibatasi maksimal **3 Active Projects** (`status = 'active'`); paket **Pro** mendapatkan **Unlimited Active Projects** serta akses penuh **Gantt Chart**.
+
+### 5.2.1 `project_milestones`
+* `id` (BIGINT UNSIGNED PK)
+* `user_id` (FK -> `users.id`, `ON DELETE CASCADE`)
+* `project_id` (FK -> `projects.id`, `ON DELETE CASCADE`)
+* `title` (VARCHAR 150)
+* `description` (TEXT, NULLABLE)
+* `due_date` (DATE, NULLABLE)
+* `status` (VARCHAR 20: `'not_started'`, `'in_progress'`, `'completed'`, default `'not_started'`)
+* `sort_order` (INT, default `0`)
+* `completed_at` (TIMESTAMP, NULLABLE)
+* `timestamps`
+* *Index:* `(project_id, sort_order)`, `(user_id, project_id)`
 
 ### 5.3 `tasks`
 * `id` (BIGINT UNSIGNED PK)

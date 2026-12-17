@@ -54,6 +54,11 @@ class User extends Authenticatable
         return $this->hasMany(Project::class);
     }
 
+    public function projectMilestones(): HasMany
+    {
+        return $this->hasMany(ProjectMilestone::class);
+    }
+
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
