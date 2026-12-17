@@ -99,86 +99,120 @@
     </nav>
 
     <div wire:loading.class="opacity-70" wire:target="setTimeframe,setTab,previousPeriod,nextPeriod,applyCustomRange" class="space-y-6 transition-opacity duration-150">
-        {{-- 4 KPI Cards (Grid 2x2 on Mobile, 4 on Desktop) --}}
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+        {{-- 4 KPI Cards (Grid 2x2 on Mobile, 4 on Desktop — Stitch Design) --}}
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
             {{-- KPI 1: Tasks Completed --}}
-            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
+            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                <div class="flex items-center justify-between sm:block shrink-0">
+                    <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-[#7655D9] dark:text-[#9675F2] flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                    <span class="sm:hidden text-xs font-bold text-[#25B987] tabular-nums">{{ $taskCompletionRate }}%</span>
+                </div>
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
                         {{ __('ourtask.reports.kpi.tasks_completed') }}
                     </span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums shrink-0">
-                        {{ $taskCompletionRate }}%
-                    </span>
-                </div>
-                <div class="flex items-baseline justify-between gap-2">
-                    <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                        {{ $completedTasks }}/{{ $totalTasks }}
-                    </span>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            {{ $completedTasks }} / {{ $totalTasks }}
+                        </span>
+                        <span class="hidden sm:inline text-sm font-bold text-[#25B987] tabular-nums shrink-0">
+                            {{ $taskCompletionRate }}%
+                        </span>
+                    </div>
                     <span class="text-[11px] font-semibold tabular-nums {{ $taskRateDelta >= 0 ? 'text-[#25B987]' : 'text-[#E05260]' }}">
-                        {{ $taskRateDelta >= 0 ? '+' : '' }}{{ $taskRateDelta }}%
+                        {{ $taskRateDelta >= 0 ? '↑ +' : '↓ ' }}{{ $taskRateDelta }}%
                     </span>
                 </div>
             </article>
 
             {{-- KPI 2: Active Projects --}}
-            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
+            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                <div class="flex items-center justify-between sm:block shrink-0">
+                    <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-[#7655D9] dark:text-[#9675F2] flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19.5 21a3 3 0 0 0 3-3v-4.5a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3V18a3 3 0 0 0 3 3h15ZM1.5 10.146V6a3 3 0 0 1 3-3h5.379a2.25 2.25 0 0 1 1.59.659l2.122 2.121c.14.141.331.22.53.22H19.5a3 3 0 0 1 3 3v1.146A4.483 4.483 0 0 0 19.5 9h-15a4.483 4.483 0 0 0-3 1.146Z" />
+                        </svg>
+                    </span>
+                    <span class="sm:hidden text-xs font-bold text-[#25B987] tabular-nums">{{ $avgProjectProgress }}%</span>
+                </div>
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
                         {{ __('ourtask.reports.kpi.active_projects') }}
                     </span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E6F8F2] dark:bg-[#16382E] text-[#25B987] tabular-nums shrink-0">
-                        {{ $avgProjectProgress }}%
-                    </span>
-                </div>
-                <div class="flex items-baseline justify-between gap-2">
-                    <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                        {{ $activeProjectsCount }}
-                    </span>
-                    <span class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                        {{ $overdueProjectsCount > 0 ? __('ourtask.reports.overdue_count', ['count' => $overdueProjectsCount]) : __('ourtask.reports.on_track') }}
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            {{ $activeProjectsCount }}
+                        </span>
+                        <span class="hidden sm:inline text-sm font-bold text-[#25B987] tabular-nums shrink-0">
+                            {{ $avgProjectProgress }}%
+                        </span>
+                    </div>
+                    <span class="text-[11px] font-medium {{ $overdueProjectsCount > 0 ? 'text-[#E05260]' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                        {{ $overdueProjectsCount > 0 ? __('ourtask.reports.overdue_count', ['count' => $overdueProjectsCount]) : '→ '.__('ourtask.reports.on_track') }}
                     </span>
                 </div>
             </article>
 
             {{-- KPI 3: Habit Consistency --}}
-            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
+            <article class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                <div class="flex items-center justify-between sm:block shrink-0">
+                    <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-violet-50 dark:bg-violet-950/40 text-[#7655D9] dark:text-[#9675F2] flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.755 10.059a7.5 7.5 0 0 1 12.548-3.364l1.903 1.903h-3.183a.75.75 0 1 0 0 1.5h4.992a.75.75 0 0 0 .75-.75V4.356a.75.75 0 0 0-1.5 0v3.18l-1.9-1.9A9 9 0 0 0 3.306 9.67a.75.75 0 1 0 1.45.388Zm15.408 3.352a.75.75 0 0 0-.919.53 7.5 7.5 0 0 1-12.548 3.364l-1.902-1.903h3.183a.75.75 0 0 0 0-1.5H2.984a.75.75 0 0 0-.75.75v4.992a.75.75 0 0 0 1.5 0v-3.18l1.9 1.9a9 9 0 0 0 15.059-4.035.75.75 0 0 0-.53-.918Z" clip-rule="evenodd" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
                         {{ __('ourtask.reports.kpi.habit_consistency') }}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#25B987] shrink-0"></span>
-                </div>
-                <div class="flex items-baseline justify-between gap-2">
                     <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
                         {{ $habitConsistency }}%
                     </span>
                     <span class="text-[11px] font-semibold tabular-nums {{ $habitRateDelta >= 0 ? 'text-[#25B987]' : 'text-[#E05260]' }}">
-                        {{ $habitRateDelta >= 0 ? '+' : '' }}{{ $habitRateDelta }}%
+                        {{ $habitRateDelta >= 0 ? '↑ +' : '↓ ' }}{{ $habitRateDelta }}%
                     </span>
                 </div>
             </article>
 
             {{-- KPI 4: Productivity Score (Transparent Formula) --}}
-            <article class="relative h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-                        {{ __('ourtask.reports.kpi.productivity_score') }}
+            <article class="relative h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+                <div class="flex items-center justify-between sm:block shrink-0">
+                    <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 flex items-center justify-center" aria-hidden="true">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+                            <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 0 1 .359.852L12.982 9.75h7.268a.75.75 0 0 1 .548 1.262l-10.5 11.25a.75.75 0 0 1-1.272-.71l1.992-7.302H3.75a.75.75 0 0 1-.548-1.262l10.5-11.25a.75.75 0 0 1 .913-.143Z" clip-rule="evenodd" />
+                        </svg>
                     </span>
                     <button type="button"
                             @click="showFormulaTooltip = !showFormulaTooltip"
                             @click.outside="showFormulaTooltip = false"
                             aria-label="{{ __('ourtask.reports.score_formula_label') }}"
-                            class="text-light-on-surface-muted hover:text-[#7655D9] text-xs font-bold">
+                            class="sm:hidden text-light-on-surface-muted hover:text-[#7655D9] text-xs font-bold">
                         ⓘ
                     </button>
                 </div>
-                <div class="flex items-baseline justify-between gap-2">
-                    <span class="font-headline text-xl sm:text-2xl font-bold text-[#7655D9] dark:text-[#D4C5FF] tabular-nums">
-                        {{ $productivityScore }}<span class="text-xs font-medium text-light-on-surface-muted">/100</span>
+                <div class="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
+                            {{ __('ourtask.reports.kpi.productivity_score') }}
+                        </span>
+                        <button type="button"
+                                @click="showFormulaTooltip = !showFormulaTooltip"
+                                @click.outside="showFormulaTooltip = false"
+                                aria-label="{{ __('ourtask.reports.score_formula_label') }}"
+                                class="hidden sm:inline text-light-on-surface-muted hover:text-[#7655D9] text-xs font-bold shrink-0">
+                            ⓘ
+                        </button>
+                    </div>
+                    <span class="font-headline text-xl sm:text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $productivityScore }}<span class="text-xs font-medium text-light-on-surface-muted"> / 100</span>
                     </span>
                     <span class="text-[11px] font-semibold tabular-nums {{ $scoreDelta >= 0 ? 'text-[#25B987]' : 'text-[#E05260]' }}">
-                        {{ $scoreDelta >= 0 ? '+' : '' }}{{ $scoreDelta }} {{ __('ourtask.reports.kpi.points') }}
+                        {{ $scoreDelta >= 0 ? '↑ +' : '↓ ' }}{{ $scoreDelta }} {{ __('ourtask.reports.kpi.points') }}
                     </span>
                 </div>
 
@@ -196,11 +230,11 @@
 
         {{-- TAB: OVERVIEW --}}
         @if($activeTab === 'overview')
-            {{-- Middle Charts Row --}}
-            <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-stretch">
-                {{-- Left: Period Productivity Bar Chart --}}
-                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+            {{-- Middle Charts Row (Stitch 8/12 + 4/12 Asymmetric Grid) --}}
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                {{-- Left: Period Productivity Combo Chart (Grouped Bars + Line Overlay) --}}
+                <article x-data="{ activeBar: null }" class="lg:col-span-8 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col gap-4">
+                    <header class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                                 {{ __('ourtask.reports.charts.weekly_productivity') }}
@@ -209,37 +243,129 @@
                                 {{ __('ourtask.reports.charts.weekly_productivity_sub') }}
                             </p>
                         </div>
-                        <div class="flex items-center gap-3 text-[11px]">
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#7655D9]"></span> {{ __('ourtask.reports.charts.completed') }}</span>
-                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#E4DFF5] dark:bg-dark-surface-subtle"></span> {{ __('ourtask.reports.charts.total') }}</span>
+                        <div class="flex flex-wrap items-center gap-3 text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-[#25B987]"></span>
+                                {{ __('ourtask.reports.charts.completed') }}
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-[#EDE9FE] dark:bg-[#30205F]"></span>
+                                {{ __('ourtask.reports.charts.total') }}
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-3 h-0.5 bg-[#7655D9]"></span>
+                                {{ __('ourtask.reports.charts.completion_rate') }}
+                            </span>
                         </div>
-                    </div>
+                    </header>
 
                     @php
-                        $maxBar = max(1, (int) collect($periodChart)->max('total'));
+                        $maxTotal = max(1, (int) collect($periodChart)->max('total'));
+                        $yMax = max(4, (int) (ceil($maxTotal / 4) * 4));
+                        $yTicks = [$yMax, (int) ($yMax * 0.75), (int) ($yMax * 0.5), (int) ($yMax * 0.25), 0];
+                        $colCount = max(1, count($periodChart));
+                        $svgW = $colCount * 100;
+                        $svgH = 176;
+                        $linePoints = collect($periodChart)->values()->map(function (array $pt, int $idx) use ($svgH): array {
+                            $x = ($idx * 100) + 50;
+                            $y = (int) round($svgH - (($pt['rate'] / 100) * ($svgH - 24)) - 12);
+
+                            return ['x' => $x, 'y' => $y, 'pt' => $pt];
+                        });
+                        $polylinePoints = $linePoints->map(fn (array $p): string => $p['x'].','.$p['y'])->implode(' ');
                     @endphp
-                    <div class="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-1">
-                        <div class="min-w-[420px] grid gap-2 items-end h-44 pt-4" style="grid-template-columns: repeat({{ max(1, count($periodChart)) }}, minmax(0, 1fr));">
-                            @foreach($periodChart as $pt)
-                                @php
-                                    $totalH = (int) round(($pt['total'] / $maxBar) * 100);
-                                    $compH = (int) round(($pt['completed'] / $maxBar) * 100);
-                                @endphp
-                                <div class="flex flex-col items-center gap-1.5 h-full justify-end group" title="{{ $pt['label'] }}: {{ $pt['completed'] }}/{{ $pt['total'] }} ({{ $pt['rate'] }}%)">
-                                    <span class="text-[10px] font-semibold text-light-on-surface-muted tabular-nums">{{ $pt['rate'] }}%</span>
-                                    <div class="w-full max-w-[34px] h-28 rounded-lg bg-[#F0EFF6] dark:bg-dark-surface-subtle relative overflow-hidden flex items-end">
-                                        <div class="w-full rounded-t-lg bg-[#D4C5FF]/60 dark:bg-[#5033A9]/40 transition-all" style="height: {{ $totalH }}%;"></div>
-                                        <div class="absolute inset-x-0 bottom-0 rounded-t-lg bg-[#7655D9] transition-all" style="height: {{ $compH }}%;"></div>
-                                    </div>
-                                    <span class="text-[10px] font-medium text-light-on-surface-muted truncate max-w-full">{{ $pt['label'] }}</span>
-                                </div>
+
+                    <div class="relative flex gap-3 pt-3">
+                        {{-- Y-Axis Labels --}}
+                        <div class="flex flex-col justify-between h-44 text-right pr-1 pb-1 shrink-0">
+                            @foreach($yTicks as $tick)
+                                <span class="text-[11px] font-medium text-light-on-surface-muted tabular-nums leading-none">{{ $tick }}</span>
                             @endforeach
+                        </div>
+
+                        {{-- Scrollable Plot + X-Axis --}}
+                        <div class="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                            <div class="{{ $colCount > 7 ? 'min-w-[540px]' : 'min-w-0' }} relative flex flex-col gap-2">
+                                {{-- Floating Interactive Tooltip --}}
+                                @foreach($periodChart as $idx => $pt)
+                                    <div x-cloak
+                                         x-show="activeBar === {{ $idx }}"
+                                         x-transition.opacity.duration.150ms
+                                         class="pointer-events-none absolute z-20 top-0 bg-light-surface dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border rounded-xl px-3 py-2 shadow-md text-[11px] min-w-[150px]"
+                                         style="left: clamp(4px, {{ (int) round((($idx + 0.5) / $colCount) * 100) }}%, calc(100% - 160px)); transform: translateX(-20%);">
+                                        <p class="font-bold text-light-on-surface dark:text-dark-on-surface mb-1">{{ $pt['label'] }}</p>
+                                        <p class="flex items-center gap-1.5 text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                            <span class="w-2 h-2 rounded-full bg-[#25B987]"></span>
+                                            {{ __('ourtask.reports.charts.completed') }}: <span class="font-semibold">{{ $pt['completed'] }}</span>
+                                        </p>
+                                        <p class="flex items-center gap-1.5 text-light-on-surface-muted tabular-nums">
+                                            <span class="w-2 h-2 rounded-sm bg-[#EDE9FE] border border-light-border"></span>
+                                            {{ __('ourtask.reports.charts.total') }}: <span class="font-semibold">{{ $pt['total'] }}</span>
+                                        </p>
+                                        <p class="flex items-center gap-1.5 text-[#7655D9] dark:text-[#D4C5FF] font-semibold tabular-nums mt-0.5">
+                                            <span class="w-2 h-2 rounded-full bg-[#7655D9]"></span>
+                                            {{ $pt['rate'] }}%
+                                        </p>
+                                    </div>
+                                @endforeach
+
+                                {{-- Plot Grid & Bars --}}
+                                <div class="relative h-44 border-b border-light-border dark:border-dark-border grid gap-1.5 sm:gap-2 items-end px-1"
+                                     style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
+                                    {{-- Horizontal Grid Lines --}}
+                                    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                        @foreach($yTicks as $tick)
+                                            <div class="w-full border-t border-slate-100 dark:border-dark-border/30"></div>
+                                        @endforeach
+                                    </div>
+
+                                    {{-- Purple Line Chart Overlay --}}
+                                    <svg class="absolute inset-0 w-full h-full pointer-events-none z-10"
+                                         viewBox="0 0 {{ $svgW }} {{ $svgH }}"
+                                         preserveAspectRatio="none"
+                                         aria-hidden="true">
+                                        @if($linePoints->count() > 1)
+                                            <polyline fill="none" stroke="#7655D9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $polylinePoints }}"></polyline>
+                                        @endif
+                                        @foreach($linePoints as $idx => $lp)
+                                            <circle cx="{{ $lp['x'] }}" cy="{{ $lp['y'] }}" r="4.5" fill="#7655D9" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                                        @endforeach
+                                    </svg>
+
+                                    {{-- Grouped Bars per Period --}}
+                                    @foreach($periodChart as $idx => $pt)
+                                        @php
+                                            $compH = (int) round(($pt['completed'] / $yMax) * 100);
+                                            $totalH = (int) round(($pt['total'] / $yMax) * 100);
+                                        @endphp
+                                        <button type="button"
+                                                @mouseenter="activeBar = {{ $idx }}"
+                                                @mouseleave="activeBar = null"
+                                                @click="activeBar = (activeBar === {{ $idx }} ? null : {{ $idx }})"
+                                                :class="activeBar === {{ $idx }} ? 'bg-[#F5F2FF]/70 dark:bg-[#30205F]/40' : ''"
+                                                class="relative z-0 flex items-end justify-center gap-1 h-full rounded-t-lg px-0.5 transition-colors focus:outline-none">
+                                            <div class="w-2.5 sm:w-3.5 rounded-t-sm bg-[#25B987] transition-all" style="height: {{ $compH }}%;"></div>
+                                            <div class="w-2.5 sm:w-3.5 rounded-t-sm bg-[#EDE9FE] dark:bg-[#30205F] transition-all" style="height: {{ $totalH }}%;"></div>
+                                        </button>
+                                    @endforeach
+                                </div>
+
+                                {{-- X-Axis Labels --}}
+                                <div class="grid gap-1.5 sm:gap-2 text-center px-1" style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
+                                    @foreach($periodChart as $idx => $pt)
+                                        <span :class="activeBar === {{ $idx }} ? 'text-[#7655D9] font-bold' : 'text-light-on-surface-muted'"
+                                              class="text-[10px] sm:text-[11px] font-medium truncate">
+                                            {{ $pt['label'] }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </article>
 
-                {{-- Right: Activity Distribution Donut --}}
-                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4">
+                {{-- Right: Activity Distribution Donut (Left Donut, Right Legend on Desktop) --}}
+                <article class="lg:col-span-4 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4">
                     <div>
                         <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                             {{ __('ourtask.reports.charts.activity_distribution') }}
@@ -251,114 +377,184 @@
 
                     @php
                         $d = $activityDistribution;
-                        $p1 = $d['tasks_pct'];
-                        $p2 = $p1 + $d['projects_pct'];
-                        $p3 = $p2 + $d['habits_pct'];
+                        $circ = 289.03; // 2 * pi * 46
+                        $segTasks = round(($d['tasks_pct'] / 100) * $circ, 2);
+                        $segProjects = round(($d['projects_pct'] / 100) * $circ, 2);
+                        $segHabits = round(($d['habits_pct'] / 100) * $circ, 2);
+                        $segEvents = round(($d['events_pct'] / 100) * $circ, 2);
+                        $offProjects = -$segTasks;
+                        $offHabits = -($segTasks + $segProjects);
+                        $offEvents = -($segTasks + $segProjects + $segHabits);
                     @endphp
-                    <div class="flex items-center justify-center py-2">
-                        <div class="relative w-36 h-36 rounded-full flex items-center justify-center"
-                             style="background: conic-gradient(#7655D9 0% {{ $p1 }}%, #3B82F6 {{ $p1 }}% {{ $p2 }}%, #25B987 {{ $p2 }}% {{ $p3 }}%, #F59E0B {{ $p3 }}% 100%);">
-                            <div class="w-24 h-24 rounded-full bg-light-surface dark:bg-dark-surface flex flex-col items-center justify-center">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 my-auto">
+                        {{-- Multi-segment SVG Donut --}}
+                        <div class="relative w-32 h-32 shrink-0">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                                <circle cx="60" cy="60" r="46" fill="none" stroke="#EAE3FF" stroke-width="14"></circle>
+                                @if($d['total'] > 0)
+                                    <circle cx="60" cy="60" r="46" fill="none" stroke="#25B987" stroke-width="14" stroke-dasharray="{{ $segTasks }} {{ $circ }}" stroke-dashoffset="0"></circle>
+                                    <circle cx="60" cy="60" r="46" fill="none" stroke="#7655D9" stroke-width="14" stroke-dasharray="{{ $segProjects }} {{ $circ }}" stroke-dashoffset="{{ $offProjects }}"></circle>
+                                    <circle cx="60" cy="60" r="46" fill="none" stroke="#4385E8" stroke-width="14" stroke-dasharray="{{ $segHabits }} {{ $circ }}" stroke-dashoffset="{{ $offHabits }}"></circle>
+                                    <circle cx="60" cy="60" r="46" fill="none" stroke="#D99016" stroke-width="14" stroke-dasharray="{{ $segEvents }} {{ $circ }}" stroke-dashoffset="{{ $offEvents }}"></circle>
+                                @endif
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
                                 <span class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $d['total'] }}</span>
                                 <span class="text-[10px] text-light-on-surface-muted">{{ __('ourtask.reports.charts.activities') }}</span>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#7655D9]"></span>{{ __('ourtask.nav.tasks') }}</span>
-                            <span class="font-semibold tabular-nums">{{ $d['tasks'] }} ({{ $d['tasks_pct'] }}%)</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#3B82F6]"></span>{{ __('ourtask.nav.projects') }}</span>
-                            <span class="font-semibold tabular-nums">{{ $d['projects'] }} ({{ $d['projects_pct'] }}%)</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#25B987]"></span>{{ __('ourtask.nav.habits') }}</span>
-                            <span class="font-semibold tabular-nums">{{ $d['habits'] }} ({{ $d['habits_pct'] }}%)</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>{{ __('ourtask.calendar.filter_events') }}</span>
-                            <span class="font-semibold tabular-nums">{{ $d['events'] }} ({{ $d['events_pct'] }}%)</span>
-                        </div>
+                        {{-- Right-side Legend (Tasks emerald, Projects purple, Habits blue, Events amber) --}}
+                        <ul class="flex-1 w-full flex flex-col gap-2.5 text-xs">
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#25B987] shrink-0"></span><span class="font-medium">{{ __('ourtask.nav.tasks') }}</span></span>
+                                <span class="font-semibold tabular-nums whitespace-nowrap">{{ $d['tasks_pct'] }}% ({{ $d['tasks'] }})</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#7655D9] shrink-0"></span><span class="font-medium">{{ __('ourtask.nav.projects') }}</span></span>
+                                <span class="font-semibold tabular-nums whitespace-nowrap">{{ $d['projects_pct'] }}% ({{ $d['projects'] }})</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#4385E8] shrink-0"></span><span class="font-medium">{{ __('ourtask.nav.habits') }}</span></span>
+                                <span class="font-semibold tabular-nums whitespace-nowrap">{{ $d['habits_pct'] }}% ({{ $d['habits'] }})</span>
+                            </li>
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#D99016] shrink-0"></span><span class="font-medium">{{ __('ourtask.calendar.filter_events') }}</span></span>
+                                <span class="font-semibold tabular-nums whitespace-nowrap">{{ $d['events_pct'] }}% ({{ $d['events'] }})</span>
+                            </li>
+                        </ul>
                     </div>
                 </article>
             </section>
 
             {{-- Bottom 3 Cards Row --}}
-            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+            <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                 {{-- Project Progress Card --}}
-                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4">
+                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4 h-full">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                             {{ __('ourtask.reports.cards.project_progress') }}
                         </h2>
-                        <a href="{{ route('projects.index') }}" class="text-xs font-semibold text-[#7655D9] hover:underline">
+                        <a href="{{ route('projects.index') }}" class="text-xs font-semibold text-[#7655D9] hover:underline shrink-0">
                             {{ __('ourtask.reports.cards.view_all') }}
                         </a>
                     </div>
-                    <div class="space-y-3 flex-1">
+                    <ul class="space-y-3.5 flex-1">
                         @forelse($activeProjects->take(4) as $proj)
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold truncate text-light-on-surface dark:text-dark-on-surface">{{ $proj['name'] }}</span>
-                                    <span class="font-semibold tabular-nums text-light-on-surface-muted">{{ $proj['percent'] }}%</span>
+                            <li class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                                      style="background-color: {{ $proj['color'] }}1A; color: {{ $proj['color'] }};"
+                                      aria-hidden="true">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M19.5 21a3 3 0 0 0 3-3v-4.5a3 3 0 0 0-3-3h-15a3 3 0 0 0-3 3V18a3 3 0 0 0 3 3h15ZM1.5 10.146V6a3 3 0 0 1 3-3h5.379a2.25 2.25 0 0 1 1.59.659l2.122 2.121c.14.141.331.22.53.22H19.5a3 3 0 0 1 3 3v1.146A4.483 4.483 0 0 0 19.5 9h-15a4.483 4.483 0 0 0-3 1.146Z" />
+                                    </svg>
+                                </span>
+                                <div class="flex-1 min-w-0 space-y-1">
+                                    <div class="flex items-center justify-between gap-2 text-xs">
+                                        <span class="font-semibold truncate text-light-on-surface dark:text-dark-on-surface">{{ $proj['name'] }}</span>
+                                        <span class="font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface shrink-0">{{ $proj['percent'] }}%</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-[#E4DFF5] dark:bg-dark-surface-subtle overflow-hidden">
+                                        <div class="h-full rounded-full" style="width: {{ $proj['percent'] }}%; background: linear-gradient(120deg, #25B987, #75DDB4);"></div>
+                                    </div>
                                 </div>
-                                <div class="w-full h-2 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle overflow-hidden">
-                                    <div class="h-full rounded-full" style="width: {{ $proj['percent'] }}%; background-color: {{ $proj['color'] }};"></div>
-                                </div>
-                            </div>
+                            </li>
                         @empty
-                            <p class="text-xs text-light-on-surface-muted">{{ __('ourtask.reports.cards.no_projects') }}</p>
+                            <li class="text-xs text-light-on-surface-muted">{{ __('ourtask.reports.cards.no_projects') }}</li>
                         @endforelse
-                    </div>
+                    </ul>
                 </article>
 
                 {{-- Habit Consistency Card --}}
-                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4">
+                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4 h-full">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                             {{ __('ourtask.reports.cards.habit_consistency') }}
                         </h2>
-                        <a href="{{ route('habits.index') }}" class="text-xs font-semibold text-[#7655D9] hover:underline">
+                        <a href="{{ route('habits.index') }}" class="text-xs font-semibold text-[#7655D9] hover:underline shrink-0">
                             {{ __('ourtask.reports.cards.view_detail') }}
                         </a>
                     </div>
-                    <div class="space-y-2.5 flex-1">
+                    <ul class="space-y-3 flex-1">
                         @forelse(array_slice($habitRows, 0, 5) as $hr)
-                            <div class="flex items-center justify-between gap-2 text-xs">
-                                <span class="inline-flex items-center gap-2 min-w-0">
-                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $hr['color'] }};"></span>
+                            @php
+                                $filledDots = (int) round(($hr['pct'] / 100) * 5);
+                            @endphp
+                            <li class="flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                          style="background-color: {{ $hr['color'] }}1A; color: {{ $hr['color'] }};"
+                                          aria-hidden="true">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M14.615 1.595a.75.75 0 0 1 .359.852L12.982 9.75h7.268a.75.75 0 0 1 .548 1.262l-10.5 11.25a.75.75 0 0 1-1.272-.71l1.992-7.302H3.75a.75.75 0 0 1-.548-1.262l10.5-11.25a.75.75 0 0 1 .913-.143Z" clip-rule="evenodd" />
+                                        </svg>
+                                    </span>
                                     <span class="font-medium truncate text-light-on-surface dark:text-dark-on-surface">{{ $hr['name'] }}</span>
-                                </span>
-                                <span class="font-semibold tabular-nums text-[#25B987] shrink-0">{{ $hr['pct'] }}%</span>
-                            </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="flex items-center gap-0.5" aria-hidden="true">
+                                        @for($dot = 1; $dot <= 5; $dot++)
+                                            @if($dot <= $filledDots)
+                                                <span class="w-3.5 h-3.5 rounded-full bg-[#25B987] text-white flex items-center justify-center">
+                                                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
+                                                        <path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd" />
+                                                    </svg>
+                                                </span>
+                                            @else
+                                                <span class="w-3.5 h-3.5 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle"></span>
+                                            @endif
+                                        @endfor
+                                    </div>
+                                    <span class="font-semibold tabular-nums text-[#25B987] w-9 text-right">{{ $hr['pct'] }}%</span>
+                                </div>
+                            </li>
                         @empty
-                            <p class="text-xs text-light-on-surface-muted">{{ __('ourtask.reports.cards.no_habits') }}</p>
+                            <li class="text-xs text-light-on-surface-muted">{{ __('ourtask.reports.cards.no_habits') }}</li>
                         @endforelse
-                    </div>
+                    </ul>
                 </article>
 
                 {{-- Period Insights Card --}}
-                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col gap-3 md:col-span-2 xl:col-span-1">
-                    <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
-                        {{ __('ourtask.reports.cards.weekly_insights') }}
-                    </h2>
-                    <div class="space-y-2.5">
+                <article class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col gap-3 h-full">
+                    <header class="flex items-center gap-2">
+                        <svg class="w-5 h-5 text-[#7655D9] dark:text-[#9675F2] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M9 4.5a.75.75 0 0 1 .721.544l.813 2.846a3.75 3.75 0 0 0 2.576 2.576l2.846.813a.75.75 0 0 1 0 1.442l-2.846.813a3.75 3.75 0 0 0-2.576 2.576l-.813 2.846a.75.75 0 0 1-1.442 0l-.813-2.846a3.75 3.75 0 0 0-2.576-2.576l-2.846-.813a.75.75 0 0 1 0-1.442l2.846-.813A3.75 3.75 0 0 0 7.466 7.89l.813-2.846A.75.75 0 0 1 9 4.5Z" clip-rule="evenodd" />
+                        </svg>
+                        <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
+                            {{ __('ourtask.reports.cards.weekly_insights') }}
+                        </h2>
+                    </header>
+                    <ul class="space-y-2.5">
                         @foreach($insights as $ins)
                             @php
-                                $toneClass = match ($ins['tone']) {
-                                    'emerald' => 'bg-emerald-50 border-emerald-200/70 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-900/50 dark:text-emerald-300',
-                                    'violet' => 'bg-violet-50 border-violet-200/70 text-violet-800 dark:bg-violet-950/30 dark:border-violet-900/50 dark:text-violet-300',
-                                    default => 'bg-amber-50 border-amber-200/70 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900/50 dark:text-amber-300',
+                                $iconBox = match ($ins['tone']) {
+                                    'emerald' => 'bg-emerald-50 text-[#25B987] dark:bg-emerald-950/50 dark:text-emerald-400',
+                                    'violet' => 'bg-violet-50 text-[#7655D9] dark:bg-violet-950/50 dark:text-[#D4C5FF]',
+                                    default => 'bg-amber-50 text-amber-500 dark:bg-amber-950/50 dark:text-amber-400',
                                 };
                             @endphp
-                            <div class="p-3 rounded-xl border text-xs leading-relaxed {{ $toneClass }}">
-                                {{ $ins['text'] }}
-                            </div>
+                            <li class="bg-light-canvas dark:bg-dark-surface-subtle rounded-xl p-3 flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ $iconBox }}" aria-hidden="true">
+                                    @if($ins['tone'] === 'emerald')
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M15.22 6.268a.75.75 0 0 1 .968-.431l5.942 2.28a.75.75 0 0 1 .431.97l-2.28 5.94a.75.75 0 1 1-1.4-.537l1.63-4.251-1.086.484a11.2 11.2 0 0 0-5.45 5.173.75.75 0 0 1-1.199.19L9 12.312l-6.22 6.22a.75.75 0 0 1-1.06-1.061l6.75-6.75a.75.75 0 0 1 1.06 0l3.606 3.606a12.695 12.695 0 0 1 5.68-4.974l1.086-.483-4.251-1.632a.75.75 0 0 1-.432-.97Z" clip-rule="evenodd" />
+                                        </svg>
+                                    @elseif($ins['tone'] === 'violet')
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                            <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25Zm0 3a6.75 6.75 0 1 0 0 13.5 6.75 6.75 0 0 0 0-13.5Zm0 3.75a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" clip-rule="evenodd" />
+                                        </svg>
+                                    @else
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 .75a8.25 8.25 0 0 0-4.135 15.39c.686.398 1.115 1.008 1.134 1.623a.75.75 0 0 0 .577.706c.352.083.71.148 1.074.195.323.041.6-.218.6-.544v-4.661a6.714 6.714 0 0 1-.937-.171.75.75 0 1 1 .374-1.453 5.261 5.261 0 0 0 2.626 0 .75.75 0 1 1 .374 1.452 6.712 6.712 0 0 1-.937.172v4.66c0 .327.277.586.6.545.364-.047.722-.112 1.074-.195a.75.75 0 0 0 .577-.706c.02-.615.448-1.225 1.134-1.623A8.25 8.25 0 0 0 12 .75Z" />
+                                        </svg>
+                                    @endif
+                                </span>
+                                <p class="text-xs leading-relaxed text-light-on-surface dark:text-dark-on-surface">
+                                    {{ $ins['text'] }}
+                                </p>
+                            </li>
                         @endforeach
-                    </div>
+                    </ul>
                 </article>
             </section>
 
