@@ -5,6 +5,9 @@
 @endphp
 
 <div x-data="{ showFilters: {{ $view === 'all' ? 'true' : 'false' }}, expandedQuickAdd: false }" class="flex flex-col gap-gutter-2xl">
+@if ($view === 'inbox')
+    @include('livewire.tasks.partials.inbox-split-view')
+@else
     <!-- Page Header & Horizontal Filter Tabs -->
     <section class="flex flex-col gap-gutter-lg">
         <div class="flex flex-wrap items-end justify-between gap-gutter-md">
@@ -383,4 +386,5 @@
             </div>
         </section>
     @endif
+@endif
 </div>

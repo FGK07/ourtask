@@ -151,6 +151,41 @@ return [
         ],
     ],
 
+    'inbox' => [
+        'subtitle' => 'Capture quick thoughts and triage tasks into your projects or schedule.',
+        'search_placeholder' => 'Search Inbox...',
+        'quick_add' => '+ Quick Add',
+        'filters' => [
+            'all' => 'All',
+            'unprocessed' => 'Unprocessed',
+            'processed' => 'Processed',
+            'archived' => 'Archived',
+        ],
+        'sort_label' => 'Sort:',
+        'sort' => [
+            'newest' => 'Newest',
+            'oldest' => 'Oldest',
+            'priority' => 'Priority',
+        ],
+        'groups' => [
+            'today' => 'Today',
+            'yesterday' => 'Yesterday',
+            'earlier' => 'Earlier',
+        ],
+        'empty_title' => 'Your Inbox is clear',
+        'empty_description' => 'All captured items have been processed. Click "+ Quick Add" to capture a new thought.',
+        'select_prompt_title' => 'Select an Inbox item',
+        'select_prompt_description' => 'Choose a task from the left list to inspect details, edit notes, add subtasks, or assign it to a project.',
+        'notes_label' => 'Notes / Description',
+        'move_to_tasks' => 'Move to Tasks',
+        'move_to_project' => 'Move to Project',
+        'moved_to_project_notice' => 'Task moved to :project.',
+        'moved_to_tasks_notice' => 'Detail closed. You can continue organizing in Tasks.',
+        'subtasks_header' => 'Subtasks (:completed/:total)',
+        'add_subtask_placeholder' => 'Add a 1-level subtask...',
+        'add_subtask_btn' => 'Add',
+    ],
+
     'projects' => [
         'title' => 'Projects',
         'subtitle' => 'Manage projects, milestones, tasks, and progress in one structured workspace.',

@@ -692,3 +692,71 @@ it('renders settings and billing subscription tabs on profile page', function ()
         ->assertSee('OurTask Pro')
         ->assertSee('You are currently enjoying all OurTask Pro features.');
 });
+
+it('renders Stitch split-view Inbox with filter tabs, search, inspector, subtasks, and move to project', function (): void {
+    $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
+    $project = Project::factory()->for($user)->create(['name' => 'Launch Q2']);
+
+    $todoTask = Task::factory()->for($user)->create([
+        'project_id' => null,
+        'title' => 'Triage client email',
+        'status' => TaskStatus::Todo,
+        'priority' => TaskPriority::High,
+        'created_at' => now('Asia/Jakarta'),
+    ]);
+
+    $completedTask = Task::factory()->for($user)->create([
+        'project_id' => null,
+        'title' => 'Processed note',
+        'status' => TaskStatus::Completed,
+        'completed_at' => now('Asia/Jakarta'),
+        'created_at' => now('Asia/Jakarta')->subDay(),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('tasks.index', ['view' => 'inbox']))
+        ->assertOk()
+        ->assertSeeLivewire(TaskWorkspace::class)
+        ->assertSee(__('ourtask.inbox.select_prompt_title'));
+
+    $component = Livewire::actingAs($user)
+        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->assertSee('Triage client email')
+        ->assertSee('Processed note')
+        ->call('setInboxFilter', 'unprocessed')
+        ->assertSee('Triage client email')
+        ->assertDontSee('Processed note')
+        ->call('setInboxFilter', 'processed')
+        ->assertSee('Processed note')
+        ->assertDontSee('Triage client email')
+        ->call('setInboxFilter', 'all')
+        ->set('search', 'Triage')
+        ->assertSee('Triage client email')
+        ->assertDontSee('Processed note')
+        ->set('search', '')
+        ->call('selectInboxTask', $todoTask->id)
+        ->assertSet('selectedInboxTaskId', $todoTask->id)
+        ->assertSet('inspectorTitle', 'Triage client email')
+        ->set('inspectorTitle', 'Triage urgent client email')
+        ->set('inspectorDescription', 'Reply before noon')
+        ->call('saveInboxInspector')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($todoTask->refresh()->title)->toBe('Triage urgent client email');
+    expect($todoTask->description)->toBe('Reply before noon');
+
+    $component
+        ->set("subtaskTitles.{$todoTask->id}", 'Draft response')
+        ->call('addSubtask', $todoTask->id)
+        ->assertDispatched('notify', type: 'success')
+        ->assertSee('Draft response');
+
+    $component
+        ->set('inspectorProjectId', (string) $project->id)
+        ->call('moveInboxTaskToProject')
+        ->assertSet('selectedInboxTaskId', null)
+        ->assertDispatched('notify', type: 'success')
+        ->assertDontSee('Triage urgent client email');
+
+    expect($todoTask->refresh()->project_id)->toBe($project->id);
+});

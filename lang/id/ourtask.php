@@ -151,6 +151,41 @@ return [
         ],
     ],
 
+    'inbox' => [
+        'subtitle' => 'Tangkap ide cepat dan pilah tugas ke proyek atau jadwal Anda.',
+        'search_placeholder' => 'Cari di Inbox...',
+        'quick_add' => '+ Tambah Cepat',
+        'filters' => [
+            'all' => 'Semua',
+            'unprocessed' => 'Belum Diproses',
+            'processed' => 'Diproses',
+            'archived' => 'Diarsipkan',
+        ],
+        'sort_label' => 'Urutkan:',
+        'sort' => [
+            'newest' => 'Terbaru',
+            'oldest' => 'Terlama',
+            'priority' => 'Prioritas',
+        ],
+        'groups' => [
+            'today' => 'Hari Ini',
+            'yesterday' => 'Kemarin',
+            'earlier' => 'Lebih Lalu',
+        ],
+        'empty_title' => 'Inbox Anda bersih',
+        'empty_description' => 'Semua catatan telah diproses. Klik "+ Tambah Cepat" untuk mencatat tugas baru.',
+        'select_prompt_title' => 'Pilih item Inbox',
+        'select_prompt_description' => 'Pilih salah satu tugas di daftar kiri untuk melihat detail, mengedit catatan, menambah subtugas, atau memindahkan ke proyek.',
+        'notes_label' => 'Catatan / Deskripsi',
+        'move_to_tasks' => 'Pindahkan ke Tugas',
+        'move_to_project' => 'Pindahkan ke Proyek',
+        'moved_to_project_notice' => 'Tugas dipindahkan ke proyek :project.',
+        'moved_to_tasks_notice' => 'Detail ditutup. Anda dapat melanjutkan di daftar Tugas.',
+        'subtasks_header' => 'Subtugas (:completed/:total)',
+        'add_subtask_placeholder' => 'Tambah subtugas 1-level...',
+        'add_subtask_btn' => 'Tambah',
+    ],
+
     'projects' => [
         'title' => 'Proyek',
         'subtitle' => 'Kelola proyek, milestone, tugas, dan progres dalam satu tempat yang terstruktur.',

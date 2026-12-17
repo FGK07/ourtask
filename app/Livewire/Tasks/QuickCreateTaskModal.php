@@ -30,9 +30,10 @@ class QuickCreateTaskModal extends Component
     public string $projectId = '';
 
     #[On('open-quick-create-task')]
-    public function openModal(): void
+    public function openModal(?int $projectId = null): void
     {
         $this->resetValidation();
+        $this->projectId = $projectId !== null ? (string) $projectId : '';
         $this->open = true;
     }
 

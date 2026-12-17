@@ -71,11 +71,12 @@ test('AC-04: free user receives 403 on 4th active habit and downgrade policy loc
 
 test('AC-05: check-in endpoint is idempotent and returns streak counts', function (): void {
     $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
+    $today = now('Asia/Jakarta')->toDateString();
 
     $this->actingAs($user)
         ->post('/habits', [
             'name' => 'Read 10 Pages',
-            'start_date' => '2026-12-15',
+            'start_date' => $today,
             'frequency_type' => 'daily',
         ])
         ->assertRedirect(route('habits.index'));
@@ -84,12 +85,12 @@ test('AC-05: check-in endpoint is idempotent and returns streak counts', functio
     expect($habit)->not->toBeNull();
 
     $this->actingAs($user)
-        ->postJson("/habits/{$habit->id}/check-in", ['scheduled_local_date' => '2026-12-15'])
+        ->postJson("/habits/{$habit->id}/check-in", ['scheduled_local_date' => $today])
         ->assertOk()
         ->assertJsonPath('streaks.current_streak', 1);
 
     $this->actingAs($user)
-        ->postJson("/habits/{$habit->id}/check-in", ['scheduled_local_date' => '2026-12-15'])
+        ->postJson("/habits/{$habit->id}/check-in", ['scheduled_local_date' => $today])
         ->assertOk()
         ->assertJsonPath('streaks.current_streak', 1);
 
