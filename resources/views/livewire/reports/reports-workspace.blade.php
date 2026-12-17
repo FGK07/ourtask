@@ -264,35 +264,58 @@
                         $yMax = max(4, (int) (ceil($maxTotal / 4) * 4));
                         $yTicks = [$yMax, (int) ($yMax * 0.75), (int) ($yMax * 0.5), (int) ($yMax * 0.25), 0];
                         $colCount = max(1, count($periodChart));
-                        $svgW = $colCount * 100;
-                        $svgH = 176;
-                        $linePoints = collect($periodChart)->values()->map(function (array $pt, int $idx) use ($svgH): array {
-                            $x = ($idx * 100) + 50;
-                            $y = (int) round($svgH - (($pt['rate'] / 100) * ($svgH - 24)) - 12);
+                        $colW = 64;
+                        $svgW = $colCount * $colW;
+                        $svgH = 180;
+                        $padTop = 14;
+                        $padBottom = 2;
+                        $plotH = $svgH - $padTop - $padBottom;
+                        $barW = 14;
+                        $barGap = 4;
 
-                            return ['x' => $x, 'y' => $y, 'pt' => $pt];
+                        $chartNodes = collect($periodChart)->values()->map(function (array $pt, int $idx) use ($colW, $svgH, $padTop, $padBottom, $plotH, $yMax, $barW, $barGap): array {
+                            $cx = ($idx * $colW) + ($colW / 2);
+                            $compH = (int) round(($pt['completed'] / $yMax) * $plotH);
+                            $totalH = (int) round(($pt['total'] / $yMax) * $plotH);
+                            $compY = ($svgH - $padBottom) - $compH;
+                            $totalY = ($svgH - $padBottom) - $totalH;
+                            $compX = $cx - $barW - ($barGap / 2);
+                            $totalX = $cx + ($barGap / 2);
+                            $lineY = (int) round(($svgH - $padBottom) - (($pt['rate'] / 100) * ($plotH - 8)) - 4);
+
+                            return [
+                                'cx' => $cx,
+                                'lineY' => $lineY,
+                                'compX' => $compX,
+                                'compY' => $compY,
+                                'compH' => $compH,
+                                'totalX' => $totalX,
+                                'totalY' => $totalY,
+                                'totalH' => $totalH,
+                                'pt' => $pt,
+                            ];
                         });
-                        $polylinePoints = $linePoints->map(fn (array $p): string => $p['x'].','.$p['y'])->implode(' ');
+                        $polylinePoints = $chartNodes->map(fn (array $n): string => $n['cx'].','.$n['lineY'])->implode(' ');
                     @endphp
 
-                    <div class="relative flex gap-3 pt-3">
+                    <div class="relative flex gap-2.5 pt-2">
                         {{-- Y-Axis Labels --}}
-                        <div class="flex flex-col justify-between h-44 text-right pr-1 pb-1 shrink-0">
+                        <div class="flex flex-col justify-between text-right pr-1 pb-6 shrink-0">
                             @foreach($yTicks as $tick)
                                 <span class="text-[11px] font-medium text-light-on-surface-muted tabular-nums leading-none">{{ $tick }}</span>
                             @endforeach
                         </div>
 
-                        {{-- Scrollable Plot + X-Axis --}}
+                        {{-- Scrollable Plot + X-Axis (no visible scrollbar) --}}
                         <div class="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                            <div class="{{ $colCount > 7 ? 'min-w-[540px]' : 'min-w-0' }} relative flex flex-col gap-2">
+                            <div class="min-w-[420px] sm:min-w-0 sm:w-full relative flex flex-col gap-2">
                                 {{-- Floating Interactive Tooltip --}}
                                 @foreach($periodChart as $idx => $pt)
                                     <div x-cloak
                                          x-show="activeBar === {{ $idx }}"
                                          x-transition.opacity.duration.150ms
-                                         class="pointer-events-none absolute z-20 top-0 bg-light-surface dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border rounded-xl px-3 py-2 shadow-md text-[11px] min-w-[150px]"
-                                         style="left: clamp(4px, {{ (int) round((($idx + 0.5) / $colCount) * 100) }}%, calc(100% - 160px)); transform: translateX(-20%);">
+                                         class="pointer-events-none absolute z-20 top-0 bg-light-surface dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border rounded-xl px-3 py-2 shadow-md text-[11px] min-w-[148px]"
+                                         style="left: clamp(4px, {{ (int) round((($idx + 0.5) / $colCount) * 100) }}%, calc(100% - 156px)); transform: translateX(-15%);">
                                         <p class="font-bold text-light-on-surface dark:text-dark-on-surface mb-1">{{ $pt['label'] }}</p>
                                         <p class="flex items-center gap-1.5 text-light-on-surface dark:text-dark-on-surface tabular-nums">
                                             <span class="w-2 h-2 rounded-full bg-[#25B987]"></span>
@@ -309,49 +332,53 @@
                                     </div>
                                 @endforeach
 
-                                {{-- Plot Grid & Bars --}}
-                                <div class="relative h-44 border-b border-light-border dark:border-dark-border grid gap-1.5 sm:gap-2 items-end px-1"
-                                     style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
-                                    {{-- Horizontal Grid Lines --}}
-                                    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between">
-                                        @foreach($yTicks as $tick)
-                                            <div class="w-full border-t border-slate-100 dark:border-dark-border/30"></div>
-                                        @endforeach
-                                    </div>
-
-                                    {{-- Purple Line Chart Overlay --}}
-                                    <svg class="absolute inset-0 w-full h-full pointer-events-none z-10"
-                                         viewBox="0 0 {{ $svgW }} {{ $svgH }}"
-                                         preserveAspectRatio="none"
+                                {{-- Proportional Combo SVG (Grid + Grouped Bars + Line + Nodes) --}}
+                                <div class="relative border-b border-light-border dark:border-dark-border">
+                                    <svg viewBox="0 0 {{ $svgW }} {{ $svgH }}"
+                                         preserveAspectRatio="xMidYMid meet"
+                                         class="w-full h-auto block"
                                          aria-hidden="true">
-                                        @if($linePoints->count() > 1)
-                                            <polyline fill="none" stroke="#7655D9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $polylinePoints }}"></polyline>
+                                        {{-- Horizontal Grid Lines --}}
+                                        @foreach([0, 0.25, 0.5, 0.75, 1] as $step)
+                                            @php $gy = round($padTop + ($plotH * $step), 2); @endphp
+                                            <line x1="0" y1="{{ $gy }}" x2="{{ $svgW }}" y2="{{ $gy }}" stroke="currentColor" class="text-slate-100 dark:text-dark-border/30" stroke-width="1" />
+                                        @endforeach
+
+                                        {{-- Grouped Bars --}}
+                                        @foreach($chartNodes as $n)
+                                            @if($n['compH'] > 0)
+                                                <rect x="{{ $n['compX'] }}" y="{{ $n['compY'] }}" width="{{ $barW }}" height="{{ $n['compH'] }}" rx="3" fill="#25B987" />
+                                            @endif
+                                            @if($n['totalH'] > 0)
+                                                <rect x="{{ $n['totalX'] }}" y="{{ $n['totalY'] }}" width="{{ $barW }}" height="{{ $n['totalH'] }}" rx="3" class="fill-[#EDE9FE] dark:fill-[#30205F]" />
+                                            @endif
+                                        @endforeach
+
+                                        {{-- Trend Polyline + Circular Nodes --}}
+                                        @if($chartNodes->count() > 1)
+                                            <polyline fill="none" stroke="#7655D9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $polylinePoints }}" />
                                         @endif
-                                        @foreach($linePoints as $idx => $lp)
-                                            <circle cx="{{ $lp['x'] }}" cy="{{ $lp['y'] }}" r="4.5" fill="#7655D9" stroke="#FFFFFF" stroke-width="1.5"></circle>
+                                        @foreach($chartNodes as $n)
+                                            <circle cx="{{ $n['cx'] }}" cy="{{ $n['lineY'] }}" r="4.5" fill="#7655D9" stroke="#FFFFFF" stroke-width="1.5" />
                                         @endforeach
                                     </svg>
 
-                                    {{-- Grouped Bars per Period --}}
-                                    @foreach($periodChart as $idx => $pt)
-                                        @php
-                                            $compH = (int) round(($pt['completed'] / $yMax) * 100);
-                                            $totalH = (int) round(($pt['total'] / $yMax) * 100);
-                                        @endphp
-                                        <button type="button"
-                                                @mouseenter="activeBar = {{ $idx }}"
-                                                @mouseleave="activeBar = null"
-                                                @click="activeBar = (activeBar === {{ $idx }} ? null : {{ $idx }})"
-                                                :class="activeBar === {{ $idx }} ? 'bg-[#F5F2FF]/70 dark:bg-[#30205F]/40' : ''"
-                                                class="relative z-0 flex items-end justify-center gap-1 h-full rounded-t-lg px-0.5 transition-colors focus:outline-none">
-                                            <div class="w-2.5 sm:w-3.5 rounded-t-sm bg-[#25B987] transition-all" style="height: {{ $compH }}%;"></div>
-                                            <div class="w-2.5 sm:w-3.5 rounded-t-sm bg-[#EDE9FE] dark:bg-[#30205F] transition-all" style="height: {{ $totalH }}%;"></div>
-                                        </button>
-                                    @endforeach
+                                    {{-- Interactive Hover/Click Hit Targets --}}
+                                    <div class="absolute inset-0 grid" style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
+                                        @foreach($periodChart as $idx => $pt)
+                                            <button type="button"
+                                                    aria-label="{{ $pt['label'] }}: {{ $pt['completed'] }}/{{ $pt['total'] }} ({{ $pt['rate'] }}%)"
+                                                    @mouseenter="activeBar = {{ $idx }}"
+                                                    @mouseleave="activeBar = null"
+                                                    @click="activeBar = (activeBar === {{ $idx }} ? null : {{ $idx }})"
+                                                    :class="activeBar === {{ $idx }} ? 'bg-[#7655D9]/10' : ''"
+                                                    class="h-full rounded-t-lg transition-colors focus:outline-none"></button>
+                                        @endforeach
+                                    </div>
                                 </div>
 
                                 {{-- X-Axis Labels --}}
-                                <div class="grid gap-1.5 sm:gap-2 text-center px-1" style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
+                                <div class="grid gap-1 text-center" style="grid-template-columns: repeat({{ $colCount }}, minmax(0, 1fr));">
                                     @foreach($periodChart as $idx => $pt)
                                         <span :class="activeBar === {{ $idx }} ? 'text-[#7655D9] font-bold' : 'text-light-on-surface-muted'"
                                               class="text-[10px] sm:text-[11px] font-medium truncate">
@@ -364,7 +391,7 @@
                     </div>
                 </article>
 
-                {{-- Right: Activity Distribution Donut (Left Donut, Right Legend on Desktop) --}}
+                {{-- Right: Activity Distribution Donut (Stacked Mobile, Side-by-side Tablet/Desktop) --}}
                 <article class="lg:col-span-4 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-5 flex flex-col justify-between gap-4">
                     <div>
                         <h2 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -386,10 +413,10 @@
                         $offHabits = -($segTasks + $segProjects);
                         $offEvents = -($segTasks + $segProjects + $segHabits);
                     @endphp
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 my-auto">
-                        {{-- Multi-segment SVG Donut --}}
-                        <div class="relative w-32 h-32 shrink-0">
-                            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                    <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 my-auto">
+                        {{-- Multi-segment SVG Donut (1:1 aspect ratio) --}}
+                        <div class="relative w-36 h-36 sm:w-40 sm:h-40 aspect-square shrink-0">
+                            <svg class="w-full h-full -rotate-90 block" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
                                 <circle cx="60" cy="60" r="46" fill="none" stroke="#EAE3FF" stroke-width="14"></circle>
                                 @if($d['total'] > 0)
                                     <circle cx="60" cy="60" r="46" fill="none" stroke="#25B987" stroke-width="14" stroke-dasharray="{{ $segTasks }} {{ $circ }}" stroke-dashoffset="0"></circle>
