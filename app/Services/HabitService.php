@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\HabitCategory;
+use App\Enums\HabitFrequency;
 use App\Enums\HabitFrequencyType;
 use App\Enums\HabitStatus;
 use App\Models\Habit;
@@ -29,6 +31,7 @@ class HabitService
         return Habit::query()
             ->where('user_id', $user->id)
             ->where('status', HabitStatus::Active)
+            ->where('is_archived', false)
             ->with(['activeSchedule', 'schedules', 'logs'])
             ->orderBy('created_at')
             ->get();
@@ -43,10 +46,64 @@ class HabitService
     {
         return Habit::query()
             ->where('user_id', $user->id)
-            ->where('status', HabitStatus::Archived)
-            ->with(['activeSchedule', 'logs'])
+            ->where(function ($query): void {
+                $query->where('status', HabitStatus::Archived)
+                    ->orWhere('is_archived', true);
+            })
+            ->with(['activeSchedule', 'schedules', 'logs'])
             ->orderByDesc('updated_at')
             ->get();
+    }
+
+    /**
+     * List habits filtered by status, category, frequency, and search query.
+     *
+     * @param  array{status?: string, category?: string, frequency?: string, search?: string}  $filters
+     * @return \Illuminate\Support\Collection<int, Habit>
+     */
+    public function listFiltered(User $user, array $filters = []): \Illuminate\Support\Collection
+    {
+        $habits = Habit::query()
+            ->where('user_id', $user->id)
+            ->with(['activeSchedule', 'schedules', 'logs'])
+            ->orderBy('created_at')
+            ->get();
+
+        $status = $filters['status'] ?? 'active';
+        if ($status === 'active') {
+            $habits = $habits->filter(fn (Habit $h): bool => ! $h->isArchived());
+        } elseif ($status === 'archived') {
+            $habits = $habits->filter(fn (Habit $h): bool => $h->isArchived());
+        }
+
+        $category = $filters['category'] ?? 'all';
+        if ($category !== 'all') {
+            $habits = $habits->filter(
+                fn (Habit $h): bool => ($h->category?->value ?? HabitCategory::PersonalGrowth->value) === $category
+            );
+        }
+
+        $frequency = $filters['frequency'] ?? 'all';
+        if ($frequency !== 'all') {
+            $habits = $habits->filter(function (Habit $h) use ($frequency): bool {
+                $effectiveFreq = $h->activeSchedule?->frequency_type?->value
+                    ?? $h->frequency?->value
+                    ?? HabitFrequency::Daily->value;
+
+                return $effectiveFreq === $frequency;
+            });
+        }
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $habits = $habits->filter(
+                fn (Habit $h): bool => str_contains(mb_strtolower($h->name), $needle)
+                    || str_contains(mb_strtolower((string) $h->description), $needle)
+            );
+        }
+
+        return $habits->values();
     }
 
     /**
@@ -62,6 +119,7 @@ class HabitService
         $activeCount = Habit::query()
             ->where('user_id', $user->id)
             ->where('status', HabitStatus::Active)
+            ->where('is_archived', false)
             ->count();
 
         return $activeCount < self::FREE_ACTIVE_HABIT_LIMIT;
@@ -77,6 +135,7 @@ class HabitService
         $used = Habit::query()
             ->where('user_id', $user->id)
             ->where('status', HabitStatus::Active)
+            ->where('is_archived', false)
             ->count();
 
         $isPro = $user->isPro();
@@ -106,23 +165,49 @@ class HabitService
             $timezone = $user->timezone ?: (string) config('app.timezone', 'Asia/Jakarta');
             $startDate = $data['start_date'] ?? CarbonImmutable::now($timezone)->toDateString();
 
+            $rawFrequency = $data['frequency'] ?? $data['frequency_type'] ?? HabitFrequency::Daily->value;
+            $frequency = $rawFrequency instanceof HabitFrequency
+                ? $rawFrequency
+                : ($rawFrequency instanceof HabitFrequencyType
+                    ? HabitFrequency::from($rawFrequency->value)
+                    : HabitFrequency::from((string) $rawFrequency));
+
+            $frequencyType = HabitFrequencyType::from($frequency->value);
+
+            $rawDays = $data['schedule_days'] ?? $data['weekdays'] ?? null;
+            $scheduleDays = $frequency === HabitFrequency::Daily
+                ? null
+                : array_values(array_map('intval', is_array($rawDays) && $rawDays !== [] ? $rawDays : ($frequency === HabitFrequency::Weekdays ? [1, 2, 3, 4, 5] : [])));
+
+            $category = isset($data['category'])
+                ? ($data['category'] instanceof HabitCategory ? $data['category'] : HabitCategory::from((string) $data['category']))
+                : HabitCategory::PersonalGrowth;
+
             $habit = $user->habits()->create([
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
+                'category' => $category,
+                'frequency' => $frequency,
+                'schedule_days' => $scheduleDays,
+                'target_value' => $data['target_value'] ?? 1,
+                'target_unit' => $data['target_unit'] ?? null,
                 'status' => HabitStatus::Active,
                 'start_date' => $startDate,
                 'timezone_context' => $timezone,
+                'reminder_time' => $data['reminder_time'] ?? null,
+                'reminder_enabled' => (bool) ($data['reminder_enabled'] ?? false),
+                'icon' => $data['icon'] ?? 'check_circle',
+                'color' => $data['color'] ?? '#7655D9',
+                'notes' => $data['notes'] ?? null,
+                'current_streak' => 0,
+                'best_streak' => 0,
+                'is_archived' => false,
+                'archived_at' => null,
             ]);
-
-            $frequencyType = $data['frequency_type'] instanceof HabitFrequencyType
-                ? $data['frequency_type']
-                : HabitFrequencyType::from((string) $data['frequency_type']);
 
             $habit->schedules()->create([
                 'frequency_type' => $frequencyType,
-                'weekdays' => $frequencyType === HabitFrequencyType::Weekdays
-                    ? array_values(array_map('intval', $data['weekdays'] ?? []))
-                    : null,
+                'weekdays' => $scheduleDays,
                 'effective_from' => $startDate,
                 'effective_until' => null,
             ]);
@@ -132,25 +217,59 @@ class HabitService
     }
 
     /**
-     * Update a habit's details and optionally its forward schedule.
+     * Alias for create().
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws AuthorizationException
+     */
+    public function createHabit(User $user, array $data): Habit
+    {
+        return $this->create($user, $data);
+    }
+
+    /**
+     * Update a habit's details and optionally its forward schedule without altering past logs.
      *
      * @param  array<string, mixed>  $data
      */
     public function update(Habit $habit, array $data): Habit
     {
         return DB::transaction(function () use ($habit, $data): Habit {
+            $category = array_key_exists('category', $data) && $data['category'] !== null
+                ? ($data['category'] instanceof HabitCategory ? $data['category'] : HabitCategory::from((string) $data['category']))
+                : $habit->category;
+
             $habit->fill([
                 'name' => $data['name'] ?? $habit->name,
                 'description' => array_key_exists('description', $data) ? $data['description'] : $habit->description,
+                'category' => $category,
+                'target_value' => array_key_exists('target_value', $data) ? ($data['target_value'] ?? 1) : $habit->target_value,
+                'target_unit' => array_key_exists('target_unit', $data) ? $data['target_unit'] : $habit->target_unit,
+                'reminder_time' => array_key_exists('reminder_time', $data) ? $data['reminder_time'] : $habit->reminder_time,
+                'reminder_enabled' => array_key_exists('reminder_enabled', $data) ? (bool) $data['reminder_enabled'] : $habit->reminder_enabled,
+                'icon' => array_key_exists('icon', $data) ? $data['icon'] : $habit->icon,
+                'color' => $data['color'] ?? $habit->color,
+                'notes' => array_key_exists('notes', $data) ? $data['notes'] : $habit->notes,
             ]);
             $habit->save();
 
-            if (array_key_exists('frequency_type', $data)) {
+            if (array_key_exists('frequency_type', $data) || array_key_exists('frequency', $data)) {
                 $this->updateSchedule($habit, $data);
             }
 
             return $habit->refresh()->load(['activeSchedule', 'schedules']);
         });
+    }
+
+    /**
+     * Alias for update().
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function updateHabit(Habit $habit, array $data): Habit
+    {
+        return $this->update($habit, $data);
     }
 
     /**
@@ -166,13 +285,21 @@ class HabitService
                 (string) ($data['effective_from'] ?? CarbonImmutable::now($timezone)->toDateString())
             );
 
-            $frequencyType = $data['frequency_type'] instanceof HabitFrequencyType
-                ? $data['frequency_type']
-                : HabitFrequencyType::from((string) $data['frequency_type']);
+            $rawFreq = $data['frequency'] ?? $data['frequency_type'] ?? HabitFrequencyType::Daily->value;
+            $frequencyType = $rawFreq instanceof HabitFrequencyType
+                ? $rawFreq
+                : ($rawFreq instanceof HabitFrequency
+                    ? HabitFrequencyType::from($rawFreq->value)
+                    : HabitFrequencyType::from((string) $rawFreq));
 
-            $weekdays = $frequencyType === HabitFrequencyType::Weekdays
-                ? array_values(array_map('intval', $data['weekdays'] ?? []))
-                : null;
+            $rawDays = $data['schedule_days'] ?? $data['weekdays'] ?? null;
+            $weekdays = $frequencyType === HabitFrequencyType::Daily
+                ? null
+                : array_values(array_map('intval', is_array($rawDays) ? $rawDays : []));
+
+            $habit->frequency = HabitFrequency::from($frequencyType->value);
+            $habit->schedule_days = $weekdays;
+            $habit->save();
 
             $sameDaySchedule = $habit->schedules()
                 ->whereDate('effective_from', $effectiveFrom->toDateString())
@@ -205,14 +332,24 @@ class HabitService
     }
 
     /**
-     * Archive a habit (frees up an active slot for Free users).
+     * Archive a habit (frees up an active slot for Free users while retaining history).
      */
     public function archive(Habit $habit): Habit
     {
         $habit->status = HabitStatus::Archived;
+        $habit->is_archived = true;
+        $habit->archived_at = now();
         $habit->save();
 
         return $habit->refresh();
+    }
+
+    /**
+     * Alias for archive().
+     */
+    public function archiveHabit(Habit $habit): Habit
+    {
+        return $this->archive($habit);
     }
 
     /**
@@ -223,15 +360,29 @@ class HabitService
     public function unarchive(Habit $habit): Habit
     {
         return DB::transaction(function () use ($habit): Habit {
-            if (! $this->canActivateHabit($habit->user)) {
+            $owner = $habit->user ?? User::query()->findOrFail($habit->user_id);
+
+            if (! $this->canActivateHabit($owner)) {
                 throw new AuthorizationException(__('ourtask.habits.free_limit_reached'));
             }
 
             $habit->status = HabitStatus::Active;
+            $habit->is_archived = false;
+            $habit->archived_at = null;
             $habit->save();
 
             return $habit->refresh();
         });
+    }
+
+    /**
+     * Alias for unarchive().
+     *
+     * @throws AuthorizationException
+     */
+    public function unarchiveHabit(Habit $habit): Habit
+    {
+        return $this->unarchive($habit);
     }
 
     /**
@@ -242,5 +393,13 @@ class HabitService
         DB::transaction(function () use ($habit): void {
             $habit->delete();
         });
+    }
+
+    /**
+     * Alias for delete().
+     */
+    public function deleteHabit(Habit $habit): void
+    {
+        $this->delete($habit);
     }
 }

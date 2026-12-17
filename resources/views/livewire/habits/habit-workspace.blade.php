@@ -1,481 +1,510 @@
-@php
-    $tabBase = 'px-gutter-lg py-gutter-xs rounded-lg font-label text-label-md transition-colors duration-state-change';
-    $tabActive = 'btn-primary-gradient';
-    $tabIdle = 'bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface';
-
-    $ringCirc = 150.8;
-    $ringDash = round(($todayProgressPct / 100) * $ringCirc, 2);
-@endphp
-
-<div class="flex flex-col gap-gutter-2xl">
-    <!-- Header & Controls -->
-    <section class="flex flex-col gap-gutter-lg">
-        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-            <div class="flex flex-col gap-gutter-xs">
-                <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-                    {{ __('ourtask.habits.title') }}
-                </h1>
-                <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+<div class="flex flex-col gap-6">
+    {{-- Header & Primary Action --}}
+    <section class="flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                    <h1 class="font-headline text-2xl sm:text-headline-lg text-light-on-surface dark:text-dark-on-surface leading-none">
+                        {{ __('ourtask.habits.title') }}
+                    </h1>
+                    @if(! $quota['is_pro'])
+                        <span class="inline-flex items-center whitespace-nowrap shrink-0 leading-none translate-y-[1.5px] px-1.5 py-0.5 rounded-full text-sm font-medium bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums">
+                            {{ __('ourtask.habits.quota_badge', ['used' => $quota['used'], 'limit' => $quota['limit']]) }}
+                        </span>
+                    @else
+                        <span class="inline-flex items-center whitespace-nowrap shrink-0 leading-none translate-y-[1.5px] px-1.5 py-0.5 rounded-full text-sm font-medium bg-[#E6F8F2] dark:bg-[#16382E] text-[#1C986E] dark:text-[#4CD4A4]">
+                            {{ __('ourtask.habits.pro_unlimited_badge') }}
+                        </span>
+                    @endif
+                </div>
+                <p class="mt-1.5 font-body text-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
                     {{ __('ourtask.habits.subtitle') }}
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-                <span class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-label text-label-md tabular-nums">
-                    <x-icon name="calendar_today" class="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted" />
-                    <span>{{ $formattedToday }}</span>
-                </span>
+            <button type="button"
+                    wire:click="openCreateModal"
+                    class="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl btn-primary-gradient font-label text-sm font-semibold shrink-0 shadow-sm">
+                <x-icon name="add" class="w-4 h-4" />
+                <span>{{ __('ourtask.habits.create_habit') }}</span>
+            </button>
+        </div>
 
-                <a href="{{ route('habits.archived') }}"
-                   class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-sm rounded-lg font-label text-label-md border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors">
-                    <x-icon name="inventory_2" class="w-4 h-4" />
-                    <span>{{ __('ourtask.nav.archived_habits') }}</span>
-                </a>
+        {{-- Habit Overview KPI Cards (4 uniform cards) --}}
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
+                        {{ __('ourtask.habits.active_habits') }}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#7655D9] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['active_count'] }}
+                    </p>
+                </div>
+            </div>
 
-                <button type="button"
-                        wire:click="openCreateModal"
-                        class="inline-flex items-center gap-gutter-sm h-10 px-gutter-lg rounded-lg btn-primary-gradient font-label text-label-lg shrink-0">
-                    <x-icon name="add" class="w-4 h-4" />
-                    <span>{{ __('ourtask.habits.add_habit') }}</span>
-                </button>
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
+                        {{ __('ourtask.habits.completion_rate') }}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#25B987] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['completion_rate'] }}%
+                    </p>
+                </div>
+            </div>
+
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
+                        {{ __('ourtask.habits.current_streak') }}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['current_streak'] }}
+                        <span class="text-xs font-medium text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.habits.days_unit') }}</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
+                        {{ __('ourtask.habits.best_streak') }}
+                    </span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#EC4899] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['best_streak'] }}
+                        <span class="text-xs font-medium text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.habits.days_unit') }}</span>
+                    </p>
+                </div>
             </div>
         </div>
 
-        <!-- Sub-Tab Navigation -->
-        <div role="tablist" aria-label="Habit sections" class="flex flex-wrap items-center gap-gutter-sm">
-            <button type="button" wire:click="setTab('overview')" role="tab" aria-selected="{{ $activeTab === 'overview' ? 'true' : 'false' }}"
-                    class="{{ $tabBase }} {{ $activeTab === 'overview' ? $tabActive : $tabIdle }}">
-                {{ __('ourtask.habits.tab_overview') }}
-            </button>
-            <button type="button" wire:click="setTab('my_habits')" role="tab" aria-selected="{{ $activeTab === 'my_habits' ? 'true' : 'false' }}"
-                    class="{{ $tabBase }} {{ $activeTab === 'my_habits' ? $tabActive : $tabIdle }}">
-                {{ __('ourtask.habits.tab_my_habits') }}
-            </button>
-            <button type="button" wire:click="setTab('calendar')" role="tab" aria-selected="{{ $activeTab === 'calendar' ? 'true' : 'false' }}"
-                    class="{{ $tabBase }} {{ $activeTab === 'calendar' ? $tabActive : $tabIdle }}">
-                {{ __('ourtask.habits.tab_calendar') }}
-            </button>
-            <button type="button" wire:click="setTab('analytics')" role="tab" aria-selected="{{ $activeTab === 'analytics' ? 'true' : 'false' }}"
-                    class="{{ $tabBase }} {{ $activeTab === 'analytics' ? $tabActive : $tabIdle }}">
-                {{ __('ourtask.habits.tab_analytics') }}
-            </button>
+        {{-- Toolbar: Search & Custom Select Filters --}}
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3">
+            <div class="relative flex-1 min-w-0">
+                <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <x-icon name="search" class="w-4 h-4" />
+                </span>
+                <input type="search"
+                       wire:model.live.debounce.250ms="search"
+                       placeholder="{{ __('ourtask.habits.search_placeholder') }}"
+                       class="w-full pl-9 pr-3 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-purple focus:ring-brand-purple">
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center gap-2 shrink-0">
+                <x-custom-select
+                    model="categoryFilter"
+                    :options="$categoryOptions"
+                    :placeholder="__('ourtask.habits.all_categories')"
+                    :compact="true"
+                    minWidth="w-full lg:w-[165px]"
+                />
+                <x-custom-select
+                    model="frequencyFilter"
+                    :options="$frequencyOptions"
+                    :placeholder="__('ourtask.habits.all_frequencies')"
+                    :compact="true"
+                    minWidth="w-full lg:w-[155px]"
+                />
+                <div class="col-span-2 sm:col-span-1">
+                    <x-custom-select
+                        model="statusFilter"
+                        :options="$statusOptions"
+                        :placeholder="__('ourtask.habits.status_active')"
+                        :compact="true"
+                        minWidth="w-full lg:w-[135px]"
+                    />
+                </div>
+            </div>
         </div>
     </section>
 
-    <!-- 4-Column KPI Row -->
-    <section aria-label="Habit metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
-        <!-- KPI 1: Today's Progress -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-lg flex items-center gap-gutter-md h-full">
-            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                <svg class="w-full h-full -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
-                    <circle cx="30" cy="30" r="24" fill="none" class="stroke-light-track dark:stroke-dark-track" stroke-width="6"></circle>
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="#25B987" stroke-width="6"
-                            stroke-dasharray="{{ $ringDash }} {{ $ringCirc }}" stroke-linecap="round"></circle>
-                </svg>
-                <span class="absolute font-label text-label-md text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $todayProgressPct }}%</span>
-            </div>
-            <div class="flex flex-col gap-gutter-xs min-w-0">
-                <h2 class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.todays_progress') }}</h2>
-                <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {{ __('ourtask.habits.habits_completed_today', ['done' => $todayCompletedCount, 'total' => $totalActiveCount]) }}
-                </p>
-            </div>
-        </article>
+    {{-- My Habits & Daily Quick Check-in --}}
+    <section wire:loading.class="opacity-70"
+             wire:target="search,categoryFilter,frequencyFilter,statusFilter"
+             class="transition-opacity duration-150">
+        @if($habitCards->isEmpty())
+            <x-empty-state icon="bolt" :message="__('ourtask.habits.empty')" />
+        @else
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                @foreach($habitCards as $card)
+                    @php
+                        $habit = $card['habit'];
+                        $streaks = $card['streaks'];
+                        $weekly = $card['weekly'];
+                        $checkedToday = $card['checked_in_today'];
+                        $scheduledToday = $card['is_scheduled_today'];
+                        $habitColor = $habit->color ?: '#7655D9';
+                        $habitIcon = $habit->icon ?: 'check_circle';
+                        $catLabel = $habit->category?->label() ?? __('ourtask.habits.categories.personal_growth');
+                        $freqValue = $habit->activeSchedule?->frequency_type?->value ?? $habit->frequency?->value ?? 'daily';
+                        $freqLabel = __('ourtask.habits.frequencies.'.$freqValue);
+                    @endphp
+                    <article wire:key="habit-card-{{ $habit->id }}"
+                             x-data="{ menuOpen: false }"
+                             class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#B69BFF] dark:hover:border-[#6A48D7] transition-colors">
+                        {{-- Top: Icon, Title, Streak & Menu --}}
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3 min-w-0 flex-1">
+                                <a href="{{ route('habits.show', $habit) }}"
+                                   class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-white shadow-sm"
+                                   style="background-color: {{ $habitColor }};">
+                                    <x-icon :name="$habitIcon" class="w-5 h-5" />
+                                </a>
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('habits.show', $habit) }}"
+                                       class="block font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface hover:text-brand-purple dark:hover:text-dark-primary break-words line-clamp-1">
+                                        {{ $habit->name }}
+                                    </a>
+                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]">
+                                            {{ $catLabel }}
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                            {{ $freqLabel }}
+                                            @if($habit->target_value && $habit->target_unit)
+                                                • {{ $habit->target_value }} {{ $habit->target_unit }}
+                                            @endif
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
 
-        <!-- KPI 2: Active Habits -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-lg flex items-center gap-gutter-md h-full">
-            <span class="w-12 h-12 shrink-0 rounded-xl bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
-                <x-icon name="layers" class="w-6 h-6" />
-            </span>
-            <div class="flex flex-col gap-gutter-xs min-w-0">
-                <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $quota['is_pro'] ? $quota['used'] : ($quota['used'] . ' / ' . $quota['limit']) }}
-                </span>
-                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.active_habits') }}</span>
-                <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {{ $quota['is_pro'] ? __('ourtask.habits.pro_plan_unlimited') : __('ourtask.habits.free_plan_limit') }}
-                </span>
-            </div>
-        </article>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[#FFF8EB] dark:bg-[#3B2E17] text-[#D99016] tabular-nums">
+                                    <x-icon name="local_fire_department" class="w-3.5 h-3.5" />
+                                    <span>{{ $streaks['current_streak'] }}</span>
+                                </span>
 
-        <!-- KPI 3: Current Streak -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-lg flex items-center gap-gutter-md h-full">
-            <span class="w-12 h-12 shrink-0 rounded-xl bg-warning-bg text-flame-orange flex items-center justify-center">
-                <x-icon name="local_fire_department" class="w-6 h-6" />
-            </span>
-            <div class="flex flex-col gap-gutter-xs min-w-0">
-                <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $currentBestStreak }} {{ __('ourtask.habits.days_unit') }}
-                </span>
-                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.current_streak') }}</span>
-                <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {{ __('ourtask.habits.longest_streak_label', ['count' => $longestStreak]) }}
-                </span>
-            </div>
-        </article>
+                                <div class="relative">
+                                    <button type="button"
+                                            @click="menuOpen = !menuOpen"
+                                            @click.outside="menuOpen = false"
+                                            aria-label="{{ __('ourtask.habits.actions_menu') }}"
+                                            class="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
+                                        <x-icon name="more_vert" class="w-4 h-4" />
+                                    </button>
 
-        <!-- KPI 4: Weekly Consistency -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-lg flex items-center gap-gutter-md h-full">
-            <span class="w-12 h-12 shrink-0 rounded-xl bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
-                <x-icon name="bar_chart" class="w-6 h-6" />
-            </span>
-            <div class="flex flex-col gap-gutter-xs min-w-0">
-                <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $weeklyConsistencyPct }}%</span>
-                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.weekly_consistency') }}</span>
-                <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                    {{ __('ourtask.habits.days_of_week_ratio', ['done' => $weeklyActiveDaysCount]) }}
-                </span>
-            </div>
-        </article>
-    </section>
-
-    <!-- Middle Asymmetric Grid: My Habits + Habit Calendar -->
-    @if($activeTab === 'overview' || $activeTab === 'my_habits' || $activeTab === 'calendar')
-        <section aria-label="My habits and calendar" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-            @if($activeTab === 'overview' || $activeTab === 'my_habits')
-                <article class="{{ $activeTab === 'my_habits' ? 'lg:col-span-12' : 'lg:col-span-8' }} bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col gap-gutter-lg h-full">
-                    <header class="flex items-center justify-between gap-gutter-md">
-                        <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.my_habits') }}</h2>
-                        @if(! $quota['is_pro'])
-                            <span class="px-gutter-md py-gutter-xs rounded-full bg-light-mint-card dark:bg-dark-mint-card text-accent-emerald font-label text-label-sm tabular-nums">
-                                {{ __('ourtask.habits.free_plan_badge', ['used' => $quota['used'], 'limit' => $quota['limit']]) }}
-                            </span>
-                        @endif
-                    </header>
-
-                    @if($habits->isEmpty())
-                        <x-empty-state icon="schedule" :message="__('ourtask.habits.empty')" />
-                    @else
-                        <div class="flex flex-col divide-y divide-light-border dark:divide-dark-border">
-                            @foreach($habits as $habit)
-                                @php
-                                    $habitStreak = $streaks[$habit->id] ?? ['current_streak' => 0, 'best_streak' => 0];
-                                    $isCheckedToday = $checkedInToday[$habit->id] ?? false;
-                                    $dots = $habitWeekDots[$habit->id] ?? [];
-                                    $isEditing = $editingHabitId === $habit->id;
-                                @endphp
-                                <div wire:key="habit-row-{{ $habit->id }}"
-                                     wire:loading.class="opacity-60 pointer-events-none"
-                                     wire:target="checkIn({{ $habit->id }})"
-                                     class="py-gutter-md flex flex-col gap-3 transition-opacity duration-state-change">
-                                    <div class="flex flex-wrap items-center justify-between gap-gutter-md">
-                                        <div class="flex items-center gap-gutter-md min-w-0 flex-1">
-                                            <span class="w-10 h-10 shrink-0 rounded-xl bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
-                                                <x-icon name="bolt" class="w-5 h-5" />
-                                            </span>
-                                            <div class="flex flex-col min-w-0">
-                                                <a href="{{ route('habits.show', $habit) }}" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:text-brand-purple truncate">
-                                                    {{ $habit->name }}
-                                                </a>
-                                                <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted truncate">
-                                                    {{ $habit->activeSchedule?->frequency_type === \App\Enums\HabitFrequencyType::Weekdays ? __('ourtask.habits.weekdays') : __('ourtask.habits.daily') }}
-                                                    @if($habit->description)
-                                                        • {{ $habit->description }}
-                                                    @endif
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-center gap-gutter-md shrink-0">
-                                            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-danger-bg text-danger-text font-label text-label-sm tabular-nums">
-                                                <x-icon name="local_fire_department" class="w-3.5 h-3.5 text-flame-orange" />
-                                                <span>{{ $habitStreak['current_streak'] }} {{ __('ourtask.habits.days_unit') }}</span>
-                                            </span>
-
-                                            <div class="hidden sm:flex items-center gap-gutter-xs" aria-label="Recent completion">
-                                                @foreach($dots as $doneDot)
-                                                    @if($doneDot)
-                                                        <span class="w-5 h-5 rounded-full bg-accent-emerald text-light-on-primary flex items-center justify-center">
-                                                            <x-icon name="check" class="w-3 h-3" />
-                                                        </span>
-                                                    @else
-                                                        <span class="w-5 h-5 rounded-full bg-light-track dark:bg-dark-track"></span>
-                                                    @endif
-                                                @endforeach
-                                            </div>
-
+                                    <div x-cloak x-show="menuOpen" x-transition
+                                         class="absolute right-0 mt-1.5 w-40 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-lg p-1.5 z-30 space-y-0.5">
+                                        <a href="{{ route('habits.show', $habit) }}"
+                                           class="block w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
+                                            {{ __('ourtask.habits.view_detail') }}
+                                        </a>
+                                        <button type="button"
+                                                wire:click="openEditModal({{ $habit->id }})"
+                                                @click="menuOpen = false"
+                                                class="block w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
+                                            {{ __('ourtask.habits.edit_short') }}
+                                        </button>
+                                        @if($habit->isArchived())
                                             <button type="button"
-                                                    wire:click="checkIn({{ $habit->id }})"
-                                                    wire:loading.attr="disabled"
-                                                    wire:target="checkIn({{ $habit->id }})"
-                                                    aria-label="{{ $isCheckedToday ? __('ourtask.habits.checked_in_today') : __('ourtask.habits.check_in') }}"
-                                                    class="w-7 h-7 rounded-md flex items-center justify-center transition-colors disabled:opacity-50 {{ $isCheckedToday ? 'bg-accent-emerald text-white' : 'border-2 border-brand-purple text-brand-purple hover:bg-light-lavender-card' }}">
-                                                @if($isCheckedToday)
-                                                    <x-icon name="check" class="w-4 h-4" />
-                                                @endif
+                                                    wire:click="unarchiveHabit({{ $habit->id }})"
+                                                    @click="menuOpen = false"
+                                                    class="block w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium text-[#25B987] hover:bg-[#E6F8F2] dark:hover:bg-[#16382E]">
+                                                {{ __('ourtask.habits.unarchive') }}
                                             </button>
-
-                                            <button type="button"
-                                                    wire:click="{{ $isEditing ? 'cancelEdit' : 'startEdit(' . $habit->id . ')' }}"
-                                                    class="px-2 py-1 rounded-md font-label text-label-sm text-light-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
-                                                {{ __('ourtask.tasks.edit_task') }}
-                                            </button>
+                                        @else
                                             <button type="button"
                                                     wire:click="archiveHabit({{ $habit->id }})"
-                                                    class="px-2 py-1 rounded-md font-label text-label-sm text-light-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
+                                                    @click="menuOpen = false"
+                                                    class="block w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
                                                 {{ __('ourtask.habits.archive') }}
                                             </button>
-                                            <button type="button"
-                                                    wire:click="deleteHabit({{ $habit->id }})"
-                                                    class="px-2 py-1 rounded-md font-label text-label-sm text-danger-text hover:bg-danger-bg dark:hover:bg-danger-text/15">
-                                                {{ __('ourtask.habits.delete') }}
-                                            </button>
-                                        </div>
+                                        @endif
+                                        <button type="button"
+                                                wire:click="confirmDeleteHabit({{ $habit->id }})"
+                                                @click="menuOpen = false"
+                                                class="block w-full text-left px-2.5 py-2 rounded-lg text-xs font-medium text-[#E05260] hover:bg-[#FFF0F1] dark:hover:bg-[#3D1B22]">
+                                            {{ __('ourtask.habits.delete') }}
+                                        </button>
                                     </div>
-
-                                    @if($isEditing)
-                                        <div class="pt-3 border-t border-light-border dark:border-dark-border">
-                                            <form wire:submit="updateHabit" class="space-y-3">
-                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                    <div>
-                                                        <label class="block font-label text-label-sm text-light-on-surface-muted mb-1">{{ __('ourtask.habits.name') }}</label>
-                                                        <input type="text" wire:model="editName" required maxlength="150"
-                                                               class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                                    </div>
-                                                    <div>
-                                                        <label class="block font-label text-label-sm text-light-on-surface-muted mb-1">{{ __('ourtask.habits.frequency') }}</label>
-                                                        <select wire:model.live="editFrequencyType"
-                                                                class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                                            <option value="daily">{{ __('ourtask.habits.daily') }}</option>
-                                                            <option value="weekdays">{{ __('ourtask.habits.weekdays') }}</option>
-                                                        </select>
-                                                    </div>
-                                                    @if($editFrequencyType === 'weekdays')
-                                                        <div class="sm:col-span-2 flex flex-wrap gap-2">
-                                                            @foreach([1, 2, 3, 4, 5, 6, 7] as $day)
-                                                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-label-sm cursor-pointer">
-                                                                    <input type="checkbox" wire:model="editWeekdays" value="{{ $day }}"
-                                                                           class="rounded-sm border-light-border dark:border-dark-border text-brand-purple focus:ring-brand-purple">
-                                                                    <span>{{ __('ourtask.habits.days.' . $day) }}</span>
-                                                                </label>
-                                                            @endforeach
-                                                        </div>
-                                                    @endif
-                                                    <div class="sm:col-span-2">
-                                                        <textarea wire:model="editDescription" rows="2" placeholder="{{ __('ourtask.habits.description') }}"
-                                                                  class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm"></textarea>
-                                                    </div>
-                                                </div>
-                                                <div class="flex justify-end gap-2">
-                                                    <x-secondary-button wire:click="cancelEdit">{{ __('ourtask.tasks.cancel') }}</x-secondary-button>
-                                                    <x-primary-button type="submit" wire:loading.attr="disabled" wire:target="updateHabit">{{ __('ourtask.habits.save') }}</x-primary-button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    @endif
                                 </div>
-                            @endforeach
+                            </div>
                         </div>
-                    @endif
-                </article>
-            @endif
 
-            @if($activeTab === 'overview' || $activeTab === 'calendar')
-                <!-- Habit Calendar -->
-                <article class="{{ $activeTab === 'calendar' ? 'lg:col-span-12' : 'lg:col-span-4' }} bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col gap-gutter-md h-full">
-                    <header class="flex items-center justify-between gap-gutter-sm">
-                        <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.habit_calendar') }}</h2>
-                    </header>
+                        {{-- Weekly Strip (Mon-Sun) --}}
+                        <div class="space-y-2 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
+                            <div class="flex items-center justify-between text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                <span>{{ __('ourtask.habits.this_week') }}</span>
+                                <span class="font-semibold tabular-nums">
+                                    {{ __('ourtask.habits.weekly_ratio', ['done' => $weekly['completed_count'], 'total' => max(1, $weekly['scheduled_count'])]) }}
+                                </span>
+                            </div>
 
-                    <div class="flex items-center justify-between">
-                        <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">{{ $calendarMonthLabel }}</span>
-                        <div class="flex items-center gap-gutter-xs">
-                            <button type="button" wire:click="previousMonth" aria-label="Previous month" class="w-7 h-7 rounded-lg hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-center text-light-on-surface-muted">
-                                <x-icon name="arrow_back" class="w-4 h-4" />
-                            </button>
-                            <button type="button" wire:click="nextMonth" aria-label="Next month" class="w-7 h-7 rounded-lg hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-center text-light-on-surface-muted rotate-180">
-                                <x-icon name="arrow_back" class="w-4 h-4" />
-                            </button>
+                            <div class="grid grid-cols-7 gap-1.5">
+                                @foreach($weekly['days'] as $day)
+                                    <div class="flex flex-col items-center gap-1">
+                                        <span class="text-[10px] font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                            {{ $day['short_label'] }}
+                                        </span>
+                                        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold transition {{ $day['completed'] ? 'bg-[#25B987] text-white' : ($day['scheduled'] ? ($day['is_today'] ? 'ring-2 ring-[#7655D9] bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]' : 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted') : 'bg-transparent border border-dashed border-light-border dark:border-dark-border text-light-on-surface-muted/40') }}">
+                                            @if($day['completed'])
+                                                <x-icon name="check" class="w-3.5 h-3.5" />
+                                            @else
+                                                ·
+                                            @endif
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-7 gap-gutter-xs text-center">
-                        @foreach([1, 2, 3, 4, 5, 6, 7] as $dayIdx)
-                            <span class="font-label text-label-sm text-light-on-surface-muted">{{ __('ourtask.habits.days.' . $dayIdx) }}</span>
-                        @endforeach
-
-                        @foreach($calendarCells as $cell)
-                            @if($cell['day'] === null)
-                                <span></span>
-                            @elseif($cell['isToday'])
-                                <span class="w-7 h-7 mx-auto rounded-full btn-primary-gradient flex items-center justify-center font-label text-label-sm tabular-nums" title="{{ $cell['date'] }}">
-                                    {{ $cell['day'] }}
+                        {{-- Quick Check-in Footer --}}
+                        @if(! $habit->isArchived())
+                            <div class="pt-1 flex items-center justify-between gap-3">
+                                <span class="text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                    {{ $scheduledToday ? __('ourtask.habits.scheduled_today') : __('ourtask.habits.off_schedule_today') }}
                                 </span>
-                            @elseif($cell['hasLog'])
-                                <span class="w-7 h-7 mx-auto rounded-full bg-accent-emerald text-white flex items-center justify-center" title="{{ $cell['date'] }}">
-                                    <x-icon name="check" class="w-3.5 h-3.5" />
-                                </span>
-                            @else
-                                <span class="w-7 h-7 mx-auto flex items-center justify-center font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                                    {{ $cell['day'] }}
-                                </span>
-                            @endif
-                        @endforeach
-                    </div>
-                </article>
-            @endif
-        </section>
-    @endif
 
-    <!-- Bottom Asymmetric Grid: Weekly Progress + Insights -->
-    @if($activeTab === 'overview' || $activeTab === 'analytics')
-        <section aria-label="Weekly progress and insights" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-            <!-- Weekly Progress (8 cols) -->
-            <article class="lg:col-span-8 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-xl h-full">
-                <header class="flex items-center justify-between gap-gutter-md">
-                    <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.weekly_progress') }}</h2>
-                    <div class="flex items-center gap-gutter-md">
-                        <span class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">{{ $weeklyRangeLabel }}</span>
-                        <span class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $weeklyConsistencyPct }}%</span>
-                    </div>
-                </header>
-
-                <div class="grid grid-cols-7 gap-gutter-md items-end h-36 pt-gutter-md">
-                    @foreach($weeklyDays as $wDay)
-                        @php $barPx = max(20, (int) round(($wDay['pct'] / 100) * 112)); @endphp
-                        <div class="flex flex-col items-center gap-gutter-sm h-full justify-end">
-                            <div class="w-8 rounded-lg flex items-end justify-center pb-gutter-xs transition-all duration-surface-enter {{ $wDay['done'] > 0 ? 'bg-accent-emerald text-white' : 'bg-light-track dark:bg-dark-track text-light-on-surface-muted' }}"
-                                 style="height: {{ $barPx }}px;"
-                                 title="{{ $wDay['pct'] }}%">
-                                @if($wDay['done'] > 0)
-                                    <x-icon name="check" class="w-3.5 h-3.5" />
+                                @if($scheduledToday)
+                                    <button type="button"
+                                            wire:click="quickCheckIn({{ $habit->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="quickCheckIn({{ $habit->id }})"
+                                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition {{ $checkedToday ? 'bg-[#25B987] text-white hover:opacity-90' : 'bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:bg-[#EAE3FF] dark:hover:bg-[#362B5C]' }}">
+                                        <x-icon name="{{ $checkedToday ? 'check_circle' : 'radio_button_unchecked' }}" class="w-4 h-4" />
+                                        <span>{{ $checkedToday ? __('ourtask.habits.done_today') : __('ourtask.habits.check_in_today') }}</span>
+                                    </button>
+                                @else
+                                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                        {{ __('ourtask.habits.rest_day') }}
+                                    </span>
                                 @endif
                             </div>
-                            <span class="font-label text-label-sm tabular-nums {{ $wDay['is_today'] ? 'text-brand-purple font-semibold' : 'text-light-on-surface-muted' }}">
-                                {{ $wDay['label'] }}
-                            </span>
-                        </div>
-                    @endforeach
-                </div>
-            </article>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+        @endif
+    </section>
 
-            <!-- Insights (4 cols) -->
-            <article class="lg:col-span-4 bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col gap-gutter-md h-full">
-                <header>
-                    <h2 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.insights') }}</h2>
-                </header>
-
-                <div class="flex flex-col gap-gutter-md">
-                    <div class="flex items-start gap-gutter-md">
-                        <span class="w-9 h-9 shrink-0 rounded-lg bg-info-bg text-info-text flex items-center justify-center">
-                            <x-icon name="bar_chart" class="w-5 h-5" />
-                        </span>
-                        <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface text-pretty">
-                            @if($bestHabitThisWeek)
-                                {{ __('ourtask.habits.insight_best_habit') }} <strong class="font-semibold">{{ $bestHabitThisWeek['name'] }} ({{ $bestHabitThisWeek['done'] }}/7)</strong>
-                            @else
-                                {{ __('ourtask.habits.insight_no_data') }}
-                            @endif
-                        </p>
-                    </div>
-
-                    <div class="flex items-start gap-gutter-md">
-                        <span class="w-9 h-9 shrink-0 rounded-lg bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
-                            <x-icon name="track_changes" class="w-5 h-5" />
-                        </span>
-                        <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface text-pretty">
-                            <strong class="font-semibold">{{ __('ourtask.habits.insight_keep_it_up') }}</strong>
-                            {{ __('ourtask.habits.insight_closer_perfect', ['pct' => max(0, 100 - $weeklyConsistencyPct)]) }}
-                        </p>
-                    </div>
-
-                    <div class="flex items-start gap-gutter-md">
-                        <span class="w-9 h-9 shrink-0 rounded-lg bg-warning-bg text-flame-orange flex items-center justify-center">
-                            <x-icon name="local_fire_department" class="w-5 h-5" />
-                        </span>
-                        <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface text-pretty">
-                            <strong class="font-semibold">{{ __('ourtask.habits.insight_great_consistency') }}</strong>
-                            {{ __('ourtask.habits.insight_active_streak', ['count' => $currentBestStreak]) }}
-                        </p>
-                    </div>
-                </div>
-            </article>
-        </section>
-    @endif
-
-    <!-- Create Habit Modal -->
-    @if($showCreateModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div @click.away="$wire.closeCreateModal()"
-                 class="w-full max-w-md rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-6 shadow-xl">
-                <div class="flex items-center justify-between mb-4">
-                    <h3 class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.create_title') }}</h3>
-                    <button type="button" wire:click="closeCreateModal" class="text-light-on-surface-muted hover:text-light-on-surface">
+    {{-- Create / Edit Habit Modal --}}
+    @if($showModal)
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+             role="dialog" aria-modal="true">
+            <div class="w-full sm:max-w-2xl h-full sm:h-auto sm:max-h-[90vh] overflow-y-auto bg-light-surface dark:bg-dark-surface sm:rounded-2xl border border-light-border dark:border-dark-border shadow-xl p-5 sm:p-6 space-y-5">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                        {{ $editingHabitId ? __('ourtask.habits.edit_title') : __('ourtask.habits.create_title') }}
+                    </h2>
+                    <button type="button" wire:click="closeModal"
+                            class="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
                         <x-icon name="close" class="w-5 h-5" />
                     </button>
                 </div>
 
-                <form wire:submit="createHabit" class="space-y-4">
+                <form wire:submit="saveHabit" class="space-y-4">
                     <div>
-                        <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.habits.name') }}</label>
+                        <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                            {{ __('ourtask.habits.name') }} <span class="text-[#E05260]">*</span>
+                        </label>
                         <input type="text" wire:model="name" required maxlength="150"
                                placeholder="{{ __('ourtask.habits.name_placeholder') }}"
-                               class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-md">
-                        @error('name')
-                            <p class="mt-1 font-body text-body-sm text-danger-text">{{ $message }}</p>
-                        @enderror
+                               class="w-full rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface-subtle px-3.5 py-2 text-sm text-light-on-surface dark:text-dark-on-surface focus:border-[#7655D9] focus:ring-[#7655D9]">
+                        @error('name') <p class="mt-1 text-xs text-[#E05260]">{{ $message }}</p> @enderror
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                            {{ __('ourtask.habits.description') }}
+                        </label>
+                        <textarea wire:model="description" rows="2"
+                                  placeholder="{{ __('ourtask.habits.description_placeholder') }}"
+                                  class="w-full rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface-subtle px-3.5 py-2 text-sm text-light-on-surface dark:text-dark-on-surface focus:border-[#7655D9] focus:ring-[#7655D9]"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-visible">
                         <div>
-                            <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.habits.frequency') }}</label>
-                            <select wire:model.live="frequencyType"
-                                    class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                <option value="daily">{{ __('ourtask.habits.daily') }}</option>
-                                <option value="weekdays">{{ __('ourtask.habits.weekdays') }}</option>
-                            </select>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.category_label') }}
+                            </label>
+                            <x-custom-select model="category" :options="$formCategoryOptions" minWidth="w-full" />
                         </div>
+
                         <div>
-                            <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.habits.start_date') }}</label>
-                            <input type="date" wire:model="startDate"
-                                   class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.frequency') }}
+                            </label>
+                            <x-custom-select model="frequencyType" :options="$formFrequencyOptions" minWidth="w-full" />
                         </div>
                     </div>
 
-                    @if($frequencyType === 'weekdays')
-                        <div class="flex flex-wrap gap-2">
-                            @foreach([1, 2, 3, 4, 5, 6, 7] as $day)
-                                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-light-border dark:border-dark-border text-label-sm cursor-pointer">
-                                    <input type="checkbox" wire:model="weekdays" value="{{ $day }}"
-                                           class="rounded-sm border-light-border dark:border-dark-border text-brand-purple focus:ring-brand-purple">
-                                    <span>{{ __('ourtask.habits.days.' . $day) }}</span>
-                                </label>
-                            @endforeach
+                    @if($frequencyType !== 'daily')
+                        <div>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.schedule_days') }}
+                            </label>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach([1, 2, 3, 4, 5, 6, 7] as $day)
+                                    @php $activeDay = in_array($day, array_map('intval', $weekdays), true); @endphp
+                                    <button type="button"
+                                            wire:click="toggleWeekday({{ $day }})"
+                                            class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ $activeDay ? 'bg-[#7655D9] text-white' : 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                                        {{ __('ourtask.habits.days.'.$day) }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            @error('weekdays') <p class="mt-1 text-xs text-[#E05260]">{{ $message }}</p> @enderror
                         </div>
                     @endif
 
-                    <div>
-                        <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface mb-1">{{ __('ourtask.habits.description') }}</label>
-                        <textarea wire:model="description" rows="2"
-                                  class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm"></textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 overflow-visible">
+                        <div>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.target_value') }}
+                            </label>
+                            <input type="number" wire:model="targetValue" min="1"
+                                   class="w-full rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface-subtle px-3.5 py-2 text-sm text-light-on-surface dark:text-dark-on-surface focus:border-[#7655D9] focus:ring-[#7655D9]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.target_unit') }}
+                            </label>
+                            <input type="text" wire:model="targetUnit" maxlength="40"
+                                   placeholder="{{ __('ourtask.habits.target_unit_placeholder') }}"
+                                   class="w-full rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface-subtle px-3.5 py-2 text-sm text-light-on-surface dark:text-dark-on-surface focus:border-[#7655D9] focus:ring-[#7655D9]">
+                        </div>
+                        <div class="overflow-visible">
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.start_date') }}
+                            </label>
+                            <x-custom-date-picker
+                                model="startDate"
+                                :placeholder="__('ourtask.habits.select_start_date')"
+                                position="top"
+                            />
+                        </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 pt-2">
-                        <x-secondary-button wire:click="closeCreateModal">{{ __('ourtask.tasks.cancel') }}</x-secondary-button>
-                        <x-primary-button type="submit" wire:loading.attr="disabled" wire:target="createHabit">{{ __('ourtask.habits.create') }}</x-primary-button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.color') }}
+                            </label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                @foreach($colorPalette as $hex)
+                                    <button type="button"
+                                            wire:click="$set('color', '{{ $hex }}')"
+                                            class="w-7 h-7 rounded-full transition-transform {{ strtoupper($color) === strtoupper($hex) ? 'ring-2 ring-offset-2 ring-[#7655D9] scale-110' : 'hover:scale-105' }}"
+                                            style="background-color: {{ $hex }};"></button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                                {{ __('ourtask.habits.icon') }}
+                            </label>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @foreach($iconPalette as $ic)
+                                    <button type="button"
+                                            wire:click="$set('icon', '{{ $ic }}')"
+                                            class="w-8 h-8 rounded-lg flex items-center justify-center transition {{ $icon === $ic ? 'bg-[#7655D9] text-white' : 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted' }}">
+                                        <x-icon :name="$ic" class="w-4 h-4" />
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-light-surface-subtle/60 dark:bg-dark-surface-subtle/60">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface cursor-pointer">
+                            <input type="checkbox" wire:model.live="reminderEnabled" class="rounded text-[#7655D9] focus:ring-[#7655D9]">
+                            <span>{{ __('ourtask.habits.reminder_enable') }}</span>
+                        </label>
+                        @if($reminderEnabled)
+                            <input type="time" wire:model="reminderTime"
+                                   class="rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface px-3 py-1.5 text-xs text-light-on-surface dark:text-dark-on-surface">
+                        @endif
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-light-on-surface dark:text-dark-on-surface mb-1.5">
+                            {{ __('ourtask.habits.notes') }}
+                        </label>
+                        <textarea wire:model="notes" rows="2"
+                                  placeholder="{{ __('ourtask.habits.notes_placeholder') }}"
+                                  class="w-full rounded-xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface-subtle px-3.5 py-2 text-sm text-light-on-surface dark:text-dark-on-surface focus:border-[#7655D9] focus:ring-[#7655D9]"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-light-border dark:border-dark-border">
+                        <x-secondary-button type="button" wire:click="closeModal">
+                            {{ __('ourtask.actions.cancel') }}
+                        </x-secondary-button>
+                        <x-primary-button type="submit" wire:loading.attr="disabled" wire:target="saveHabit">
+                            {{ $editingHabitId ? __('ourtask.habits.save') : __('ourtask.habits.create_habit') }}
+                        </x-primary-button>
                     </div>
                 </form>
             </div>
         </div>
     @endif
 
-    <!-- Upgrade Pro Modal -->
+    {{-- Delete Confirmation Modal --}}
+    @if($showDeleteModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+             role="dialog" aria-modal="true">
+            <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border shadow-xl p-6 space-y-4">
+                <h3 class="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {{ __('ourtask.habits.delete_modal_title', ['name' => $deletingHabitName]) }}
+                </h3>
+                <p class="text-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    {{ __('ourtask.habits.delete_modal_body') }}
+                </p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <x-secondary-button type="button" wire:click="$set('showDeleteModal', false)">
+                        {{ __('ourtask.actions.cancel') }}
+                    </x-secondary-button>
+                    <button type="button"
+                            wire:click="deleteHabit"
+                            class="px-4 py-2 rounded-full bg-[#E05260] hover:bg-[#C93B49] text-white text-xs font-semibold transition">
+                        {{ __('ourtask.habits.delete') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Upgrade to Pro Modal --}}
     @if($showUpgradeModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div class="w-full max-w-md rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-6 shadow-xl space-y-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+             role="dialog" aria-modal="true">
+            <div class="w-full max-w-md bg-light-surface dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border shadow-xl p-6 space-y-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-headline text-headline-sm text-brand-purple dark:text-dark-primary">{{ __('ourtask.habits.upgrade_title') }}</h3>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]">
+                        {{ __('ourtask.upgrade.modal_title') }}
+                    </span>
                     <button type="button" wire:click="$set('showUpgradeModal', false)" class="text-light-on-surface-muted hover:text-light-on-surface">
                         <x-icon name="close" class="w-5 h-5" />
                     </button>
                 </div>
-                <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                    {{ __('ourtask.habits.free_limit_reached') }}
+                <h3 class="font-headline text-lg font-bold text-light-on-surface dark:text-dark-on-surface">
+                    {{ __('ourtask.habits.upgrade_title') }}
+                </h3>
+                <p class="text-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                    {{ __('ourtask.habits.upgrade_body') }}
                 </p>
-                <div class="flex justify-end">
-                    <x-primary-button type="button" wire:click="$set('showUpgradeModal', false)">
-                        {{ __('ourtask.upgrade.close') }}
-                    </x-primary-button>
+                <div class="flex justify-end gap-2 pt-2">
+                    <x-secondary-button type="button" wire:click="$set('showUpgradeModal', false)">
+                        {{ __('ourtask.actions.close') }}
+                    </x-secondary-button>
+                    <a href="{{ route('profile.edit') }}"
+                       class="px-4 py-2 rounded-xl btn-primary-gradient text-sm font-semibold">
+                        {{ __('ourtask.upgrade.cta') }}
+                    </a>
                 </div>
             </div>
         </div>
