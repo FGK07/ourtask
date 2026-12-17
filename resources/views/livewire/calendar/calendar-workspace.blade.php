@@ -133,66 +133,173 @@
     </section>
 
     {{-- Main Workspace Grid: Calendar View + Sidebar Panel --}}
-    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-6 items-start">
+    <section class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
         {{-- Calendar Main Area --}}
         <div class="min-w-0">
-            {{-- WEEKLY VIEW --}}
+            {{-- WEEKLY VIEW (Stitch Time Grid 07:00-21:00 + Pastel Cards + Current Time Line) --}}
             @if($viewMode === 'week')
-                <div class="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-2">
-                    <div class="grid grid-cols-7 gap-2 min-w-[1085px] sm:min-w-[840px] lg:min-w-[780px] xl:min-w-0">
-                        @foreach($weekDays as $day)
-                            <div
-                                @dragover.prevent
-                                @drop.prevent="dropOnDate('{{ $day['date'] }}')"
-                                class="min-h-[280px] min-w-0 rounded-2xl border p-2.5 flex flex-col gap-2 transition {{ $day['is_selected'] ? 'border-[#7655D9] bg-[#F5F2FF]/40 dark:bg-[#2A2247]/30' : 'border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface' }}"
-                            >
-                                <button type="button"
-                                        wire:click="selectDate('{{ $day['date'] }}')"
-                                        class="flex items-center justify-between px-1.5 py-1 rounded-lg hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
-                                    <span class="text-[11px] font-semibold uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                                        {{ $day['label'] }}
-                                    </span>
-                                    <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold tabular-nums {{ $day['is_selected'] ? 'bg-[#7655D9] text-white' : 'text-light-on-surface dark:text-dark-on-surface' }}">
-                                        {{ $day['day_num'] }}
-                                    </span>
-                                </button>
+                @php
+                    $nowLocal = \Carbon\CarbonImmutable::now(Auth::user()?->timezone ?: (string) config('app.timezone', 'Asia/Jakarta'));
+                    $localTodayStr = $nowLocal->toDateString();
+                    $nowHour = $nowLocal->hour;
+                    $nowMin = $nowLocal->minute;
+                    $nowLabel = $nowLocal->format('H:i');
+                    $clampedMinutes = max(0, min(15 * 60, (($nowHour - 7) * 60) + $nowMin));
+                    $timeLineTopPct = round(($clampedMinutes / (15 * 60)) * 100, 2);
+                    $todayColIndex = null;
+                    foreach ($weekDays as $wIdx => $wDay) {
+                        if ($wDay['date'] === $localTodayStr) {
+                            $todayColIndex = $wIdx;
+                            break;
+                        }
+                    }
 
-                                <div class="space-y-1.5 flex-1 min-w-0">
-                                    @foreach($day['items'] as $item)
-                                        <div
-                                            draggable="{{ in_array($item['source'], ['event', 'task', 'project_deadline'], true) ? 'true' : 'false' }}"
-                                            @dragstart="startDrag('{{ $item['source'] }}', {{ $item['source_id'] }})"
-                                            class="group min-w-0 w-full overflow-hidden rounded-lg px-2 py-2 text-xs border border-light-border/60 dark:border-dark-border/60 bg-light-surface-subtle/60 dark:bg-dark-surface-subtle/60 hover:border-[#7655D9] cursor-pointer transition space-y-1"
-                                        >
-                                            <div class="flex items-start gap-1.5 min-w-0">
-                                                @if(in_array($item['source'], ['task', 'habit', 'event'], true))
-                                                    <button type="button"
-                                                            wire:click.stop="{{ $item['source'] === 'task' ? 'toggleTask('.$item['source_id'].')' : ($item['source'] === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
-                                                            class="mt-0.5 w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 {{ $item['is_completed'] ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-gray-400' }}">
-                                                        @if($item['is_completed'])
-                                                            <x-icon name="check" class="w-2.5 h-2.5" />
+                    $pastelStyle = function (string $source): string {
+                        return match ($source) {
+                            'habit' => 'bg-[#25B987]/10 border-[#25B987]',
+                            'project_deadline', 'milestone' => 'bg-[#7655D9]/10 border-[#7655D9]',
+                            'task' => 'bg-sky-50 dark:bg-sky-950/40 border-sky-500',
+                            default => 'bg-amber-50 dark:bg-amber-950/40 border-amber-500',
+                        };
+                    };
+                @endphp
+
+                <div class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3 sm:p-4 space-y-3">
+                    {{-- Week Range Header --}}
+                    <div class="flex items-center justify-between gap-2 pb-1">
+                        <h2 class="font-headline text-sm sm:text-base font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            {{ $periodLabel }}
+                        </h2>
+                    </div>
+
+                    {{-- Horizontal Scrollable 7-Day Grid (No visible scrollbar) --}}
+                    <div class="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                        <div class="min-w-[700px] lg:min-w-0">
+                            {{-- 7-Day Column Headers --}}
+                            <div class="grid grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1.5 pb-2 border-b border-light-border dark:border-dark-border items-center">
+                                <span></span>
+                                @foreach($weekDays as $day)
+                                    @php $isTodayCol = $day['date'] === $localTodayStr; @endphp
+                                    <button type="button"
+                                            wire:click="selectDate('{{ $day['date'] }}')"
+                                            @dragover.prevent
+                                            @drop.prevent="dropOnDate('{{ $day['date'] }}')"
+                                            class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition {{ $isTodayCol ? 'bg-[#7655D9]/10 dark:bg-[#7655D9]/20' : ($day['is_selected'] ? 'ring-1 ring-[#7655D9]/40 bg-light-surface-subtle/60 dark:bg-dark-surface-subtle/60' : 'hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle') }}">
+                                        <span class="text-xs font-medium {{ $isTodayCol ? 'text-[#7655D9] dark:text-[#D4C5FF]' : 'text-slate-500 dark:text-slate-400' }}">
+                                            {{ $day['label'] }}
+                                        </span>
+                                        <span class="{{ $isTodayCol ? 'bg-[#7655D9] text-white w-7 h-7 rounded-full flex items-center justify-center mx-auto' : 'text-light-on-surface dark:text-dark-on-surface' }} text-xs sm:text-sm font-semibold tabular-nums">
+                                            {{ $day['day_num'] }}
+                                        </span>
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            {{-- All-Day / Untimed Items Row (habits, deadlines, untimed tasks) --}}
+                            @php
+                                $hasUntimed = collect($weekDays)->contains(fn (array $d): bool => collect($d['items'])->contains(fn (array $it): bool => empty($it['start_time'])));
+                            @endphp
+                            @if($hasUntimed)
+                                <div class="grid grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1.5 py-2 border-b border-slate-100 dark:border-dark-border/40 items-start">
+                                    <span class="text-[10px] font-medium text-slate-400 pt-1 uppercase">{{ __('ourtask.calendar.all_day') }}</span>
+                                    @foreach($weekDays as $day)
+                                        @php $untimedItems = collect($day['items'])->filter(fn (array $it): bool => empty($it['start_time'])); @endphp
+                                        <div @dragover.prevent @drop.prevent="dropOnDate('{{ $day['date'] }}')" class="space-y-1 min-w-0">
+                                            @foreach($untimedItems as $item)
+                                                <div draggable="{{ in_array($item['source'], ['event', 'task', 'project_deadline'], true) ? 'true' : 'false' }}"
+                                                     @dragstart="startDrag('{{ $item['source'] }}', {{ $item['source_id'] }})"
+                                                     class="rounded-lg border-l-[3px] px-2 py-1.5 text-left min-w-0 overflow-hidden cursor-pointer {{ $pastelStyle($item['source']) }}">
+                                                    <div class="flex items-center gap-1.5 min-w-0">
+                                                        @if(in_array($item['source'], ['task', 'habit', 'event'], true))
+                                                            <button type="button"
+                                                                    wire:click.stop="{{ $item['source'] === 'task' ? 'toggleTask('.$item['source_id'].')' : ($item['source'] === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
+                                                                    class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 {{ $item['is_completed'] ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-slate-400 bg-white/80 dark:bg-dark-surface' }}">
+                                                                @if($item['is_completed'])<x-icon name="check" class="w-2.5 h-2.5" />@endif
+                                                            </button>
                                                         @endif
-                                                    </button>
-                                                @else
-                                                    <span class="mt-1 w-2 h-2 rounded-full shrink-0" style="background-color: {{ $item['color'] }};"></span>
-                                                @endif
-
-                                                <button type="button"
-                                                        wire:click="openItemDetail('{{ $item['source'] }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
-                                                        class="text-left min-w-0 flex-1 text-xs font-semibold leading-snug break-words line-clamp-2 {{ $item['is_completed'] ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
-                                                    {{ $item['title'] }}
-                                                </button>
-                                            </div>
-                                            @if($item['start_time'])
-                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums pl-5">
-                                                    {{ $item['start_time'] }}@if($item['end_time']) – {{ $item['end_time'] }}@endif
-                                                </p>
-                                            @endif
+                                                        <button type="button"
+                                                                wire:click="openItemDetail('{{ $item['source'] }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
+                                                                class="text-left min-w-0 flex-1 text-xs font-semibold truncate {{ $item['is_completed'] ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
+                                                            {{ $item['title'] }}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            @endforeach
                                         </div>
                                     @endforeach
                                 </div>
+                            @endif
+
+                            {{-- Time Grid (07:00 - 21:00) + Current Time Indicator --}}
+                            <div class="relative divide-y divide-slate-100 dark:divide-dark-border/40">
+                                {{-- Current Time Indicator Line --}}
+                                <div class="absolute left-0 right-0 z-10 flex items-center pointer-events-none" style="top: {{ $timeLineTopPct }}%;">
+                                    <div class="w-[48px] shrink-0 pr-1 flex justify-start">
+                                        <span class="bg-[#7655D9] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full tabular-nums leading-none">
+                                            {{ $nowLabel }}
+                                        </span>
+                                    </div>
+                                    <div class="flex-1 h-0.5 bg-[#7655D9] relative">
+                                        @if($todayColIndex !== null)
+                                            <span class="w-2.5 h-2.5 rounded-full bg-[#7655D9] absolute -top-1" style="left: {{ round((($todayColIndex + 0.5) / 7) * 100, 2) }}%;"></span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                @for($h = 7; $h <= 21; $h++)
+                                    @php $hourLabel = sprintf('%02d:00', $h); @endphp
+                                    <div class="grid grid-cols-[48px_repeat(7,minmax(0,1fr))] gap-1.5 min-h-[46px] py-1 items-start">
+                                        <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums pt-0.5">
+                                            {{ $hourLabel }}
+                                        </span>
+
+                                        @foreach($weekDays as $day)
+                                            @php
+                                                $slotItems = collect($day['items'])->filter(function (array $it) use ($h): bool {
+                                                    if (empty($it['start_time'])) {
+                                                        return false;
+                                                    }
+                                                    $itHour = (int) substr((string) $it['start_time'], 0, 2);
+                                                    if ($h === 7 && $itHour < 7) {
+                                                        return true;
+                                                    }
+                                                    if ($h === 21 && $itHour > 21) {
+                                                        return true;
+                                                    }
+
+                                                    return $itHour === $h;
+                                                });
+                                            @endphp
+                                            <div @dragover.prevent @drop.prevent="dropOnDate('{{ $day['date'] }}')" class="space-y-1 min-w-0">
+                                                @foreach($slotItems as $item)
+                                                    <div draggable="{{ in_array($item['source'], ['event', 'task', 'project_deadline'], true) ? 'true' : 'false' }}"
+                                                         @dragstart="startDrag('{{ $item['source'] }}', {{ $item['source_id'] }})"
+                                                         class="rounded-lg border-l-[3px] px-2 py-1.5 text-left min-w-0 overflow-hidden cursor-pointer {{ $pastelStyle($item['source']) }}">
+                                                        <div class="flex items-center gap-1 min-w-0">
+                                                            @if(in_array($item['source'], ['task', 'habit', 'event'], true))
+                                                                <button type="button"
+                                                                        wire:click.stop="{{ $item['source'] === 'task' ? 'toggleTask('.$item['source_id'].')' : ($item['source'] === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
+                                                                        class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 {{ $item['is_completed'] ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-slate-400 bg-white/80 dark:bg-dark-surface' }}">
+                                                                    @if($item['is_completed'])<x-icon name="check" class="w-2.5 h-2.5" />@endif
+                                                                </button>
+                                                            @endif
+                                                            <button type="button"
+                                                                    wire:click="openItemDetail('{{ $item['source'] }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
+                                                                    class="text-left min-w-0 flex-1 text-xs font-semibold truncate {{ $item['is_completed'] ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
+                                                                {{ $item['title'] }}
+                                                            </button>
+                                                        </div>
+                                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5 truncate">
+                                                            {{ $item['start_time'] }}@if($item['end_time'])–{{ $item['end_time'] }}@endif
+                                                        </p>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endfor
                             </div>
-                        @endforeach
+                        </div>
                     </div>
                 </div>
 
