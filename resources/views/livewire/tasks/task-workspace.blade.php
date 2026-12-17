@@ -413,89 +413,32 @@
 
         <section
             x-ref="kanbanBoard"
-            x-data="{
-                draggingTaskId: null,
-                dragOverColumn: null,
-                isDragging: false,
-                scrollVelocity: 0,
-                rafId: null,
-                edgeSize: 72,
-                maxSpeed: 14,
-                startDrag(taskId, event) {
-                    this.draggingTaskId = taskId;
-                    this.isDragging = true;
-                    if (event?.dataTransfer) {
-                        event.dataTransfer.effectAllowed = 'move';
-                        event.dataTransfer.setData('text/plain', String(taskId));
-                    }
-                },
-                handlePointerMove(clientX) {
-                    if (!this.isDragging || !Number.isFinite(clientX) || clientX <= 0) {
-                        return;
-                    }
-                    const board = this.$refs.kanbanBoard;
-                    if (!board) {
-                        return;
-                    }
-                    const rect = board.getBoundingClientRect();
-                    const distLeft = clientX - rect.left;
-                    const distRight = rect.right - clientX;
-                    let velocity = 0;
-
-                    if (distLeft < this.edgeSize) {
-                        const ratio = (this.edgeSize - Math.max(0, distLeft)) / this.edgeSize;
-                        velocity = -Math.ceil(ratio * this.maxSpeed);
-                    } else if (distRight < this.edgeSize) {
-                        const ratio = (this.edgeSize - Math.max(0, distRight)) / this.edgeSize;
-                        velocity = Math.ceil(ratio * this.maxSpeed);
-                    }
-
-                    this.scrollVelocity = velocity;
-                    if (velocity !== 0 && !this.rafId) {
-                        this.rafId = requestAnimationFrame(() => this.tickScroll());
-                    } else if (velocity === 0 && this.rafId) {
-                        cancelAnimationFrame(this.rafId);
-                        this.rafId = null;
-                    }
-                },
-                tickScroll() {
-                    if (!this.isDragging || this.scrollVelocity === 0) {
-                        this.rafId = null;
-                        return;
-                    }
-                    this.$refs.kanbanBoard.scrollLeft += this.scrollVelocity;
-                    this.rafId = requestAnimationFrame(() => this.tickScroll());
-                },
-                stopDrag() {
-                    this.isDragging = false;
-                    this.draggingTaskId = null;
-                    this.dragOverColumn = null;
-                    this.scrollVelocity = 0;
-                    if (this.rafId) {
-                        cancelAnimationFrame(this.rafId);
-                        this.rafId = null;
-                    }
-                }
-            }"
+            x-data="kanbanAutoScroll($wire)"
             @dragover.prevent="handlePointerMove($event.clientX)"
             @dragenter.prevent="handlePointerMove($event.clientX)"
-            @touchmove.passive="if (isDragging && $event.touches[0]) handlePointerMove($event.touches[0].clientX)"
-            @pointermove="if (isDragging && $event.pointerType !== 'mouse') handlePointerMove($event.clientX)"
             @dragend.window="stopDrag()"
             @drop.window="stopDrag()"
-            @touchend.window="stopDrag()"
-            @touchcancel.window="stopDrag()"
-            @pointerup.window="stopDrag()"
-            :class="isDragging ? '' : 'snap-x snap-mandatory'"
+            :class="(isDragging || isTouchDragging) ? '' : 'snap-x snap-mandatory'"
             aria-label="Kanban Board View"
-            class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-start"
+            class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-stretch"
         >
+            {{-- Floating Ghost Card for Touch Drag --}}
+            <div
+                x-show="isTouchDragging"
+                x-cloak
+                class="fixed z-50 pointer-events-none rounded-xl border-2 border-[#7655D9] bg-light-surface dark:bg-dark-surface-subtle p-3.5 shadow-2xl opacity-95 -translate-x-1/2 -translate-y-1/2 scale-[1.02]"
+                :style="`left: ${ghostX}px; top: ${ghostY}px; width: ${ghostWidth}px;`"
+            >
+                <p class="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate" x-text="ghostTitle"></p>
+            </div>
+
             @foreach ($boardColumns as $colKey => $col)
-                <div @dragover.prevent="dragOverColumn = '{{ $colKey }}'; handlePointerMove($event.clientX)"
-                     @dragleave.self="if (dragOverColumn === '{{ $colKey }}') dragOverColumn = null"
-                     @drop.prevent="const id = draggingTaskId || Number($event.dataTransfer.getData('text/plain')); stopDrag(); if (id) $wire.moveTask(id, '{{ $colKey }}')"
-                     :class="dragOverColumn === '{{ $colKey }}' ? 'ring-2 ring-[#7655D9] bg-[#F5F2FF]/70 dark:bg-dark-lavender-card/50 shadow-md' : ''"
-                     class="min-w-[85vw] sm:min-w-[300px] lg:min-w-0 snap-center {{ $col['containerClass'] }} rounded-2xl p-4 flex flex-col gap-3 min-h-[240px] transition-all duration-150">
+                <div data-kanban-column="{{ $colKey }}"
+                     @dragover.prevent="dragOverStatus = '{{ $colKey }}'; handlePointerMove($event.clientX)"
+                     @dragleave.self="if (dragOverStatus === '{{ $colKey }}') dragOverStatus = null"
+                     @drop.prevent="const id = draggedTaskId || Number($event.dataTransfer.getData('text/plain')); const from = draggedFromStatus; stopDrag(); if (id && from !== '{{ $colKey }}') $wire.moveTask(id, '{{ $colKey }}')"
+                     :class="dragOverStatus === '{{ $colKey }}' ? 'ring-2 ring-[#7655D9] bg-[#F5F2FF]/70 dark:bg-dark-lavender-card/50 shadow-md' : ''"
+                     class="min-w-[85vw] sm:min-w-[300px] lg:min-w-0 snap-center {{ $col['containerClass'] }} rounded-2xl p-4 flex flex-col gap-3 min-h-[240px] flex-1 transition-all duration-150">
                     <div class="flex items-center justify-between px-1">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full {{ $col['dotClass'] }}"></span>
@@ -504,19 +447,40 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col gap-2.5">
+                    <div class="flex flex-col gap-2.5 flex-1">
                         @foreach ($col['tasks'] as $task)
                             <div wire:key="board-{{ $colKey }}-{{ $task->id }}"
                                  draggable="true"
-                                 @dragstart="startDrag({{ $task->id }}, $event)"
+                                 @dragstart="startDrag({{ $task->id }}, '{{ $colKey }}', $event)"
                                  @dragend="stopDrag()"
-                                 :class="{ 'opacity-50 scale-95': draggingTaskId === {{ $task->id }} }"
-                                 class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150">
+                                 @touchstart="scheduleLongPress({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
+                                 :class="{ 'opacity-40 scale-95': draggedTaskId === {{ $task->id }} }"
+                                 class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none sm:select-auto">
                                 <div class="flex items-start justify-between gap-2">
-                                    <button type="button" wire:click="openDetail({{ $task->id }})" class="text-left text-sm font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-[#7655D9] break-words min-w-0">
-                                        {{ $task->title }}
-                                    </button>
-                                    <button type="button" wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
+                                    <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                                        <button
+                                            type="button"
+                                            data-drag-handle
+                                            aria-label="Drag task"
+                                            style="touch-action: none;"
+                                            @touchstart.stop="startTouchFromHandle({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
+                                            @pointerdown="if ($event.pointerType !== 'mouse') startTouchFromHandle({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
+                                            class="mt-0.5 p-1 -ml-1 rounded-md text-light-on-surface-muted/70 hover:text-[#7655D9] dark:text-dark-on-surface-muted/70 dark:hover:text-[#A488FF] cursor-grab active:cursor-grabbing touch-none shrink-0"
+                                        >
+                                            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                                <circle cx="5.5" cy="3.5" r="1.25" />
+                                                <circle cx="10.5" cy="3.5" r="1.25" />
+                                                <circle cx="5.5" cy="8" r="1.25" />
+                                                <circle cx="10.5" cy="8" r="1.25" />
+                                                <circle cx="5.5" cy="12.5" r="1.25" />
+                                                <circle cx="10.5" cy="12.5" r="1.25" />
+                                            </svg>
+                                        </button>
+                                        <button type="button" wire:click="openDetail({{ $task->id }})" class="text-left text-sm font-semibold text-light-on-surface dark:text-dark-on-surface hover:text-[#7655D9] break-words min-w-0 flex-1">
+                                            {{ $task->title }}
+                                        </button>
+                                    </div>
+                                    <button type="button" data-no-drag wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
                                         @if ($task->isCompleted())
                                             <x-icon name="check" class="w-3 h-3" />
                                         @endif
@@ -537,11 +501,12 @@
                                 </div>
 
                                 {{-- Mobile-friendly Quick Status Switcher --}}
-                                <div class="flex items-center gap-1 pt-1 border-t border-light-border/60 dark:border-dark-border/60 lg:hidden">
+                                <div data-no-drag class="flex items-center gap-1 pt-1 border-t border-light-border/60 dark:border-dark-border/60 lg:hidden">
                                     @foreach (\App\Enums\TaskStatus::cases() as $targetStatus)
                                         @if ($targetStatus->value !== $colKey)
                                             <button
                                                 type="button"
+                                                data-no-drag
                                                 wire:click="moveTask({{ $task->id }}, '{{ $targetStatus->value }}')"
                                                 class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-light-surface-subtle dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#7655D9]"
                                             >
@@ -643,4 +608,257 @@
 
     {{-- Task Detail Drawer --}}
     @include('livewire.tasks.partials.task-detail-drawer')
+
+    <script>
+        window.kanbanAutoScroll = window.kanbanAutoScroll || function ($wire) {
+            return {
+                draggedTaskId: null,
+                draggedFromStatus: null,
+                dragOverStatus: null,
+                isDragging: false,
+                isTouchDragging: false,
+                ghostX: 0,
+                ghostY: 0,
+                ghostWidth: 260,
+                ghostTitle: '',
+                lastTouchX: 0,
+                lastTouchY: 0,
+                touchStartX: 0,
+                touchStartY: 0,
+                longPressTimer: null,
+                scrollVelocity: 0,
+                rafId: null,
+                edgeSize: 72,
+                maxSpeed: 14,
+
+                init() {
+                    this._onTouchMove = (e) => this.handleTouchMove(e);
+                    this._onTouchEnd = () => this.finishTouchDrag();
+                    this._onPointerMove = (e) => {
+                        if (this.isTouchDragging && e.pointerType !== 'mouse') {
+                            this.updateTouchPosition(e.clientX, e.clientY);
+                        }
+                    };
+                    this._onPointerUp = (e) => {
+                        if (this.isTouchDragging && e.pointerType !== 'mouse') {
+                            this.finishTouchDrag();
+                        }
+                    };
+
+                    window.addEventListener('touchmove', this._onTouchMove, { passive: false });
+                    window.addEventListener('touchend', this._onTouchEnd);
+                    window.addEventListener('touchcancel', this._onTouchEnd);
+                    window.addEventListener('pointermove', this._onPointerMove, { passive: false });
+                    window.addEventListener('pointerup', this._onPointerUp);
+                    window.addEventListener('pointercancel', this._onPointerUp);
+                },
+
+                destroy() {
+                    this.clearLongPress();
+                    this.stopScrollRaf();
+                    window.removeEventListener('touchmove', this._onTouchMove);
+                    window.removeEventListener('touchend', this._onTouchEnd);
+                    window.removeEventListener('touchcancel', this._onTouchEnd);
+                    window.removeEventListener('pointermove', this._onPointerMove);
+                    window.removeEventListener('pointerup', this._onPointerUp);
+                    window.removeEventListener('pointercancel', this._onPointerUp);
+                },
+
+                startDrag(taskId, fromStatus, event) {
+                    if (this.isTouchDragging) {
+                        event?.preventDefault();
+                        return;
+                    }
+                    this.draggedTaskId = taskId;
+                    this.draggedFromStatus = fromStatus;
+                    this.isDragging = true;
+                    if (event?.dataTransfer) {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', String(taskId));
+                    }
+                },
+
+                startTouchFromHandle(taskId, fromStatus, title, event) {
+                    if (this.isTouchDragging) {
+                        return;
+                    }
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    const point = event.touches?.[0] ?? event;
+                    const cardEl = event.currentTarget?.closest('[wire\\:key]');
+                    this.activateTouchDrag(taskId, fromStatus, title, point.clientX, point.clientY, cardEl);
+                },
+
+                scheduleLongPress(taskId, fromStatus, title, event) {
+                    if (this.isTouchDragging || (event.touches && event.touches.length > 1)) {
+                        return;
+                    }
+                    if (event.target?.closest('[data-drag-handle], [data-no-drag], input, select, textarea')) {
+                        return;
+                    }
+
+                    const touch = event.touches?.[0];
+                    if (!touch) {
+                        return;
+                    }
+
+                    this.clearLongPress();
+                    this.touchStartX = touch.clientX;
+                    this.touchStartY = touch.clientY;
+                    const cardEl = event.currentTarget;
+
+                    this.longPressTimer = setTimeout(() => {
+                        this.longPressTimer = null;
+                        this.activateTouchDrag(taskId, fromStatus, title, this.touchStartX, this.touchStartY, cardEl);
+                    }, 220);
+                },
+
+                clearLongPress() {
+                    if (this.longPressTimer) {
+                        clearTimeout(this.longPressTimer);
+                        this.longPressTimer = null;
+                    }
+                },
+
+                activateTouchDrag(taskId, fromStatus, title, clientX, clientY, cardEl) {
+                    this.clearLongPress();
+                    this.draggedTaskId = taskId;
+                    this.draggedFromStatus = fromStatus;
+                    this.dragOverStatus = fromStatus;
+                    this.isDragging = true;
+                    this.isTouchDragging = true;
+                    this.ghostTitle = title;
+                    this.ghostWidth = cardEl ? Math.min(cardEl.getBoundingClientRect().width, 320) : 260;
+
+                    if (navigator.vibrate) {
+                        navigator.vibrate(15);
+                    }
+
+                    this.updateTouchPosition(clientX, clientY);
+                },
+
+                handleTouchMove(event) {
+                    const touch = event.touches?.[0] ?? event.changedTouches?.[0];
+                    if (!touch) {
+                        return;
+                    }
+
+                    if (!this.isTouchDragging) {
+                        if (this.longPressTimer) {
+                            const dist = Math.hypot(touch.clientX - this.touchStartX, touch.clientY - this.touchStartY);
+                            if (dist > 8) {
+                                this.clearLongPress();
+                            }
+                        }
+                        return;
+                    }
+
+                    event.preventDefault();
+                    this.updateTouchPosition(touch.clientX, touch.clientY);
+                },
+
+                updateTouchPosition(clientX, clientY) {
+                    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) {
+                        return;
+                    }
+
+                    this.lastTouchX = clientX;
+                    this.lastTouchY = clientY;
+                    this.ghostX = clientX;
+                    this.ghostY = clientY;
+
+                    this.handlePointerMove(clientX);
+                    this.updateDragOverColumn(clientX, clientY);
+                },
+
+                updateDragOverColumn(clientX, clientY) {
+                    const el = document.elementFromPoint(clientX, clientY);
+                    const colEl = el ? el.closest('[data-kanban-column]') : null;
+                    this.dragOverStatus = colEl ? colEl.getAttribute('data-kanban-column') : null;
+                },
+
+                finishTouchDrag() {
+                    this.clearLongPress();
+                    if (!this.isTouchDragging) {
+                        return;
+                    }
+
+                    const taskId = this.draggedTaskId;
+                    const fromStatus = this.draggedFromStatus;
+                    const targetStatus = this.dragOverStatus;
+
+                    this.stopDrag();
+
+                    if (taskId && targetStatus && targetStatus !== fromStatus) {
+                        $wire.moveTask(taskId, targetStatus);
+                    }
+                },
+
+                handlePointerMove(clientX) {
+                    if ((!this.isDragging && !this.isTouchDragging) || !Number.isFinite(clientX) || clientX <= 0) {
+                        return;
+                    }
+                    const board = this.$refs.kanbanBoard;
+                    if (!board) {
+                        return;
+                    }
+                    const rect = board.getBoundingClientRect();
+                    const distLeft = clientX - rect.left;
+                    const distRight = rect.right - clientX;
+                    let velocity = 0;
+
+                    if (clientX < this.edgeSize || distLeft < this.edgeSize) {
+                        const effectiveDist = Math.max(0, Math.min(clientX, distLeft));
+                        const ratio = (this.edgeSize - effectiveDist) / this.edgeSize;
+                        velocity = -Math.ceil(ratio * this.maxSpeed);
+                    } else if (clientX > rect.right - this.edgeSize) {
+                        const ratio = (this.edgeSize - Math.max(0, distRight)) / this.edgeSize;
+                        velocity = Math.ceil(ratio * this.maxSpeed);
+                    }
+
+                    this.scrollVelocity = velocity;
+                    if (velocity !== 0 && !this.rafId) {
+                        this.rafId = requestAnimationFrame(() => this.tickScroll());
+                    } else if (velocity === 0) {
+                        this.stopScrollRaf();
+                    }
+                },
+
+                tickScroll() {
+                    if ((!this.isDragging && !this.isTouchDragging) || this.scrollVelocity === 0) {
+                        this.rafId = null;
+                        return;
+                    }
+                    const board = this.$refs.kanbanBoard;
+                    if (board) {
+                        board.scrollLeft += this.scrollVelocity;
+                    }
+                    if (this.isTouchDragging) {
+                        this.updateDragOverColumn(this.lastTouchX, this.lastTouchY);
+                    }
+                    this.rafId = requestAnimationFrame(() => this.tickScroll());
+                },
+
+                stopScrollRaf() {
+                    if (this.rafId) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = null;
+                    }
+                },
+
+                stopDrag() {
+                    this.clearLongPress();
+                    this.isDragging = false;
+                    this.isTouchDragging = false;
+                    this.draggedTaskId = null;
+                    this.draggedFromStatus = null;
+                    this.dragOverStatus = null;
+                    this.ghostTitle = '';
+                    this.scrollVelocity = 0;
+                    this.stopScrollRaf();
+                }
+            };
+        };
+    </script>
 </div>
