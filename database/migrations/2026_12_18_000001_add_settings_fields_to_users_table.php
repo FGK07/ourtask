@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('avatar_path', 2048)->nullable()->after('avatar');
             $table->string('date_format', 24)->default('d M Y')->after('timezone');
             $table->string('time_format', 8)->default('24')->after('date_format');
-            $table->string('default_calendar_view', 16)->default('week')->after('time_format');
+            $table->string('default_calendar_view', 16)->default('day')->after('time_format');
             $table->json('notification_preferences')->nullable()->after('default_calendar_view');
             $table->boolean('ai_context_enabled')->default(true)->after('notification_preferences');
             $table->json('external_calendar_integrations')->nullable()->after('ai_context_enabled');
