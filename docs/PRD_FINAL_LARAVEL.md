@@ -329,6 +329,11 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * **Ekspor Laporan:** `ReportExportService` menyediakan ekspor **CSV** dan tampilan **PDF** siap cetak (`print`), yang dibatasi untuk paket **Pro**.
 * **Freemium:** **Free** (Weekly, Monthly, Basic Analytics & Trends); **Pro** (Custom Date Range, Advanced Trends & Insights, Historical Analytics, dan Export CSV/PDF).
 
+### 5.10 Settings & Subscription (`SettingsService` & `SettingsWorkspace`)
+* **8 Kategori Pengaturan (`/settings` & `/profile`):** `account` (Profil & Foto), `preferences` (Tema `light`/`dark`/`system`, Bahasa `id`/`en`, Timezone, Format Tanggal/Waktu `12`/`24`, Default Calendar View, & Reset), `notifications` (7 preferensi pengingat mengikuti timezone user), `security` (Ganti Password, 2FA siap pakai, Active Sessions + Logout Perangkat Lain, Privasi AI, Export Data Pribadi JSON, & Hapus Akun), `billing` (Free vs Pro, Monthly/Yearly, Riwayat Invoice, Cancel Subscription), `integrations` (Google/Apple Calendar — Pro), `support` (Help Center, FAQ, Contact, Report/Feature Request), dan `about`.
+* **Keamanan & Isolasi:** Fitur keamanan dasar (ganti password, active sessions, export data pribadi, dan hapus akun) **tidak** dikunci di balik paket Pro. Perubahan email me-reset `email_verified_at`. Export data pribadi hanya mengekspor entitas milik user yang login.
+* **Downgrade Aman:** Pembatalan langganan / downgrade dari Pro ke Free **tidak** menghapus proyek atau habit yang melebihi batas paket Free.
+
 ---
 
 ## 06. SECURITY, PRIVACY & ERROR HANDLING
