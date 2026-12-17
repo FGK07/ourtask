@@ -92,8 +92,8 @@
         </div>
 
         {{-- Toolbar: Search & Custom Select Filters --}}
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div class="relative flex-1 lg:max-w-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3">
+            <div class="relative flex-1 min-w-0">
                 <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
                     <x-icon name="search" class="w-4 h-4" />
                 </span>
@@ -103,7 +103,7 @@
                        class="w-full pl-9 pr-3 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-sm text-light-on-surface dark:text-dark-on-surface focus:border-brand-purple focus:ring-brand-purple">
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center gap-2 shrink-0">
                 <x-custom-select
                     model="categoryFilter"
                     :options="$categoryOptions"
