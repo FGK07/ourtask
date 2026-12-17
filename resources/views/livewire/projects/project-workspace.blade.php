@@ -19,16 +19,16 @@
     <section class="flex flex-col gap-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="min-w-0">
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-baseline gap-1.5">
                     <h1 class="font-headline text-2xl sm:text-headline-lg text-light-on-surface dark:text-dark-on-surface leading-none">
                         {{ __('ourtask.projects.title') }}
                     </h1>
                     @if(! $quota['is_pro'])
-                        <span class="inline-flex items-center whitespace-nowrap shrink-0 gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums">
+                        <span class="inline-flex items-center whitespace-nowrap shrink-0 leading-none px-1.5 py-0.5 rounded-full text-sm font-medium bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums">
                             {{ __('ourtask.projects.quota_badge', ['used' => $quota['used'], 'limit' => $quota['limit']]) }}
                         </span>
                     @else
-                        <span class="inline-flex items-center whitespace-nowrap shrink-0 gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E6F8F2] dark:bg-[#16382E] text-[#1C986E] dark:text-[#4CD4A4]">
+                        <span class="inline-flex items-center whitespace-nowrap shrink-0 leading-none px-1.5 py-0.5 rounded-full text-sm font-medium bg-[#E6F8F2] dark:bg-[#16382E] text-[#1C986E] dark:text-[#4CD4A4]">
                             {{ __('ourtask.projects.pro_unlimited_badge') }}
                         </span>
                     @endif
