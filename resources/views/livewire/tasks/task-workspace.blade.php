@@ -418,6 +418,7 @@
             @dragenter.prevent="handlePointerMove($event.clientX)"
             @dragend.window="stopDrag()"
             @drop.window="stopDrag()"
+            @click.capture="if (suppressClick) { $event.preventDefault(); $event.stopPropagation(); suppressClick = false; }"
             :class="(isDragging || isTouchDragging) ? 'snap-none scroll-auto' : 'snap-x snap-mandatory'"
             :style="isTouchDragging ? 'touch-action: none; scroll-snap-type: none; scroll-behavior: auto;' : ''"
             aria-label="Kanban Board View"
@@ -494,8 +495,10 @@
                                  @dragstart="startDrag({{ $task->id }}, '{{ $colKey }}', $event)"
                                  @dragend="stopDrag()"
                                  @touchstart="scheduleLongPress($event)"
+                                 @contextmenu.prevent
+                                 style="-webkit-touch-callout: none; -webkit-user-select: none; user-select: none;"
                                  :class="{ 'opacity-40 scale-95': draggedTaskId === {{ $task->id }} }"
-                                 class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none sm:select-auto">
+                                 class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex items-start gap-1.5 min-w-0 flex-1">
                                         <button
@@ -520,7 +523,7 @@
                                             {{ $task->title }}
                                         </button>
                                     </div>
-                                    <button type="button" wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
+                                    <button type="button" data-no-long-press wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
                                         @if ($task->isCompleted())
                                             <x-icon name="check" class="w-3 h-3" />
                                         @endif
@@ -548,6 +551,7 @@
                                         @if ($targetStatus->value !== $colKey)
                                             <button
                                                 type="button"
+                                                data-no-long-press
                                                 wire:click="moveTask({{ $task->id }}, '{{ $targetStatus->value }}')"
                                                 class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-light-surface-subtle dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#7655D9] hover:bg-[#F5F2FF] dark:hover:bg-dark-lavender-card/40 transition-colors"
                                             >
@@ -658,6 +662,8 @@
                 dragOverStatus: null,
                 isDragging: false,
                 isTouchDragging: false,
+                suppressClick: false,
+                suppressClickTimer: null,
                 ghostTask: null,
                 ghostX: 0,
                 ghostY: 0,
@@ -737,7 +743,7 @@
                     if (this.isTouchDragging || (event.touches && event.touches.length > 1)) {
                         return;
                     }
-                    if (event.target?.closest('button, a, input, select, textarea')) {
+                    if (event.target?.closest('[data-no-long-press], [data-drag-handle], input, select, textarea')) {
                         return;
                     }
 
@@ -753,8 +759,9 @@
 
                     this.longPressTimer = setTimeout(() => {
                         this.longPressTimer = null;
-                        this.activateTouchDrag(data, this.touchStartX, this.touchStartY);
-                    }, 220);
+                        this.suppressClick = true;
+                        this.activateTouchDrag(data, this.touchStartX, this.touchStartY, 20);
+                    }, 180);
                 },
 
                 clearLongPress() {
@@ -764,8 +771,12 @@
                     }
                 },
 
-                activateTouchDrag(data, clientX, clientY) {
+                activateTouchDrag(data, clientX, clientY, vibrateMs = 15) {
                     this.clearLongPress();
+                    if (this.suppressClickTimer) {
+                        clearTimeout(this.suppressClickTimer);
+                        this.suppressClickTimer = null;
+                    }
                     this.draggedTaskId = data.taskId;
                     this.draggedFromStatus = data.fromStatus;
                     this.dragOverStatus = data.fromStatus;
@@ -779,7 +790,7 @@
                     };
 
                     if (navigator.vibrate) {
-                        navigator.vibrate(15);
+                        navigator.vibrate(vibrateMs);
                     }
 
                     this.updateTouchPosition(clientX, clientY);
@@ -833,6 +844,13 @@
                     const fromStatus = this.draggedFromStatus;
                     this.stopDrag();
 
+                    if (this.suppressClick) {
+                        this.suppressClickTimer = setTimeout(() => {
+                            this.suppressClick = false;
+                            this.suppressClickTimer = null;
+                        }, 350);
+                    }
+
                     if (taskId && targetStatus && targetStatus !== fromStatus) {
                         this.performOptimisticMove(taskId, targetStatus);
                     }
@@ -856,6 +874,13 @@
                     const targetStatus = this.dragOverStatus;
 
                     this.stopDrag();
+
+                    if (this.suppressClick) {
+                        this.suppressClickTimer = setTimeout(() => {
+                            this.suppressClick = false;
+                            this.suppressClickTimer = null;
+                        }, 350);
+                    }
 
                     if (taskId && targetStatus && targetStatus !== fromStatus) {
                         this.performOptimisticMove(taskId, targetStatus);
