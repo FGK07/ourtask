@@ -105,7 +105,7 @@ return [
     'tasks' => [
         'subtitle' => 'Rencanakan, organisir, eksekusi, dan selesaikan tugasmu.',
         'board' => 'Papan',
-        'quick_add' => '+ Tambah Cepat',
+        'quick_add' => 'Tambah Cepat',
         'tabs' => [
             'unscheduled' => 'Belum Dijadwalkan',
         ],
@@ -203,7 +203,7 @@ return [
     'inbox' => [
         'subtitle' => 'Tangkap dulu, organisir nanti — pilah catatan cepat menjadi Tugas atau Proyek.',
         'search_placeholder' => 'Cari di Inbox...',
-        'quick_add' => '+ Tambah Cepat',
+        'quick_add' => 'Tambah Cepat',
         'quick_add_modal_title' => 'Tangkap Cepat ke Inbox',
         'quick_title_placeholder' => 'Apa yang ada di pikiran Anda?',
         'capture_submit' => 'Simpan ke Inbox',

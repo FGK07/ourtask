@@ -105,7 +105,7 @@ return [
     'tasks' => [
         'subtitle' => 'Plan, organize, execute, and complete your tasks.',
         'board' => 'Board',
-        'quick_add' => '+ Quick Add',
+        'quick_add' => 'Quick Add',
         'tabs' => [
             'unscheduled' => 'Unscheduled',
         ],
@@ -203,7 +203,7 @@ return [
     'inbox' => [
         'subtitle' => 'Capture first, organize later — triage raw ideas into tasks or projects.',
         'search_placeholder' => 'Search Inbox...',
-        'quick_add' => '+ Quick Add',
+        'quick_add' => 'Quick Add',
         'quick_add_modal_title' => 'Quick Capture to Inbox',
         'quick_title_placeholder' => 'What is on your mind?',
         'capture_submit' => 'Save to Inbox',
