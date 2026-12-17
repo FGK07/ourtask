@@ -20,12 +20,12 @@
         </div>
 
         {{-- Right Controls: Timeframe Pills, Date Navigator, Custom Range & Export --}}
-        <div class="flex flex-wrap items-center gap-2.5 print:hidden">
-            <div class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Timeframe">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto print:hidden">
+            <div class="w-full sm:w-auto bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-1 flex items-center justify-between sm:justify-start gap-1" role="group" aria-label="Timeframe">
                 @foreach(['week', 'month', 'quarter', 'year'] as $tf)
                     <button type="button"
                             wire:click="setTimeframe('{{ $tf }}')"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $timeframe === $tf ? 'btn-primary-gradient' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface' }}">
+                            class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center {{ $timeframe === $tf ? 'btn-primary-gradient' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface' }}">
                         {{ __('ourtask.reports.timeframes.'.$tf) }}
                         @if(! $isPro && in_array($tf, ['quarter', 'year'], true))
                             <span class="ml-0.5 text-[9px] font-bold opacity-75">PRO</span>
@@ -34,54 +34,57 @@
                 @endforeach
             </div>
 
-            {{-- Period Navigator + Custom Date Range --}}
-            <div class="h-10 px-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border inline-flex items-center gap-1 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                <button type="button" wire:click="previousPeriod" aria-label="{{ __('ourtask.calendar.prev') }}"
-                        class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-                    </svg>
-                </button>
-                <button type="button" wire:click="$set('showCustomRangeModal', true)"
-                        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
-                    <x-icon name="calendar_today" class="w-3.5 h-3.5 text-[#7655D9]" />
-                    <span>{{ $periodLabel }}</span>
-                </button>
-                <button type="button" wire:click="nextPeriod" aria-label="{{ __('ourtask.calendar.next') }}"
-                        class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                    </svg>
-                </button>
-            </div>
-
-            {{-- Export Dropdown Button --}}
-            <div class="relative">
-                <button type="button"
-                        @click="exportOpen = !exportOpen"
-                        @click.outside="exportOpen = false"
-                        class="h-10 px-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-[#B69BFF] transition">
-                    <svg class="w-4 h-4 text-[#7655D9]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                    </svg>
-                    <span>{{ __('ourtask.reports.export') }}</span>
-                    @if(! $isPro)
-                        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9]">PRO</span>
-                    @endif
-                </button>
-
-                <div x-cloak x-show="exportOpen" x-transition
-                     class="absolute right-0 mt-1.5 w-44 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-lg p-1.5 z-30 space-y-0.5">
-                    <button type="button" wire:click="exportCsv" @click="exportOpen = false"
-                            class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-between">
-                        <span>{{ __('ourtask.reports.export_csv') }}</span>
-                        @if(! $isPro) <span class="text-[9px] font-bold text-[#7655D9]">PRO</span> @endif
+            {{-- Date Navigator & Export (Full-width single row on mobile) --}}
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                {{-- Period Navigator + Custom Date Range --}}
+                <div class="flex-1 min-w-0 h-10 px-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center justify-between gap-1 text-xs sm:text-sm font-semibold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                    <button type="button" wire:click="previousPeriod" aria-label="{{ __('ourtask.calendar.prev') }}"
+                            class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+                        </svg>
                     </button>
-                    <button type="button" wire:click="exportPdf" @click="exportOpen = false"
-                            class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-between">
-                        <span>{{ __('ourtask.reports.export_pdf') }}</span>
-                        @if(! $isPro) <span class="text-[9px] font-bold text-[#7655D9]">PRO</span> @endif
+                    <button type="button" wire:click="$set('showCustomRangeModal', true)"
+                            class="min-w-0 inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
+                        <x-icon name="calendar_today" class="w-3.5 h-3.5 text-[#7655D9] shrink-0" />
+                        <span class="truncate text-xs sm:text-sm">{{ $periodLabel }}</span>
                     </button>
+                    <button type="button" wire:click="nextPeriod" aria-label="{{ __('ourtask.calendar.next') }}"
+                            class="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Export Dropdown Button --}}
+                <div class="relative shrink-0">
+                    <button type="button"
+                            @click="exportOpen = !exportOpen"
+                            @click.outside="exportOpen = false"
+                            class="h-10 px-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:border-[#B69BFF] transition">
+                        <svg class="w-4 h-4 text-[#7655D9] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                        </svg>
+                        <span>{{ __('ourtask.reports.export') }}</span>
+                        @if(! $isPro)
+                            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9]">PRO</span>
+                        @endif
+                    </button>
+
+                    <div x-cloak x-show="exportOpen" x-transition
+                         class="absolute right-0 mt-2 origin-top-right z-50 w-48 max-w-[calc(100vw-2rem)] rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-lg p-1.5 space-y-0.5">
+                        <button type="button" wire:click="exportCsv" @click="exportOpen = false"
+                                class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-between">
+                            <span>{{ __('ourtask.reports.export_csv') }}</span>
+                            @if(! $isPro) <span class="text-[9px] font-bold text-[#7655D9]">PRO</span> @endif
+                        </button>
+                        <button type="button" wire:click="exportPdf" @click="exportOpen = false"
+                                class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle flex items-center justify-between">
+                            <span>{{ __('ourtask.reports.export_pdf') }}</span>
+                            @if(! $isPro) <span class="text-[9px] font-bold text-[#7655D9]">PRO</span> @endif
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
