@@ -106,12 +106,15 @@ Status paket pengguna (`free` atau `pro`) disimpan di database (`users.plan`) da
 * **FR-INB01 (Prinsip *Capture First, Organize Later*):** `inbox_items` dan `tasks` adalah **dua entitas terpisah**. *Quick Add* di Inbox menyimpan item ke tabel `inbox_items` (`status = 'unprocessed'`) dengan field ringan (`title`, `description`, `notes`, `due_date`, `priority`, `labels` JSON, `subtasks` draft JSON).
 * **FR-INB02 (Konversi Atomik Satu Kali):** Item Inbox dapat dikonversi menjadi `Task` melalui `InboxConversionService::convertToTask()` (*Move to Tasks* atau *Move to Project*) di dalam transaksi DB. Item yang sudah memiliki `converted_task_id` (`status = 'processed'`) tidak dapat dikonversi ulang. Menghapus `InboxItem` tidak menghapus `Task` hasil konversi (`nullOnDelete()`).
 * **FR-T01 (Quick Capture Task):** Pengguna dapat membuat task di modul Tasks/Projects hanya dengan `title`.
-* **FR-T02 (Task Properties):** Mendukung `title` (wajib), `description` (opsional), `status` (`todo`, `in_progress`, `completed`), `priority` (`none`, `low`, `medium`, `high`), `due_date` (opsional, format `YYYY-MM-DD`), dan `project_id` (0 atau 1 project).
+* **FR-T02 (Task Properties):** Mendukung `title` (wajib), `description` (opsional), `notes` (opsional), `labels` (JSON array), `status` (`todo`, `in_progress`, `completed`), `priority` (`none`, `low`, `medium`, `high`, `urgent`), `scheduled_date` (opsional, format `YYYY-MM-DD`), `due_date` (opsional, format `YYYY-MM-DD`), `recurrence_rule` (`none`, `daily`, `weekly`, `monthly`), `completed_at`, `status_changed_at`, dan `project_id` (0 atau 1 project).
 * **FR-T03 (Task Views Rules):**
   * **Inbox:** Menampilkan seluruh `inbox_items` milik user dengan tab `All`, `Unprocessed`, `Processed`, dan `Archived`, serta pengelompokan tanggal lokal (`Today`, `Yesterday`, `Earlier`).
-  * **Today:** Task belum selesai (`status != 'completed'`) dengan `due_date == user_local_today`, ditambah bagian terpisah untuk **Overdue** (`due_date < user_local_today`). Task dari project berstatus `archived` dikecualikan.
-  * **Upcoming:** Task belum selesai dengan `due_date > user_local_today`, dikelompokkan berdasarkan tanggal. Task *overdue* dan task dari project `archived` dikecualikan.
-  * **All Tasks:** Semua task belum selesai lintas Inbox dan Project aktif tanpa duplikasi (dengan filter opsional untuk menampilkan task `completed`).
+  * **Unscheduled (Tasks):** Task belum selesai (`status != 'completed'`) yang belum memiliki `scheduled_date` maupun `due_date`.
+  * **Today:** Task belum selesai (`status != 'completed'`) dengan `scheduled_date == user_local_today` atau `due_date == user_local_today`, ditambah bagian terpisah untuk **Overdue** (`due_date < user_local_today`). Task dari project berstatus `archived` dikecualikan.
+  * **Upcoming:** Task belum selesai dengan `scheduled_date > user_local_today` atau `due_date > user_local_today`, dikelompokkan berdasarkan tanggal. Task *overdue* dan task dari project `archived` dikecualikan.
+  * **Completed:** Riwayat task berstatus `completed`, diurutkan dari `completed_at` terbaru.
+  * **Board (Kanban):** 3 kolom (`To Do`, `In Progress`, `Completed`) dengan drag & drop desktop dan tombol ubah status cepat di mobile.
+  * **Recurring & Bulk Actions:** Menyelesaikan task berulang otomatis membuat occurrence berikutnya sesuai `recurrence_rule`. Mendukung aksi massal (*Bulk Complete*, *Bulk Set Priority*, *Bulk Delete*).
 * **FR-T04 (Locked Lifecycle Decisions):**
   * **Complete & Reopen:** Menyelesaikan task mengisi `completed_at = now()`. Membuka kembali (*reopen*) task mengubah `status` menjadi `'todo'` dan mengosongkan `completed_at = NULL`.
   * **Subtask Independence:** Menyelesaikan *parent task* **tidak** otomatis menyelesaikan *subtask*-nya, dan sebaliknya.

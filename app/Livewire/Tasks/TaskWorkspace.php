@@ -6,12 +6,12 @@ namespace App\Livewire\Tasks;
 
 use App\Enums\ProjectStatus;
 use App\Enums\TaskPriority;
+use App\Enums\TaskRecurrence;
 use App\Enums\TaskStatus;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\TaskService;
 use App\Services\TaskViewService;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -31,13 +31,26 @@ class TaskWorkspace extends Component
 
     public string $search = '';
 
+    public string $statusFilter = '';
+
     public string $priorityFilter = '';
 
     public string $projectFilter = '';
 
+    public string $labelFilter = '';
+
+    public string $sortBy = 'newest';
+
     public bool $showCompleted = false;
 
+    // Quick Add Modal / Form
+    public bool $showQuickAddModal = false;
+
     public string $newTitle = '';
+
+    public string $newDescription = '';
+
+    public string $newScheduledDate = '';
 
     public string $newDueDate = '';
 
@@ -45,6 +58,9 @@ class TaskWorkspace extends Component
 
     public string $newProjectId = '';
 
+    public string $newRecurrence = 'none';
+
+    // Legacy inline edit state (kept for backwards compatibility)
     public ?int $editingTaskId = null;
 
     public string $editTitle = '';
@@ -59,45 +75,66 @@ class TaskWorkspace extends Component
 
     public string $editProjectId = '';
 
+    // Detail Drawer / Panel state
+    public ?int $selectedTaskId = null;
+
+    public string $detailTitle = '';
+
+    public string $detailDescription = '';
+
+    public string $detailNotes = '';
+
+    public string $detailStatus = 'todo';
+
+    public string $detailPriority = 'none';
+
+    public string $detailScheduledDate = '';
+
+    public string $detailDueDate = '';
+
+    public string $detailProjectId = '';
+
+    public string $detailRecurrence = 'none';
+
+    /** @var array<int, string> */
+    public array $detailLabels = [];
+
+    public string $newDetailLabel = '';
+
+    public string $newDetailSubtaskTitle = '';
+
+    // Bulk Actions state
+    /** @var array<int, int> */
+    public array $selectedTaskIds = [];
+
+    public string $bulkPriority = 'medium';
+
     /** @var array<int, string> */
     public array $subtaskTitles = [];
 
     /** @var array<int, bool> */
     public array $expandedSubtasks = [];
 
-    public string $inboxFilter = 'all';
-
-    public string $inboxSort = 'newest';
-
-    public ?int $selectedInboxTaskId = null;
-
-    public string $inspectorTitle = '';
-
-    public string $inspectorDescription = '';
-
-    public string $inspectorDueDate = '';
-
-    public string $inspectorPriority = 'none';
-
-    public string $inspectorProjectId = '';
-
     /**
      * @param  array<string, mixed>  $filters
      */
     public function mount(string $view = 'today', array $filters = []): void
     {
-        $this->view = in_array($view, ['inbox', 'today', 'upcoming', 'all', 'completed'], true) ? $view : 'today';
+        $this->view = in_array($view, ['inbox', 'unscheduled', 'today', 'upcoming', 'all', 'completed'], true) ? $view : 'today';
         $this->search = (string) ($filters['q'] ?? '');
+        $this->statusFilter = (string) ($filters['status'] ?? '');
         $this->priorityFilter = (string) ($filters['priority'] ?? '');
         $this->projectFilter = isset($filters['project_id']) ? (string) $filters['project_id'] : '';
+        $this->labelFilter = (string) ($filters['label'] ?? '');
         $this->showCompleted = ! empty($filters['show_completed']) || $this->view === 'completed';
 
         if ($this->view === 'completed') {
-            $this->view = 'all';
-            $this->showCompleted = true;
             $this->tab = 'completed';
         } elseif ($this->view === 'all' && $this->showCompleted) {
             $this->tab = 'completed';
+        } elseif ($this->view === 'all') {
+            $this->tab = 'unscheduled';
+            $this->view = 'unscheduled';
         } else {
             $this->tab = $this->view;
         }
@@ -111,6 +148,8 @@ class TaskWorkspace extends Component
 
     public function setTab(string $tab): void
     {
+        $this->selectedTaskIds = [];
+
         if ($tab === 'board') {
             $this->tab = 'board';
             $this->viewMode = 'board';
@@ -122,14 +161,14 @@ class TaskWorkspace extends Component
 
         if ($tab === 'completed') {
             $this->tab = 'completed';
-            $this->view = 'all';
+            $this->view = 'completed';
             $this->showCompleted = true;
             $this->viewMode = 'list';
 
             return;
         }
 
-        $resolved = in_array($tab, ['inbox', 'today', 'upcoming', 'all'], true) ? $tab : 'today';
+        $resolved = in_array($tab, ['inbox', 'unscheduled', 'today', 'upcoming', 'all'], true) ? $tab : 'today';
         $this->tab = $resolved;
         $this->view = $resolved;
         $this->showCompleted = false;
@@ -152,6 +191,72 @@ class TaskWorkspace extends Component
         $this->viewMode = 'list';
         if ($this->tab === 'board') {
             $this->setTab('today');
+        }
+    }
+
+    public function openQuickAdd(): void
+    {
+        $this->resetValidation();
+        $this->reset(['newTitle', 'newDescription', 'newScheduledDate', 'newDueDate', 'newProjectId']);
+        $this->newPriority = TaskPriority::None->value;
+        $this->newRecurrence = TaskRecurrence::None->value;
+        $this->showQuickAddModal = true;
+    }
+
+    public function closeQuickAdd(): void
+    {
+        $this->showQuickAddModal = false;
+        $this->resetValidation();
+    }
+
+    public function createTask(TaskService $taskService): void
+    {
+        $user = Auth::user();
+
+        try {
+            $validated = $this->validate([
+                'newTitle' => ['required', 'string', 'max:255'],
+                'newDescription' => ['nullable', 'string'],
+                'newScheduledDate' => ['nullable', 'date_format:Y-m-d'],
+                'newDueDate' => ['nullable', 'date_format:Y-m-d'],
+                'newPriority' => ['required', Rule::enum(TaskPriority::class)],
+                'newRecurrence' => ['nullable', Rule::enum(TaskRecurrence::class)],
+                'newProjectId' => [
+                    'nullable',
+                    Rule::exists('projects', 'id')->where('user_id', $user->id),
+                ],
+            ], [
+                'newTitle.required' => __('ourtask.validation.task_title_required'),
+                'newTitle.max' => __('ourtask.validation.task_title_max'),
+                'newScheduledDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
+                'newDueDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
+                'newPriority.enum' => __('ourtask.validation.task_priority_invalid'),
+                'newProjectId.exists' => __('ourtask.validation.project_not_found'),
+            ]);
+
+            $taskService->create($user, [
+                'title' => $validated['newTitle'],
+                'description' => ($validated['newDescription'] ?? '') !== '' ? $validated['newDescription'] : null,
+                'scheduled_date' => ($validated['newScheduledDate'] ?? '') !== '' ? $validated['newScheduledDate'] : null,
+                'due_date' => ($validated['newDueDate'] ?? '') !== '' ? $validated['newDueDate'] : null,
+                'priority' => $validated['newPriority'],
+                'recurrence_rule' => ($validated['newRecurrence'] ?? '') !== '' ? $validated['newRecurrence'] : TaskRecurrence::None->value,
+                'project_id' => $validated['newProjectId'] !== '' && $validated['newProjectId'] !== null
+                    ? (int) $validated['newProjectId']
+                    : null,
+            ]);
+
+            $this->reset(['newTitle', 'newDescription', 'newScheduledDate', 'newDueDate', 'newProjectId']);
+            $this->newPriority = TaskPriority::None->value;
+            $this->newRecurrence = TaskRecurrence::None->value;
+            $this->showQuickAddModal = false;
+
+            $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.created'));
+        } catch (ValidationException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
+            throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
     }
 
@@ -187,48 +292,6 @@ class TaskWorkspace extends Component
         }
     }
 
-    public function createTask(TaskService $taskService): void
-    {
-        $user = Auth::user();
-
-        try {
-            $validated = $this->validate([
-                'newTitle' => ['required', 'string', 'max:255'],
-                'newDueDate' => ['nullable', 'date_format:Y-m-d'],
-                'newPriority' => ['required', Rule::enum(TaskPriority::class)],
-                'newProjectId' => [
-                    'nullable',
-                    Rule::exists('projects', 'id')->where('user_id', $user->id),
-                ],
-            ], [
-                'newTitle.required' => __('ourtask.validation.task_title_required'),
-                'newTitle.max' => __('ourtask.validation.task_title_max'),
-                'newDueDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
-                'newPriority.enum' => __('ourtask.validation.task_priority_invalid'),
-                'newProjectId.exists' => __('ourtask.validation.project_not_found'),
-            ]);
-
-            $taskService->create($user, [
-                'title' => $validated['newTitle'],
-                'due_date' => $validated['newDueDate'] !== '' ? $validated['newDueDate'] : null,
-                'priority' => $validated['newPriority'],
-                'project_id' => $validated['newProjectId'] !== '' && $validated['newProjectId'] !== null
-                    ? (int) $validated['newProjectId']
-                    : null,
-            ]);
-
-            $this->reset(['newTitle', 'newDueDate', 'newPriority', 'newProjectId']);
-            $this->newPriority = TaskPriority::None->value;
-
-            $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.created'));
-        } catch (ValidationException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
-            throw $e;
-        } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        }
-    }
-
     public function toggleComplete(int $taskId, TaskService $taskService): void
     {
         try {
@@ -242,9 +305,187 @@ class TaskWorkspace extends Component
                 $taskService->complete($task);
                 $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.completed_notice'));
             }
+
+            if ($this->selectedTaskId === $taskId) {
+                $this->hydrateDetail($task->refresh());
+            }
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
+    }
+
+    public function openDetail(int $taskId): void
+    {
+        try {
+            $task = Task::query()->with(['project', 'subtasks'])->findOrFail($taskId);
+            Gate::authorize('view', $task);
+
+            $this->selectedTaskId = $task->id;
+            $this->hydrateDetail($task);
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function closeDetail(): void
+    {
+        $this->selectedTaskId = null;
+    }
+
+    public function saveDetail(TaskService $taskService): void
+    {
+        if ($this->selectedTaskId === null) {
+            return;
+        }
+
+        $user = Auth::user();
+
+        try {
+            $task = Task::query()->findOrFail($this->selectedTaskId);
+            Gate::authorize('update', $task);
+
+            $validated = $this->validate([
+                'detailTitle' => ['required', 'string', 'max:255'],
+                'detailDescription' => ['nullable', 'string'],
+                'detailNotes' => ['nullable', 'string'],
+                'detailStatus' => ['required', Rule::enum(TaskStatus::class)],
+                'detailPriority' => ['required', Rule::enum(TaskPriority::class)],
+                'detailScheduledDate' => ['nullable', 'date_format:Y-m-d'],
+                'detailDueDate' => ['nullable', 'date_format:Y-m-d'],
+                'detailRecurrence' => ['required', Rule::enum(TaskRecurrence::class)],
+                'detailProjectId' => [
+                    'nullable',
+                    Rule::exists('projects', 'id')->where('user_id', $user->id),
+                ],
+            ], [
+                'detailTitle.required' => __('ourtask.validation.task_title_required'),
+                'detailTitle.max' => __('ourtask.validation.task_title_max'),
+                'detailScheduledDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
+                'detailDueDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
+                'detailPriority.enum' => __('ourtask.validation.task_priority_invalid'),
+                'detailStatus.enum' => __('ourtask.validation.task_status_invalid'),
+                'detailProjectId.exists' => __('ourtask.validation.project_not_found'),
+            ]);
+
+            $updated = $taskService->update($task, [
+                'title' => $validated['detailTitle'],
+                'description' => $validated['detailDescription'] !== '' ? $validated['detailDescription'] : null,
+                'notes' => $validated['detailNotes'] !== '' ? $validated['detailNotes'] : null,
+                'labels' => $this->detailLabels,
+                'status' => $validated['detailStatus'],
+                'priority' => $validated['detailPriority'],
+                'scheduled_date' => $validated['detailScheduledDate'] !== '' ? $validated['detailScheduledDate'] : null,
+                'due_date' => $validated['detailDueDate'] !== '' ? $validated['detailDueDate'] : null,
+                'recurrence_rule' => $validated['detailRecurrence'],
+                'project_id' => $validated['detailProjectId'] !== '' && $validated['detailProjectId'] !== null
+                    ? (int) $validated['detailProjectId']
+                    : null,
+            ]);
+
+            $this->hydrateDetail($updated->load(['project', 'subtasks']));
+            $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.updated'));
+        } catch (ValidationException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
+            throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function addDetailLabel(TaskService $taskService): void
+    {
+        $clean = trim($this->newDetailLabel);
+        if ($clean === '' || $this->selectedTaskId === null) {
+            return;
+        }
+
+        if (! in_array($clean, $this->detailLabels, true)) {
+            $this->detailLabels[] = mb_substr($clean, 0, 50);
+        }
+
+        $this->newDetailLabel = '';
+        $this->saveDetail($taskService);
+    }
+
+    public function removeDetailLabel(int $index, TaskService $taskService): void
+    {
+        if (! isset($this->detailLabels[$index]) || $this->selectedTaskId === null) {
+            return;
+        }
+
+        unset($this->detailLabels[$index]);
+        $this->detailLabels = array_values($this->detailLabels);
+        $this->saveDetail($taskService);
+    }
+
+    public function addDetailSubtask(TaskService $taskService): void
+    {
+        if ($this->selectedTaskId === null) {
+            return;
+        }
+
+        $clean = trim($this->newDetailSubtaskTitle);
+        if ($clean === '') {
+            return;
+        }
+
+        $this->subtaskTitles[$this->selectedTaskId] = $clean;
+        $this->newDetailSubtaskTitle = '';
+        $this->addSubtask($this->selectedTaskId, $taskService);
+    }
+
+    public function toggleSelectTask(int $taskId): void
+    {
+        if (in_array($taskId, $this->selectedTaskIds, true)) {
+            $this->selectedTaskIds = array_values(array_diff($this->selectedTaskIds, [$taskId]));
+        } else {
+            $this->selectedTaskIds[] = $taskId;
+        }
+    }
+
+    public function clearSelection(): void
+    {
+        $this->selectedTaskIds = [];
+    }
+
+    public function bulkComplete(TaskService $taskService): void
+    {
+        if ($this->selectedTaskIds === []) {
+            return;
+        }
+
+        $count = $taskService->bulkUpdateStatus(Auth::user(), $this->selectedTaskIds, TaskStatus::Completed);
+        $this->selectedTaskIds = [];
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.bulk_completed_notice', ['count' => $count]));
+    }
+
+    public function bulkSetPriority(TaskService $taskService): void
+    {
+        if ($this->selectedTaskIds === []) {
+            return;
+        }
+
+        $priority = TaskPriority::tryFrom($this->bulkPriority) ?? TaskPriority::None;
+        $count = $taskService->bulkUpdatePriority(Auth::user(), $this->selectedTaskIds, $priority);
+        $this->selectedTaskIds = [];
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.bulk_updated_notice', ['count' => $count]));
+    }
+
+    public function bulkDelete(TaskService $taskService): void
+    {
+        if ($this->selectedTaskIds === []) {
+            return;
+        }
+
+        $count = $taskService->bulkDelete(Auth::user(), $this->selectedTaskIds);
+        if ($this->selectedTaskId !== null && ! Task::query()->whereKey($this->selectedTaskId)->exists()) {
+            $this->selectedTaskId = null;
+        }
+        $this->selectedTaskIds = [];
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.bulk_deleted_notice', ['count' => $count]));
     }
 
     public function startEdit(int $taskId): void
@@ -329,6 +570,11 @@ class TaskWorkspace extends Component
             if ($this->editingTaskId === $taskId) {
                 $this->editingTaskId = null;
             }
+            if ($this->selectedTaskId === $taskId) {
+                $this->selectedTaskId = null;
+            }
+
+            $this->selectedTaskIds = array_values(array_diff($this->selectedTaskIds, [$taskId]));
 
             $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.deleted'));
         } catch (Throwable $e) {
@@ -384,115 +630,22 @@ class TaskWorkspace extends Component
         $this->deleteTask($subtaskId, $taskService);
     }
 
-    public function setInboxFilter(string $filter): void
-    {
-        if (in_array($filter, ['all', 'unprocessed', 'processed', 'archived'], true)) {
-            $this->inboxFilter = $filter;
-        }
-    }
-
-    public function selectInboxTask(int $taskId): void
-    {
-        $task = Task::query()->with(['subtasks', 'project'])->findOrFail($taskId);
-        Gate::authorize('view', $task);
-
-        $this->selectedInboxTaskId = $task->id;
-        $this->inspectorTitle = $task->title;
-        $this->inspectorDescription = (string) ($task->description ?? '');
-        $this->inspectorDueDate = $task->due_date?->format('Y-m-d') ?? '';
-        $this->inspectorPriority = $task->priority->value;
-        $this->inspectorProjectId = $task->project_id !== null ? (string) $task->project_id : '';
-    }
-
-    public function closeInboxInspector(): void
-    {
-        $this->selectedInboxTaskId = null;
-    }
-
-    public function moveToTasksNotice(): void
-    {
-        $this->selectedInboxTaskId = null;
-        $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.moved_to_tasks_notice'));
-    }
-
-    public function saveInboxInspector(TaskService $taskService): void
-    {
-        if ($this->selectedInboxTaskId === null) {
-            return;
-        }
-
-        $user = Auth::user();
-
-        try {
-            $task = Task::query()->findOrFail($this->selectedInboxTaskId);
-            Gate::authorize('update', $task);
-
-            $validated = $this->validate([
-                'inspectorTitle' => ['required', 'string', 'max:255'],
-                'inspectorDescription' => ['nullable', 'string'],
-                'inspectorDueDate' => ['nullable', 'date_format:Y-m-d'],
-                'inspectorPriority' => ['required', Rule::enum(TaskPriority::class)],
-                'inspectorProjectId' => [
-                    'nullable',
-                    Rule::exists('projects', 'id')->where('user_id', $user->id),
-                ],
-            ], [
-                'inspectorTitle.required' => __('ourtask.validation.task_title_required'),
-                'inspectorTitle.max' => __('ourtask.validation.task_title_max'),
-                'inspectorDueDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
-                'inspectorPriority.enum' => __('ourtask.validation.task_priority_invalid'),
-                'inspectorProjectId.exists' => __('ourtask.validation.project_not_found'),
-            ]);
-
-            $targetProjectId = $validated['inspectorProjectId'] !== '' && $validated['inspectorProjectId'] !== null
-                ? (int) $validated['inspectorProjectId']
-                : null;
-
-            $updated = $taskService->update($task, [
-                'title' => $validated['inspectorTitle'],
-                'description' => $validated['inspectorDescription'] !== '' ? $validated['inspectorDescription'] : null,
-                'due_date' => $validated['inspectorDueDate'] !== '' ? $validated['inspectorDueDate'] : null,
-                'priority' => $validated['inspectorPriority'],
-                'project_id' => $targetProjectId,
-            ]);
-
-            if ($targetProjectId !== null) {
-                $projectName = Project::query()->find($targetProjectId)?->name ?? '';
-                $this->selectedInboxTaskId = null;
-                $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.moved_to_project_notice', ['project' => $projectName]));
-            } else {
-                $this->inspectorTitle = $updated->title;
-                $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.updated'));
-            }
-        } catch (ValidationException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
-            throw $e;
-        } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        }
-    }
-
-    public function moveInboxTaskToProject(TaskService $taskService): void
-    {
-        $this->saveInboxInspector($taskService);
-    }
-
     public function render(TaskViewService $taskViewService): View
     {
         $user = Auth::user();
         $localToday = $taskViewService->userLocalToday($user);
 
         $filters = [
+            'status' => $this->statusFilter !== '' ? $this->statusFilter : null,
             'priority' => $this->priorityFilter !== '' ? $this->priorityFilter : null,
             'project_id' => $this->projectFilter !== '' ? (int) $this->projectFilter : null,
+            'label' => $this->labelFilter !== '' ? $this->labelFilter : null,
             'show_completed' => $this->showCompleted,
+            'sort' => $this->sortBy,
         ];
 
         $overdue = collect();
         $groupedTasks = collect();
-        $inboxGroups = collect();
-        $selectedInboxTask = null;
-        $inboxCounts = ['all' => 0, 'unprocessed' => 0, 'processed' => 0, 'archived' => 0];
 
         if ($this->view === 'today') {
             $data = $taskViewService->today($user, $filters);
@@ -501,23 +654,10 @@ class TaskWorkspace extends Component
         } elseif ($this->view === 'upcoming') {
             $groupedTasks = $taskViewService->upcoming($user, $filters);
             $tasks = $groupedTasks->flatten(1);
-        } elseif ($this->view === 'inbox') {
-            $allInbox = $taskViewService->inbox($user, ['show_completed' => true]);
-            $archiveCutoff = now()->subDays(7);
-
-            $inboxCounts = [
-                'all' => $allInbox->count(),
-                'unprocessed' => $allInbox->filter(fn (Task $t): bool => ! $t->isCompleted())->count(),
-                'processed' => $allInbox->filter(fn (Task $t): bool => $t->isCompleted())->count(),
-                'archived' => $allInbox->filter(fn (Task $t): bool => $t->isCompleted() && $t->completed_at !== null && $t->completed_at->lt($archiveCutoff))->count(),
-            ];
-
-            $tasks = match ($this->inboxFilter) {
-                'unprocessed' => $allInbox->filter(fn (Task $t): bool => ! $t->isCompleted())->values(),
-                'processed' => $allInbox->filter(fn (Task $t): bool => $t->isCompleted())->values(),
-                'archived' => $allInbox->filter(fn (Task $t): bool => $t->isCompleted() && $t->completed_at !== null && $t->completed_at->lt($archiveCutoff))->values(),
-                default => $allInbox,
-            };
+        } elseif ($this->view === 'unscheduled') {
+            $tasks = $taskViewService->unscheduled($user, $filters);
+        } elseif ($this->view === 'completed') {
+            $tasks = $taskViewService->completed($user, $filters);
         } else {
             $tasks = $taskViewService->allTasks($user, $filters);
         }
@@ -525,52 +665,11 @@ class TaskWorkspace extends Component
         if ($this->search !== '') {
             $needle = mb_strtolower($this->search);
             $filterFn = fn (Task $t): bool => str_contains(mb_strtolower($t->title), $needle)
-                || str_contains(mb_strtolower((string) ($t->description ?? '')), $needle);
+                || str_contains(mb_strtolower((string) ($t->description ?? '')), $needle)
+                || str_contains(mb_strtolower((string) ($t->notes ?? '')), $needle);
             $overdue = $overdue->filter($filterFn)->values();
             $tasks = $tasks->filter($filterFn)->values();
             $groupedTasks = $groupedTasks->map(fn ($group) => $group->filter($filterFn)->values())->filter(fn ($g) => $g->isNotEmpty());
-        }
-
-        if ($this->view === 'inbox') {
-            $priorityRank = [
-                TaskPriority::High->value => 0,
-                TaskPriority::Medium->value => 1,
-                TaskPriority::Low->value => 2,
-                TaskPriority::None->value => 3,
-            ];
-
-            $tasks = match ($this->inboxSort) {
-                'oldest' => $tasks->sortBy(fn (Task $t): int => $t->created_at?->getTimestamp() ?? 0)->values(),
-                'priority' => $tasks->sortBy(fn (Task $t): array => [
-                    $priorityRank[$t->priority->value] ?? 3,
-                    -($t->created_at?->getTimestamp() ?? 0),
-                ])->values(),
-                default => $tasks->sortByDesc(fn (Task $t): int => $t->created_at?->getTimestamp() ?? 0)->values(),
-            };
-
-            $timezone = $user->timezone ?: (string) config('app.timezone', 'Asia/Jakarta');
-            $localYesterday = CarbonImmutable::parse($localToday, $timezone)->subDay()->toDateString();
-
-            $todayItems = $tasks->filter(fn (Task $t): bool => $t->created_at?->setTimezone($timezone)->toDateString() === $localToday)->values();
-            $yesterdayItems = $tasks->filter(fn (Task $t): bool => $t->created_at?->setTimezone($timezone)->toDateString() === $localYesterday)->values();
-            $earlierItems = $tasks->filter(function (Task $t) use ($timezone, $localToday, $localYesterday): bool {
-                $date = $t->created_at?->setTimezone($timezone)->toDateString();
-
-                return $date !== $localToday && $date !== $localYesterday;
-            })->values();
-
-            $inboxGroups = collect([
-                'today' => $todayItems,
-                'yesterday' => $yesterdayItems,
-                'earlier' => $earlierItems,
-            ])->filter(fn ($group): bool => $group->isNotEmpty());
-
-            if ($this->selectedInboxTaskId !== null) {
-                $selectedInboxTask = $tasks->firstWhere('id', $this->selectedInboxTaskId);
-                if ($selectedInboxTask === null) {
-                    $this->selectedInboxTaskId = null;
-                }
-            }
         }
 
         $activeProjects = Project::query()
@@ -578,10 +677,20 @@ class TaskWorkspace extends Component
             ->orderBy('name')
             ->get();
 
+        $availableLabels = $taskViewService->availableLabels($user);
+
+        $selectedTask = null;
+        if ($this->selectedTaskId !== null) {
+            $selectedTask = Task::query()->with(['project', 'subtasks'])->find($this->selectedTaskId);
+            if ($selectedTask === null) {
+                $this->selectedTaskId = null;
+            }
+        }
+
         $allForStats = $this->view === 'today' ? $overdue->concat($tasks) : $tasks;
         $totalCount = $allForStats->count();
         $completedCount = $allForStats->filter(fn (Task $t): bool => $t->isCompleted())->count();
-        $highPriorityCount = $allForStats->filter(fn (Task $t): bool => ! $t->isCompleted() && $t->priority === TaskPriority::High)->count();
+        $highPriorityCount = $allForStats->filter(fn (Task $t): bool => ! $t->isCompleted() && in_array($t->priority, [TaskPriority::High, TaskPriority::Urgent], true))->count();
         $progressPct = $totalCount > 0 ? (int) round(($completedCount / $totalCount) * 100) : 0;
 
         return view('livewire.tasks.task-workspace', [
@@ -589,14 +698,29 @@ class TaskWorkspace extends Component
             'tasks' => $tasks,
             'overdue' => $overdue,
             'groupedTasks' => $groupedTasks,
-            'inboxGroups' => $inboxGroups,
-            'selectedInboxTask' => $selectedInboxTask,
-            'inboxCounts' => $inboxCounts,
             'activeProjects' => $activeProjects,
+            'availableLabels' => $availableLabels,
+            'selectedTask' => $selectedTask,
             'totalCount' => $totalCount,
             'completedCount' => $completedCount,
             'highPriorityCount' => $highPriorityCount,
             'progressPct' => $progressPct,
         ]);
+    }
+
+    private function hydrateDetail(Task $task): void
+    {
+        $this->detailTitle = $task->title;
+        $this->detailDescription = (string) ($task->description ?? '');
+        $this->detailNotes = (string) ($task->notes ?? '');
+        $this->detailStatus = $task->status->value;
+        $this->detailPriority = $task->priority->value;
+        $this->detailScheduledDate = $task->scheduled_date?->format('Y-m-d') ?? '';
+        $this->detailDueDate = $task->due_date?->format('Y-m-d') ?? '';
+        $this->detailProjectId = $task->project_id !== null ? (string) $task->project_id : '';
+        $this->detailRecurrence = ($task->recurrence_rule ?? TaskRecurrence::None)->value;
+        $this->detailLabels = is_array($task->labels) ? array_values($task->labels) : [];
+        $this->newDetailLabel = '';
+        $this->newDetailSubtaskTitle = '';
     }
 }

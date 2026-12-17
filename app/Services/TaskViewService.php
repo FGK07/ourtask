@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\ProjectStatus;
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Project;
 use App\Models\Task;
@@ -27,7 +28,26 @@ class TaskViewService
     }
 
     /**
-     * Query Inbox tasks (project_id IS NULL and status != completed).
+     * Query unscheduled tasks (no scheduled_date and no due_date, not completed, excluding archived projects).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Task>
+     */
+    public function unscheduled(User $user, array $filters = []): Collection
+    {
+        $query = $this->activeScopeTaskQuery($user)
+            ->whereNull('scheduled_date')
+            ->whereNull('due_date');
+
+        $this->applyCompletionFilter($query, $filters);
+        $this->applyCommonFilters($query, $filters);
+        $this->applySort($query, $filters['sort'] ?? 'newest');
+
+        return $query->get();
+    }
+
+    /**
+     * Legacy helper: query tasks without a project (project_id IS NULL).
      *
      * @param  array<string, mixed>  $filters
      * @return Collection<int, Task>
@@ -48,7 +68,7 @@ class TaskViewService
     }
 
     /**
-     * Query Today and Overdue tasks using the user's timezone, excluding archived projects.
+     * Query Today and Overdue tasks using scheduled_date or due_date in the user's timezone.
      *
      * @param  array<string, mixed>  $filters
      * @return array{local_today: string, overdue: Collection<int, Task>, today: Collection<int, Task>}
@@ -64,20 +84,30 @@ class TaskViewService
 
         $todayQuery = $this->activeScopeTaskQuery($user)
             ->where('status', '!=', TaskStatus::Completed)
-            ->whereDate('due_date', '=', $localToday);
+            ->where(function (Builder $q) use ($localToday): void {
+                $q->whereDate('due_date', '=', $localToday)
+                    ->orWhere(function (Builder $sq) use ($localToday): void {
+                        $sq->whereDate('scheduled_date', '=', $localToday)
+                            ->where(function (Builder $dq) use ($localToday): void {
+                                $dq->whereNull('due_date')
+                                    ->orWhereDate('due_date', '>=', $localToday);
+                            });
+                    });
+            });
 
         $this->applyCommonFilters($overdueQuery, $filters);
         $this->applyCommonFilters($todayQuery, $filters);
+        $this->applySort($todayQuery, $filters['sort'] ?? 'newest');
 
         return [
             'local_today' => $localToday,
             'overdue' => $overdueQuery->orderBy('due_date')->orderByDesc('created_at')->get(),
-            'today' => $todayQuery->orderByDesc('created_at')->get(),
+            'today' => $todayQuery->get(),
         ];
     }
 
     /**
-     * Query Upcoming tasks (due_date > user_local_today), grouped by YYYY-MM-DD, excluding archived projects.
+     * Query Upcoming tasks (scheduled_date > today or due_date > today), grouped by YYYY-MM-DD.
      *
      * @param  array<string, mixed>  $filters
      * @return SupportCollection<string, Collection<int, Task>>
@@ -88,20 +118,44 @@ class TaskViewService
 
         $query = $this->activeScopeTaskQuery($user)
             ->where('status', '!=', TaskStatus::Completed)
-            ->whereNotNull('due_date')
-            ->whereDate('due_date', '>', $localToday);
+            ->where(function (Builder $q) use ($localToday): void {
+                $q->whereDate('due_date', '>', $localToday)
+                    ->orWhere(function (Builder $sq) use ($localToday): void {
+                        $sq->whereDate('scheduled_date', '>', $localToday)
+                            ->whereNull('due_date');
+                    });
+            });
 
         $this->applyCommonFilters($query, $filters);
 
         return $query
-            ->orderBy('due_date')
+            ->orderByRaw('COALESCE(due_date, scheduled_date) ASC')
             ->orderByDesc('created_at')
             ->get()
-            ->groupBy(fn (Task $task): string => $task->due_date?->toDateString() ?? '');
+            ->groupBy(fn (Task $task): string => ($task->due_date ?? $task->scheduled_date)?->toDateString() ?? '');
     }
 
     /**
-     * Query All Tasks across Inbox and active projects without duplicates.
+     * Query Completed tasks ordered by most recently completed.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, Task>
+     */
+    public function completed(User $user, array $filters = []): Collection
+    {
+        $query = $this->activeScopeTaskQuery($user)
+            ->where('status', TaskStatus::Completed);
+
+        $this->applyCommonFilters($query, $filters);
+
+        return $query
+            ->orderByDesc('completed_at')
+            ->orderByDesc('updated_at')
+            ->get();
+    }
+
+    /**
+     * Query All Tasks across active projects without duplicates.
      *
      * @param  array<string, mixed>  $filters
      * @return Collection<int, Task>
@@ -112,16 +166,9 @@ class TaskViewService
 
         $this->applyCompletionFilter($query, $filters);
         $this->applyCommonFilters($query, $filters);
+        $this->applySort($query, $filters['sort'] ?? 'due_date');
 
-        if (! empty($filters['project_id'])) {
-            $query->where('project_id', (int) $filters['project_id']);
-        }
-
-        return $query
-            ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('due_date')
-            ->orderByDesc('created_at')
-            ->get();
+        return $query->get();
     }
 
     /**
@@ -147,6 +194,26 @@ class TaskViewService
             ->orderBy('due_date')
             ->orderByDesc('created_at')
             ->get();
+    }
+
+    /**
+     * Collect distinct labels used across a user's tasks for filter dropdowns.
+     *
+     * @return array<int, string>
+     */
+    public function availableLabels(User $user): array
+    {
+        return Task::query()
+            ->where('user_id', $user->id)
+            ->whereNull('parent_task_id')
+            ->whereNotNull('labels')
+            ->pluck('labels')
+            ->flatten()
+            ->filter(fn (mixed $label): bool => is_string($label) && trim($label) !== '')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 
     /**
@@ -194,15 +261,56 @@ class TaskViewService
     }
 
     /**
-     * Apply optional priority filter.
+     * Apply optional status, priority, project, and label filters.
      *
      * @param  Builder<Task>  $query
      * @param  array<string, mixed>  $filters
      */
     private function applyCommonFilters(Builder $query, array $filters): void
     {
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
         if (! empty($filters['priority'])) {
             $query->where('priority', $filters['priority']);
         }
+
+        if (! empty($filters['project_id'])) {
+            $query->where('project_id', (int) $filters['project_id']);
+        }
+
+        if (! empty($filters['label'])) {
+            $query->whereJsonContains('labels', (string) $filters['label']);
+        }
+    }
+
+    /**
+     * Apply sort ordering to task queries.
+     *
+     * @param  Builder<Task>  $query
+     */
+    private function applySort(Builder $query, string $sort): void
+    {
+        match ($sort) {
+            'due_date' => $query
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('due_date')
+                ->orderByDesc('created_at'),
+            'scheduled_date' => $query
+                ->orderByRaw('CASE WHEN scheduled_date IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('scheduled_date')
+                ->orderByDesc('created_at'),
+            'priority' => $query
+                ->orderByRaw(sprintf(
+                    "CASE priority WHEN '%s' THEN 0 WHEN '%s' THEN 1 WHEN '%s' THEN 2 WHEN '%s' THEN 3 ELSE 4 END",
+                    TaskPriority::Urgent->value,
+                    TaskPriority::High->value,
+                    TaskPriority::Medium->value,
+                    TaskPriority::Low->value,
+                ))
+                ->orderByDesc('created_at'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
     }
 }
