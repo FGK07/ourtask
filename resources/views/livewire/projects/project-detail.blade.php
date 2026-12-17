@@ -72,39 +72,39 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <button type="button"
                             wire:click="openEditModal"
-                            class="px-3 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
+                            class="px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
                         {{ __('ourtask.projects.edit_title') }}
                     </button>
 
                     <button type="button"
                             wire:click="duplicateProject"
-                            class="px-3 py-1.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
+                            class="px-4 py-2 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition">
                         {{ __('ourtask.projects.duplicate') }}
                     </button>
 
                     @if($project->isCompleted())
                         <button type="button"
                                 wire:click="reopenProject"
-                                class="px-3 py-1.5 rounded-xl bg-[#F4F2FC] dark:bg-[#2A2247] text-xs font-semibold text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
+                                class="px-4 py-2 rounded-full bg-[#F4F2FC] dark:bg-[#2A2247] border border-transparent text-xs font-semibold text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
                             {{ __('ourtask.projects.reopen') }}
                         </button>
                     @elseif(! $project->isArchived())
                         <button type="button"
                                 wire:click="requestCompleteProject"
-                                class="px-3 py-1.5 rounded-xl bg-[#E6F8F2] dark:bg-[#16382E] text-xs font-semibold text-[#1C986E] dark:text-[#4CD4A4] hover:opacity-90 transition">
+                                class="px-4 py-2 rounded-full bg-[#E6F8F2] dark:bg-[#16382E] border border-transparent text-xs font-semibold text-[#1C986E] dark:text-[#4CD4A4] hover:opacity-90 transition">
                             {{ __('ourtask.projects.complete_project') }}
                         </button>
                     @endif
 
                     <button type="button"
                             wire:click="toggleArchive"
-                            class="px-3 py-1.5 rounded-xl border border-light-border dark:border-dark-border text-xs font-semibold transition {{ $project->isArchived() ? 'bg-[#25B987] text-white border-transparent' : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle' }}">
+                            class="px-4 py-2 rounded-full border border-light-border dark:border-dark-border text-xs font-semibold transition {{ $project->isArchived() ? 'bg-[#25B987] text-white border-transparent' : 'bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle' }}">
                         {{ $project->isArchived() ? __('ourtask.projects.unarchive') : __('ourtask.projects.archive') }}
                     </button>
 
                     <button type="button"
                             wire:click="openDeleteModal"
-                            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#E05260] hover:bg-[#FFF0F1] dark:hover:bg-[#3D1B22] transition">
+                            class="px-4 py-2 rounded-full bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-950/50 text-xs font-semibold transition">
                         {{ __('ourtask.projects.delete') }}
                     </button>
                 </div>
@@ -133,7 +133,7 @@
         </div>
 
         {{-- Horizontal Scrollable Tabs --}}
-        <div class="flex overflow-x-auto no-scrollbar gap-1.5 pb-1 whitespace-nowrap shrink-0" role="tablist" aria-label="Project sections">
+        <div class="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden gap-2 px-0.5 pb-1.5 whitespace-nowrap shrink-0" role="tablist" aria-label="Project sections">
             <button type="button"
                     wire:click="setTab('overview')"
                     role="tab"
