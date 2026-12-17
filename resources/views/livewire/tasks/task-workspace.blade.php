@@ -418,8 +418,8 @@
             @dragenter.prevent="handlePointerMove($event.clientX)"
             @dragend.window="stopDrag()"
             @drop.window="stopDrag()"
-            :class="(isDragging || isTouchDragging) ? '' : 'snap-x snap-mandatory'"
-            :style="isTouchDragging ? 'touch-action: none;' : ''"
+            :class="(isDragging || isTouchDragging) ? 'snap-none scroll-auto' : 'snap-x snap-mandatory'"
+            :style="isTouchDragging ? 'touch-action: none; scroll-snap-type: none; scroll-behavior: auto;' : ''"
             aria-label="Kanban Board View"
             class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-stretch"
         >
@@ -662,37 +662,23 @@
                 ghostTask: null,
                 ghostX: 0,
                 ghostY: 0,
-                lastTouchX: 0,
-                lastTouchY: 0,
+                lastClientX: 0,
+                lastClientY: 0,
                 touchStartX: 0,
                 touchStartY: 0,
                 longPressTimer: null,
                 scrollVelocity: 0,
                 rafId: null,
                 edgeSize: 72,
-                maxSpeed: 14,
+                maxSpeed: 12,
 
                 init() {
                     this._onTouchMove = (e) => this.handleTouchMove(e);
-                    this._onTouchEnd = () => this.finishTouchDrag();
-                    this._onPointerMove = (e) => {
-                        if (this.isTouchDragging && e.pointerType !== 'mouse') {
-                            e.preventDefault();
-                            this.updateTouchPosition(e.clientX, e.clientY);
-                        }
-                    };
-                    this._onPointerUp = (e) => {
-                        if (this.isTouchDragging && e.pointerType !== 'mouse') {
-                            this.finishTouchDrag();
-                        }
-                    };
+                    this._onTouchEnd = (e) => this.finishTouchDrag(e);
 
                     window.addEventListener('touchmove', this._onTouchMove, { passive: false });
                     window.addEventListener('touchend', this._onTouchEnd);
                     window.addEventListener('touchcancel', this._onTouchEnd);
-                    window.addEventListener('pointermove', this._onPointerMove, { passive: false });
-                    window.addEventListener('pointerup', this._onPointerUp);
-                    window.addEventListener('pointercancel', this._onPointerUp);
                 },
 
                 destroy() {
@@ -701,9 +687,6 @@
                     window.removeEventListener('touchmove', this._onTouchMove);
                     window.removeEventListener('touchend', this._onTouchEnd);
                     window.removeEventListener('touchcancel', this._onTouchEnd);
-                    window.removeEventListener('pointermove', this._onPointerMove);
-                    window.removeEventListener('pointerup', this._onPointerUp);
-                    window.removeEventListener('pointercancel', this._onPointerUp);
                 },
 
                 startDrag(taskId, fromStatus, event) {
@@ -828,26 +811,36 @@
                         return;
                     }
 
-                    this.lastTouchX = clientX;
-                    this.lastTouchY = clientY;
+                    this.lastClientX = clientX;
+                    this.lastClientY = clientY;
                     this.ghostX = clientX;
                     this.ghostY = clientY;
 
-                    this.handlePointerMove(clientX);
+                    this.handlePointerMove(clientX, clientY);
                     this.updateDragOverColumn(clientX, clientY);
                 },
 
                 updateDragOverColumn(clientX, clientY) {
+                    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) {
+                        return;
+                    }
                     const el = document.elementFromPoint(clientX, clientY);
                     const colEl = el ? el.closest('[data-kanban-column]') : null;
                     this.dragOverStatus = colEl ? colEl.getAttribute('data-kanban-column') : null;
                 },
 
-                finishTouchDrag() {
+                finishTouchDrag(event) {
                     this.clearLongPress();
                     if (!this.isTouchDragging) {
                         return;
                     }
+
+                    const touch = event?.changedTouches?.[0];
+                    if (touch && Number.isFinite(touch.clientX) && Number.isFinite(touch.clientY)) {
+                        this.lastClientX = touch.clientX;
+                        this.lastClientY = touch.clientY;
+                    }
+                    this.updateDragOverColumn(this.lastClientX, this.lastClientY);
 
                     const taskId = this.draggedTaskId;
                     const fromStatus = this.draggedFromStatus;
@@ -860,26 +853,42 @@
                     }
                 },
 
-                handlePointerMove(clientX) {
-                    if ((!this.isDragging && !this.isTouchDragging) || !Number.isFinite(clientX) || clientX <= 0) {
+                handlePointerMove(clientX, clientY = null) {
+                    if ((!this.isDragging && !this.isTouchDragging) || !Number.isFinite(clientX)) {
                         return;
                     }
-                    const board = this.$refs.kanbanBoard;
-                    if (!board) {
-                        return;
+                    this.lastClientX = clientX;
+                    if (Number.isFinite(clientY)) {
+                        this.lastClientY = clientY;
                     }
-                    const rect = board.getBoundingClientRect();
-                    const distLeft = clientX - rect.left;
-                    const distRight = rect.right - clientX;
-                    let velocity = 0;
 
-                    if (clientX < this.edgeSize || distLeft < this.edgeSize) {
-                        const effectiveDist = Math.max(0, Math.min(clientX, distLeft));
-                        const ratio = (this.edgeSize - effectiveDist) / this.edgeSize;
-                        velocity = -Math.ceil(ratio * this.maxSpeed);
-                    } else if (clientX > rect.right - this.edgeSize) {
-                        const ratio = (this.edgeSize - Math.max(0, distRight)) / this.edgeSize;
-                        velocity = Math.ceil(ratio * this.maxSpeed);
+                    const board = this.$refs.kanbanBoard;
+                    if (!board || board.scrollWidth <= board.clientWidth) {
+                        this.scrollVelocity = 0;
+                        this.stopScrollRaf();
+                        return;
+                    }
+
+                    let velocity = 0;
+                    if (this.isTouchDragging) {
+                        const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+                        if (this.lastClientX >= viewportWidth - this.edgeSize) {
+                            velocity = 12;
+                        } else if (this.lastClientX <= this.edgeSize) {
+                            velocity = -12;
+                        }
+                    } else {
+                        const rect = board.getBoundingClientRect();
+                        const distLeft = clientX - rect.left;
+                        const distRight = rect.right - clientX;
+
+                        if (distLeft < this.edgeSize) {
+                            const ratio = (this.edgeSize - Math.max(0, distLeft)) / this.edgeSize;
+                            velocity = -Math.ceil(ratio * this.maxSpeed);
+                        } else if (distRight < this.edgeSize) {
+                            const ratio = (this.edgeSize - Math.max(0, distRight)) / this.edgeSize;
+                            velocity = Math.ceil(ratio * this.maxSpeed);
+                        }
                     }
 
                     this.scrollVelocity = velocity;
@@ -891,17 +900,41 @@
                 },
 
                 tickScroll() {
-                    if ((!this.isDragging && !this.isTouchDragging) || this.scrollVelocity === 0) {
+                    if (!this.isDragging && !this.isTouchDragging) {
                         this.rafId = null;
                         return;
                     }
+
                     const board = this.$refs.kanbanBoard;
-                    if (board) {
-                        board.scrollLeft += this.scrollVelocity;
+                    if (!board || board.scrollWidth <= board.clientWidth) {
+                        this.rafId = null;
+                        return;
                     }
+
+                    let delta = this.scrollVelocity;
                     if (this.isTouchDragging) {
-                        this.updateDragOverColumn(this.lastTouchX, this.lastTouchY);
+                        const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+                        if (this.lastClientX >= viewportWidth - this.edgeSize) {
+                            delta = 12;
+                        } else if (this.lastClientX <= this.edgeSize) {
+                            delta = -12;
+                        } else {
+                            delta = 0;
+                        }
                     }
+
+                    if (delta === 0) {
+                        this.rafId = null;
+                        return;
+                    }
+
+                    const prevScrollLeft = board.scrollLeft;
+                    board.scrollLeft += delta;
+
+                    if (this.isTouchDragging && board.scrollLeft !== prevScrollLeft) {
+                        this.updateDragOverColumn(this.lastClientX, this.lastClientY);
+                    }
+
                     this.rafId = requestAnimationFrame(() => this.tickScroll());
                 },
 
