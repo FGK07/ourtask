@@ -419,18 +419,41 @@
             @dragend.window="stopDrag()"
             @drop.window="stopDrag()"
             :class="(isDragging || isTouchDragging) ? '' : 'snap-x snap-mandatory'"
+            :style="isTouchDragging ? 'touch-action: none;' : ''"
             aria-label="Kanban Board View"
             class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-stretch"
         >
             {{-- Floating Ghost Card for Touch Drag --}}
-            <div
-                x-show="isTouchDragging"
-                x-cloak
-                class="fixed z-50 pointer-events-none rounded-xl border-2 border-[#7655D9] bg-light-surface dark:bg-dark-surface-subtle p-3.5 shadow-2xl opacity-95 -translate-x-1/2 -translate-y-1/2 scale-[1.02]"
-                :style="`left: ${ghostX}px; top: ${ghostY}px; width: ${ghostWidth}px;`"
-            >
-                <p class="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface truncate" x-text="ghostTitle"></p>
-            </div>
+            <template x-if="isTouchDragging && ghostTask">
+                <div
+                    class="fixed z-50 pointer-events-none w-[260px] rounded-2xl border-2 border-[#7655D9] bg-white dark:bg-dark-surface-subtle shadow-2xl p-3 flex flex-col gap-2"
+                    :style="`left: ${ghostX}px; top: ${ghostY}px; transform: translate(-50%, -50%);`"
+                >
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-1.5 min-w-0 flex-1">
+                            <span class="mt-0.5 text-[#7655D9] shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                    <circle cx="5.5" cy="3.5" r="1.25" />
+                                    <circle cx="10.5" cy="3.5" r="1.25" />
+                                    <circle cx="5.5" cy="8" r="1.25" />
+                                    <circle cx="10.5" cy="8" r="1.25" />
+                                    <circle cx="5.5" cy="12.5" r="1.25" />
+                                    <circle cx="10.5" cy="12.5" r="1.25" />
+                                </svg>
+                            </span>
+                            <p class="text-sm font-semibold text-light-on-surface dark:text-dark-on-surface line-clamp-2 break-words" x-text="ghostTask.title"></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5" x-show="ghostTask.priorityLabel || ghostTask.dueDateLabel">
+                        <template x-if="ghostTask.priorityLabel">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" :class="ghostTask.priorityClass" x-text="ghostTask.priorityLabel"></span>
+                        </template>
+                        <template x-if="ghostTask.dueDateLabel">
+                            <span class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums" x-text="ghostTask.dueDateLabel"></span>
+                        </template>
+                    </div>
+                </div>
+            </template>
 
             @foreach ($boardColumns as $colKey => $col)
                 <div data-kanban-column="{{ $colKey }}"
@@ -449,11 +472,28 @@
 
                     <div class="flex flex-col gap-2.5 flex-1">
                         @foreach ($col['tasks'] as $task)
+                            @php
+                                $priorityLabel = $task->priority->value !== 'none'
+                                    ? __('ourtask.tasks.priorities.' . $task->priority->value)
+                                    : '';
+                                $priorityClass = $task->priority->value === 'urgent' || $task->priority->value === 'high'
+                                    ? 'bg-[#FFF0F1] text-[#E05260]'
+                                    : ($task->priority->value === 'medium' ? 'bg-[#FFF8EB] text-[#D99016]' : 'bg-[#F4F2FC] text-[#7655D9]');
+                                $cardDate = $task->due_date ?? $task->scheduled_date;
+                                $dueDateLabel = $cardDate ? $cardDate->format('d M') : '';
+                            @endphp
                             <div wire:key="board-{{ $colKey }}-{{ $task->id }}"
+                                 data-kanban-card
+                                 data-task-id="{{ $task->id }}"
+                                 data-task-status="{{ $colKey }}"
+                                 data-task-title="{{ $task->title }}"
+                                 data-task-priority-label="{{ $priorityLabel }}"
+                                 data-task-priority-class="{{ $priorityClass }}"
+                                 data-task-date-label="{{ $dueDateLabel }}"
                                  draggable="true"
                                  @dragstart="startDrag({{ $task->id }}, '{{ $colKey }}', $event)"
                                  @dragend="stopDrag()"
-                                 @touchstart="scheduleLongPress({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
+                                 @touchstart="scheduleLongPress($event)"
                                  :class="{ 'opacity-40 scale-95': draggedTaskId === {{ $task->id }} }"
                                  class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150 select-none sm:select-auto">
                                 <div class="flex items-start justify-between gap-2">
@@ -463,8 +503,8 @@
                                             data-drag-handle
                                             aria-label="Drag task"
                                             style="touch-action: none;"
-                                            @touchstart.stop="startTouchFromHandle({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
-                                            @pointerdown="if ($event.pointerType !== 'mouse') startTouchFromHandle({{ $task->id }}, '{{ $colKey }}', {{ Js::from($task->title) }}, $event)"
+                                            @touchstart.stop="startTouchFromHandle($event)"
+                                            @pointerdown="if ($event.pointerType !== 'mouse') startTouchFromHandle($event)"
                                             class="mt-0.5 p-1 -ml-1 rounded-md text-light-on-surface-muted/70 hover:text-[#7655D9] dark:text-dark-on-surface-muted/70 dark:hover:text-[#A488FF] cursor-grab active:cursor-grabbing touch-none shrink-0"
                                         >
                                             <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -480,35 +520,37 @@
                                             {{ $task->title }}
                                         </button>
                                     </div>
-                                    <button type="button" data-no-drag wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
+                                    <button type="button" data-no-drag wire:click="toggleComplete({{ $task->id }})" class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 {{ $task->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
                                         @if ($task->isCompleted())
                                             <x-icon name="check" class="w-3 h-3" />
                                         @endif
                                     </button>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    @if ($task->priority->value !== 'none')
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $task->priority->value === 'urgent' || $task->priority->value === 'high' ? 'bg-[#FFF0F1] text-[#E05260]' : ($task->priority->value === 'medium' ? 'bg-[#FFF8EB] text-[#D99016]' : 'bg-[#F4F2FC] text-[#7655D9]') }}">
-                                            {{ __('ourtask.tasks.priorities.' . $task->priority->value) }}
-                                        </span>
-                                    @endif
-                                    @if ($task->due_date)
-                                        <span class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                                            {{ $task->due_date->format('d M') }}
-                                        </span>
-                                    @endif
-                                </div>
+                                @if ($priorityLabel !== '' || $dueDateLabel !== '')
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        @if ($priorityLabel !== '')
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $priorityClass }}">
+                                                {{ $priorityLabel }}
+                                            </span>
+                                        @endif
+                                        @if ($dueDateLabel !== '')
+                                            <span class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                                                {{ $dueDateLabel }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
 
-                                {{-- Mobile-friendly Quick Status Switcher --}}
-                                <div data-no-drag class="flex items-center gap-1 pt-1 border-t border-light-border/60 dark:border-dark-border/60 lg:hidden">
+                                {{-- Quick Status Switcher (Unified across Desktop, Tablet, Mobile) --}}
+                                <div data-no-drag class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-light-border/60 dark:border-dark-border/60">
                                     @foreach (\App\Enums\TaskStatus::cases() as $targetStatus)
                                         @if ($targetStatus->value !== $colKey)
                                             <button
                                                 type="button"
                                                 data-no-drag
                                                 wire:click="moveTask({{ $task->id }}, '{{ $targetStatus->value }}')"
-                                                class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-light-surface-subtle dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#7655D9]"
+                                                class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-light-surface-subtle dark:bg-dark-surface text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#7655D9] hover:bg-[#F5F2FF] dark:hover:bg-dark-lavender-card/40 transition-colors"
                                             >
                                                 &rarr; {{ __('ourtask.tasks.statuses.' . $targetStatus->value) }}
                                             </button>
@@ -610,17 +652,16 @@
     @include('livewire.tasks.partials.task-detail-drawer')
 
     <script>
-        window.kanbanAutoScroll = window.kanbanAutoScroll || function ($wire) {
+        window.kanbanAutoScroll = function ($wire) {
             return {
                 draggedTaskId: null,
                 draggedFromStatus: null,
                 dragOverStatus: null,
                 isDragging: false,
                 isTouchDragging: false,
+                ghostTask: null,
                 ghostX: 0,
                 ghostY: 0,
-                ghostWidth: 260,
-                ghostTitle: '',
                 lastTouchX: 0,
                 lastTouchY: 0,
                 touchStartX: 0,
@@ -636,6 +677,7 @@
                     this._onTouchEnd = () => this.finishTouchDrag();
                     this._onPointerMove = (e) => {
                         if (this.isTouchDragging && e.pointerType !== 'mouse') {
+                            e.preventDefault();
                             this.updateTouchPosition(e.clientX, e.clientY);
                         }
                     };
@@ -678,19 +720,38 @@
                     }
                 },
 
-                startTouchFromHandle(taskId, fromStatus, title, event) {
+                extractCardData(target) {
+                    const card = target?.closest?.('[data-kanban-card]');
+                    if (!card) {
+                        return null;
+                    }
+                    return {
+                        card,
+                        taskId: Number(card.dataset.taskId),
+                        fromStatus: card.dataset.taskStatus || null,
+                        title: card.dataset.taskTitle || '',
+                        priorityLabel: card.dataset.taskPriorityLabel || '',
+                        priorityClass: card.dataset.taskPriorityClass || '',
+                        dueDateLabel: card.dataset.taskDateLabel || '',
+                    };
+                },
+
+                startTouchFromHandle(event) {
                     if (this.isTouchDragging) {
+                        return;
+                    }
+                    const data = this.extractCardData(event.target);
+                    if (!data) {
                         return;
                     }
                     event.preventDefault();
                     event.stopPropagation();
 
                     const point = event.touches?.[0] ?? event;
-                    const cardEl = event.currentTarget?.closest('[wire\\:key]');
-                    this.activateTouchDrag(taskId, fromStatus, title, point.clientX, point.clientY, cardEl);
+                    this.activateTouchDrag(data, point.clientX, point.clientY);
                 },
 
-                scheduleLongPress(taskId, fromStatus, title, event) {
+                scheduleLongPress(event) {
                     if (this.isTouchDragging || (event.touches && event.touches.length > 1)) {
                         return;
                     }
@@ -698,19 +759,19 @@
                         return;
                     }
 
+                    const data = this.extractCardData(event.target);
                     const touch = event.touches?.[0];
-                    if (!touch) {
+                    if (!data || !touch) {
                         return;
                     }
 
                     this.clearLongPress();
                     this.touchStartX = touch.clientX;
                     this.touchStartY = touch.clientY;
-                    const cardEl = event.currentTarget;
 
                     this.longPressTimer = setTimeout(() => {
                         this.longPressTimer = null;
-                        this.activateTouchDrag(taskId, fromStatus, title, this.touchStartX, this.touchStartY, cardEl);
+                        this.activateTouchDrag(data, this.touchStartX, this.touchStartY);
                     }, 220);
                 },
 
@@ -721,15 +782,19 @@
                     }
                 },
 
-                activateTouchDrag(taskId, fromStatus, title, clientX, clientY, cardEl) {
+                activateTouchDrag(data, clientX, clientY) {
                     this.clearLongPress();
-                    this.draggedTaskId = taskId;
-                    this.draggedFromStatus = fromStatus;
-                    this.dragOverStatus = fromStatus;
+                    this.draggedTaskId = data.taskId;
+                    this.draggedFromStatus = data.fromStatus;
+                    this.dragOverStatus = data.fromStatus;
                     this.isDragging = true;
                     this.isTouchDragging = true;
-                    this.ghostTitle = title;
-                    this.ghostWidth = cardEl ? Math.min(cardEl.getBoundingClientRect().width, 320) : 260;
+                    this.ghostTask = {
+                        title: data.title,
+                        priorityLabel: data.priorityLabel,
+                        priorityClass: data.priorityClass,
+                        dueDateLabel: data.dueDateLabel,
+                    };
 
                     if (navigator.vibrate) {
                         navigator.vibrate(15);
@@ -854,7 +919,7 @@
                     this.draggedTaskId = null;
                     this.draggedFromStatus = null;
                     this.dragOverStatus = null;
-                    this.ghostTitle = '';
+                    this.ghostTask = null;
                     this.scrollVelocity = 0;
                     this.stopScrollRaf();
                 }
