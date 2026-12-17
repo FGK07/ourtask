@@ -119,16 +119,14 @@
 
                     {{-- Inline Active Session Title Editor --}}
                     <div
+                        wire:key="header-session-title-{{ $activeSessionId }}-{{ md5($activeSessionTitle) }}"
                         x-data="{
                             editingTitle: false,
                             titleDraft: {{ \Illuminate\Support\Js::from($activeSessionTitle) }},
-                            syncTitle(val) {
-                                this.titleDraft = val;
-                            },
                             saveTitle() {
                                 const trimmed = String(this.titleDraft ?? '').trim();
                                 if (trimmed !== '') {
-                                    $wire.renameSession({{ \Illuminate\Support\Js::from($activeSessionId) }}, trimmed);
+                                    $wire.renameSession($wire.activeSessionId, trimmed);
                                 }
                                 this.editingTitle = false;
                             },
@@ -136,43 +134,38 @@
                         x-effect="if (!editingTitle) titleDraft = $wire.activeSessionTitle"
                         class="flex items-center gap-1.5 min-w-0"
                     >
-                        <template x-if="!editingTitle">
-                            <div class="flex items-center gap-1 min-w-0">
-                                <span
-                                    class="text-xs font-medium text-[var(--text-primary)] truncate max-w-[160px] sm:max-w-[220px]"
-                                    x-text="$wire.activeSessionTitle"
-                                ></span>
-                                <button
-                                    type="button"
-                                    x-on:click="titleDraft = $wire.activeSessionTitle; editingTitle = true; $nextTick(() => $refs.headerTitleInput?.focus())"
-                                    class="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[#7655D9] hover:bg-[var(--surface)] transition shrink-0"
-                                    title="{{ __('ourtask.ai.rename_session') }}"
-                                >
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                        <path d="M21.731 2.269a2.625 2.625 0 0 0-3.712 0l-1.157 1.157 3.712 3.712 1.157-1.157a2.625 2.625 0 0 0 0-3.712ZM19.513 8.199l-3.712-3.712-12.15 12.15a5.25 5.25 0 0 0-1.32 2.214l-.8 2.685a.75.75 0 0 0 .933.933l2.685-.8a5.25 5.25 0 0 0 2.214-1.32L19.513 8.2Z" />
-                                    </svg>
-                                </button>
-                            </div>
-                        </template>
+                        <div x-show="!editingTitle" class="flex items-center gap-1 min-w-0">
+                            <span
+                                class="text-xs font-medium text-[var(--text-primary)] truncate max-w-[160px] sm:max-w-[220px]"
+                            >{{ $activeSessionTitle }}</span>
+                            <button
+                                type="button"
+                                x-on:click="titleDraft = $wire.activeSessionTitle; editingTitle = true; $nextTick(() => $refs.headerTitleInput?.focus())"
+                                class="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[#7655D9] hover:bg-[var(--surface)] transition shrink-0"
+                                title="{{ __('ourtask.ai.rename_session') }}"
+                            >
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M21.731 2.269a2.625 2.625 0 0 0-3.712 0l-1.157 1.157 3.712 3.712 1.157-1.157a2.625 2.625 0 0 0 0-3.712ZM19.513 8.199l-3.712-3.712-12.15 12.15a5.25 5.25 0 0 0-1.32 2.214l-.8 2.685a.75.75 0 0 0 .933.933l2.685-.8a5.25 5.25 0 0 0 2.214-1.32L19.513 8.2Z" />
+                                </svg>
+                            </button>
+                        </div>
 
-                        <template x-if="editingTitle">
-                            <form x-on:submit.prevent="saveTitle()" class="flex items-center gap-1">
-                                <input
-                                    x-ref="headerTitleInput"
-                                    type="text"
-                                    x-model="titleDraft"
-                                    x-on:keydown.escape="editingTitle = false"
-                                    maxlength="80"
-                                    class="w-36 sm:w-44 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
-                                >
-                                <button
-                                    type="submit"
-                                    class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition"
-                                >
-                                    {{ __('ourtask.ai.save_title') }}
-                                </button>
-                            </form>
-                        </template>
+                        <form x-cloak x-show="editingTitle" x-on:submit.prevent="saveTitle()" class="flex items-center gap-1">
+                            <input
+                                x-ref="headerTitleInput"
+                                type="text"
+                                x-model="titleDraft"
+                                x-on:keydown.escape="editingTitle = false"
+                                maxlength="80"
+                                class="w-36 sm:w-44 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
+                            >
+                            <button
+                                type="submit"
+                                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition"
+                            >
+                                {{ __('ourtask.ai.save_title') }}
+                            </button>
+                        </form>
                     </div>
 
                     {{-- Always-Visible + New Chat & Delete Session Buttons --}}
@@ -486,7 +479,7 @@
                                 $isSessionActive = $sId === $activeSessionId;
                             @endphp
                             <div
-                                wire:key="session-item-{{ $sId }}"
+                                wire:key="session-item-{{ $sId }}-{{ md5($sTitle) }}"
                                 x-data="{
                                     editing: false,
                                     editTitle: {{ \Illuminate\Support\Js::from($sTitle) }},
@@ -502,45 +495,42 @@
                             >
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex-1 min-w-0">
-                                        <template x-if="!editing">
-                                            <button
-                                                type="button"
-                                                wire:click="switchSession('{{ $sId }}')"
-                                                class="w-full text-left"
-                                            >
-                                                <p class="text-xs font-semibold text-[var(--text-primary)] truncate">
-                                                    {{ $sTitle }}
-                                                </p>
-                                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[var(--text-secondary)]">
-                                                    <span class="px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-medium">
-                                                        {{ $featureLabels[$sMode] ?? $sMode }}
-                                                    </span>
-                                                    <span>{{ __('ourtask.ai.messages_count', ['count' => $sMsgCount]) }}</span>
-                                                    @if ($sUpdated !== '')
-                                                        <span>· {{ $sUpdated }}</span>
-                                                    @endif
-                                                </div>
-                                            </button>
-                                        </template>
+                                        <button
+                                            x-show="!editing"
+                                            type="button"
+                                            wire:click="switchSession('{{ $sId }}')"
+                                            class="w-full text-left"
+                                        >
+                                            <p class="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                                {{ $sTitle }}
+                                            </p>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[var(--text-secondary)]">
+                                                <span class="px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-medium">
+                                                    {{ $featureLabels[$sMode] ?? $sMode }}
+                                                </span>
+                                                <span>{{ __('ourtask.ai.messages_count', ['count' => $sMsgCount]) }}</span>
+                                                @if ($sUpdated !== '')
+                                                    <span>· {{ $sUpdated }}</span>
+                                                @endif
+                                            </div>
+                                        </button>
 
-                                        <template x-if="editing">
-                                            <form x-on:submit.prevent="saveRename()" class="flex items-center gap-1.5">
-                                                <input
-                                                    x-ref="sessionTitleInput"
-                                                    type="text"
-                                                    x-model="editTitle"
-                                                    x-on:keydown.escape="editing = false"
-                                                    maxlength="80"
-                                                    class="flex-1 min-w-0 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
-                                                >
-                                                <button
-                                                    type="submit"
-                                                    class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition shrink-0"
-                                                >
-                                                    {{ __('ourtask.ai.save_title') }}
-                                                </button>
-                                            </form>
-                                        </template>
+                                        <form x-cloak x-show="editing" x-on:submit.prevent="saveRename()" class="flex items-center gap-1.5">
+                                            <input
+                                                x-ref="sessionTitleInput"
+                                                type="text"
+                                                x-model="editTitle"
+                                                x-on:keydown.escape="editing = false"
+                                                maxlength="80"
+                                                class="flex-1 min-w-0 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
+                                            >
+                                            <button
+                                                type="submit"
+                                                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition shrink-0"
+                                            >
+                                                {{ __('ourtask.ai.save_title') }}
+                                            </button>
+                                        </form>
                                     </div>
 
                                     <div class="flex items-center gap-1 shrink-0">
@@ -625,7 +615,7 @@
                                 $isSessionActive = $sId === $activeSessionId;
                             @endphp
                             <div
-                                wire:key="session-item-{{ $sId }}"
+                                wire:key="session-item-{{ $sId }}-{{ md5($sTitle) }}"
                                 x-data="{
                                     editing: false,
                                     editTitle: {{ \Illuminate\Support\Js::from($sTitle) }},
@@ -641,45 +631,42 @@
                             >
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex-1 min-w-0">
-                                        <template x-if="!editing">
-                                            <button
-                                                type="button"
-                                                wire:click="switchSession('{{ $sId }}')"
-                                                class="w-full text-left"
-                                            >
-                                                <p class="text-xs font-semibold text-[var(--text-primary)] truncate">
-                                                    {{ $sTitle }}
-                                                </p>
-                                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[var(--text-secondary)]">
-                                                    <span class="px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-medium">
-                                                        {{ $featureLabels[$sMode] ?? $sMode }}
-                                                    </span>
-                                                    <span>{{ __('ourtask.ai.messages_count', ['count' => $sMsgCount]) }}</span>
-                                                    @if ($sUpdated !== '')
-                                                        <span>· {{ $sUpdated }}</span>
-                                                    @endif
-                                                </div>
-                                            </button>
-                                        </template>
+                                        <button
+                                            x-show="!editing"
+                                            type="button"
+                                            wire:click="switchSession('{{ $sId }}')"
+                                            class="w-full text-left"
+                                        >
+                                            <p class="text-xs font-semibold text-[var(--text-primary)] truncate">
+                                                {{ $sTitle }}
+                                            </p>
+                                            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-[var(--text-secondary)]">
+                                                <span class="px-1.5 py-0.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] font-medium">
+                                                    {{ $featureLabels[$sMode] ?? $sMode }}
+                                                </span>
+                                                <span>{{ __('ourtask.ai.messages_count', ['count' => $sMsgCount]) }}</span>
+                                                @if ($sUpdated !== '')
+                                                    <span>· {{ $sUpdated }}</span>
+                                                @endif
+                                            </div>
+                                        </button>
 
-                                        <template x-if="editing">
-                                            <form x-on:submit.prevent="saveRename()" class="flex items-center gap-1.5">
-                                                <input
-                                                    x-ref="sessionTitleInput"
-                                                    type="text"
-                                                    x-model="editTitle"
-                                                    x-on:keydown.escape="editing = false"
-                                                    maxlength="80"
-                                                    class="flex-1 min-w-0 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
-                                                >
-                                                <button
-                                                    type="submit"
-                                                    class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition shrink-0"
-                                                >
-                                                    {{ __('ourtask.ai.save_title') }}
-                                                </button>
-                                            </form>
-                                        </template>
+                                        <form x-cloak x-show="editing" x-on:submit.prevent="saveRename()" class="flex items-center gap-1.5">
+                                            <input
+                                                x-ref="sessionTitleInput"
+                                                type="text"
+                                                x-model="editTitle"
+                                                x-on:keydown.escape="editing = false"
+                                                maxlength="80"
+                                                class="flex-1 min-w-0 text-xs rounded-lg border border-[#7655D9] bg-[var(--surface)] text-[var(--text-primary)] px-2 py-1 focus:ring-0"
+                                            >
+                                            <button
+                                                type="submit"
+                                                class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[#7655D9] text-white hover:opacity-90 transition shrink-0"
+                                            >
+                                                {{ __('ourtask.ai.save_title') }}
+                                            </button>
+                                        </form>
                                     </div>
 
                                     <div class="flex items-center gap-1 shrink-0">

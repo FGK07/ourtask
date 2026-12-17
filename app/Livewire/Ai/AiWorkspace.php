@@ -331,11 +331,16 @@ class AiWorkspace extends Component
             $this->sessions = array_slice($this->sessions, 0, 15);
         }
 
+        $this->sessions = array_values($this->sessions);
+        $this->persistSessions($user);
+
+        $stored = session()->get($this->sessionsSessionKey($user), []);
+        $this->sessions = is_array($stored) ? array_values($stored) : [];
+
         if ($sessionId === $this->activeSessionId) {
             $this->activeSessionTitle = $trimmed;
         }
 
-        $this->persistSessions($user);
         $this->dispatch('notify', type: 'success', message: __('ourtask.ai.session_renamed'));
     }
 
