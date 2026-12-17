@@ -93,4 +93,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(CalendarEvent::class);
     }
+
+    public function aiConversations(): HasMany
+    {
+        return $this->hasMany(AiConversation::class);
+    }
+
+    public function aiActionLogs(): HasMany
+    {
+        return $this->hasMany(AiActionLog::class);
+    }
 }

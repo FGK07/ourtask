@@ -6,6 +6,7 @@ namespace App\Livewire\Ai;
 
 use App\Enums\AiDraftStatus;
 use App\Enums\AiFeature;
+use App\Enums\AiMode;
 use App\Exceptions\AiProviderException;
 use App\Exceptions\AiQuotaExceededException;
 use App\Models\AiActionDraft;
@@ -27,6 +28,12 @@ use Livewire\Component;
 class AiWorkspace extends Component
 {
     public string $featureKey = 'task_assistant';
+
+    public string $mode = 'chat';
+
+    public bool $useContext = true;
+
+    public ?int $activeConversationId = null;
 
     public string $prompt = '';
 
@@ -77,10 +84,58 @@ class AiWorkspace extends Component
         $feature = AiFeature::tryFrom($action);
         if ($feature !== null) {
             $this->featureKey = $feature->value;
+            $this->mode = AiMode::fromFeature($feature)->value;
 
             $user = Auth::user();
             if ($user !== null) {
                 $this->syncActiveSessionMode($user);
+            }
+        }
+    }
+
+    public function selectMode(string $mode): void
+    {
+        $aiMode = AiMode::tryFrom($mode);
+        if ($aiMode !== null) {
+            $this->mode = $aiMode->value;
+            $this->featureKey = $aiMode->toAiFeature()->value;
+
+            $user = Auth::user();
+            if ($user !== null) {
+                $this->syncActiveSessionMode($user);
+            }
+        }
+    }
+
+    public function regenerateLast(AiGatewayService $gatewayService): void
+    {
+        if (trim($this->lastPrompt) === '') {
+            return;
+        }
+
+        $this->generate($gatewayService, $this->lastPrompt);
+    }
+
+    public function setMessageFeedback(string $entryId, string $feedback): void
+    {
+        $user = Auth::user();
+        if ($user === null || ! in_array($feedback, ['up', 'down'], true)) {
+            return;
+        }
+
+        foreach ($this->chatHistory as $idx => $entry) {
+            if (($entry['id'] ?? '') === $entryId) {
+                $current = $entry['feedback'] ?? null;
+                $this->chatHistory[$idx]['feedback'] = $current === $feedback ? null : $feedback;
+                break;
+            }
+        }
+
+        foreach ($this->sessions as $sIdx => $session) {
+            if (($session['id'] ?? '') === $this->activeSessionId) {
+                $this->sessions[$sIdx]['messages'] = $this->chatHistory;
+                $this->persistSessions($user);
+                break;
             }
         }
     }
@@ -448,6 +503,11 @@ class AiWorkspace extends Component
             })
             ->values();
 
+        $modes = array_map(
+            fn (AiMode $m): array => ['value' => $m->value, 'label' => $m->label()],
+            AiMode::cases()
+        );
+
         return view('livewire.ai.ai-workspace', [
             'quota' => $quotaService->quotaSummary($user),
             'drafts' => $drafts,
@@ -455,6 +515,7 @@ class AiWorkspace extends Component
             'rootTasks' => $taskViewService->allTasks($user)->whereNull('parent_task_id')->values(),
             'activeHabitsCount' => $habitService->listActive($user)->count(),
             'isPro' => $user->isPro(),
+            'modes' => $modes,
         ]);
     }
 
