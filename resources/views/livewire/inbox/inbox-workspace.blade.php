@@ -123,25 +123,25 @@
             @endforeach
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-            <div class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                <span class="font-medium">{{ __('ourtask.tasks.priority') }}:</span>
+        <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-row sm:items-center sm:gap-2.5 sm:w-auto">
+            <div class="flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+                <span class="font-medium shrink-0">{{ __('ourtask.tasks.priority') }}:</span>
                 <x-custom-select
                     model="priorityFilter"
                     :options="$priorityFilterOptions"
                     :compact="true"
-                    minWidth="min-w-[125px]"
+                    minWidth="w-full sm:min-w-[125px]"
                     ariaLabel="{{ __('ourtask.tasks.priority') }}"
                 />
             </div>
 
-            <div class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                <span class="font-medium">{{ __('ourtask.inbox.sort_label') }}</span>
+            <div class="flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+                <span class="font-medium shrink-0">{{ __('ourtask.inbox.sort_label') }}</span>
                 <x-custom-select
                     model="inboxSort"
                     :options="$sortOptions"
                     :compact="true"
-                    minWidth="min-w-[125px]"
+                    minWidth="w-full sm:min-w-[125px]"
                     ariaLabel="{{ __('ourtask.inbox.sort_label') }}"
                 />
             </div>
@@ -576,7 +576,7 @@
     {{-- Quick Add Inbox Item Modal --}}
     @if ($showQuickAddModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="quick-add-inbox-title">
-            <div class="w-full max-w-lg rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 shadow-xl space-y-4">
+            <div class="w-full max-w-lg rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 shadow-xl space-y-4 overflow-visible">
                 <div class="flex items-center justify-between">
                     <h2 id="quick-add-inbox-title" class="text-base font-bold text-light-on-surface dark:text-dark-on-surface">
                         {{ __('ourtask.inbox.quick_add_modal_title') }}
@@ -621,6 +621,7 @@
                             <x-custom-date-picker
                                 model="quickDueDate"
                                 placeholder="Set due date"
+                                position="top"
                             />
                         </div>
 

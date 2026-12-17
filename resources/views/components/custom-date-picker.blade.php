@@ -2,7 +2,14 @@
     'model',
     'placeholder' => 'Set due date',
     'onChange' => null,
+    'position' => 'bottom',
 ])
+
+@php
+    $popoverPosition = $position === 'top'
+        ? 'bottom-full mb-2'
+        : 'top-full mt-1.5';
+@endphp
 
 <div
     x-data="{
@@ -126,20 +133,20 @@
         x-transition:leave="transition ease-in duration-75"
         x-transition:leave-start="opacity-100 scale-100"
         x-transition:leave-end="opacity-0 scale-95"
-        class="absolute left-0 mt-1.5 w-72 rounded-2xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface shadow-lg shadow-purple-500/10 p-3 z-40 space-y-3"
+        class="absolute left-0 {{ $popoverPosition }} w-[280px] sm:w-[296px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E4DFF5] dark:border-dark-border bg-white dark:bg-dark-surface shadow-lg shadow-purple-500/10 p-3 z-50 space-y-3"
     >
         {{-- Quick Shortcuts --}}
-        <div class="grid grid-cols-4 gap-1">
-            <button type="button" @click="pickOffset(0)" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
+        <div class="flex flex-wrap gap-1.5">
+            <button type="button" @click="pickOffset(0)" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
                 Today
             </button>
-            <button type="button" @click="pickOffset(1)" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
+            <button type="button" @click="pickOffset(1)" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
                 Tomorrow
             </button>
-            <button type="button" @click="pickOffset(7)" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
+            <button type="button" @click="pickOffset(7)" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium bg-[#F5F2FF] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-90 transition">
                 Next Week
             </button>
-            <button type="button" @click="pickDate('')" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#E05260] transition">
+            <button type="button" @click="pickDate('')" class="whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-medium bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-[#E05260] transition">
                 Clear
             </button>
         </div>
@@ -177,7 +184,7 @@
                         <button
                             type="button"
                             @click="pickDate(cell.ymd)"
-                            class="w-full h-8 rounded-lg text-xs tabular-nums flex items-center justify-center transition"
+                            class="w-8 h-8 mx-auto rounded-lg text-xs tabular-nums flex items-center justify-center transition"
                             :class="value === cell.ymd
                                 ? 'bg-[#7655D9] text-white font-semibold shadow-sm'
                                 : (todayYmd() === cell.ymd
