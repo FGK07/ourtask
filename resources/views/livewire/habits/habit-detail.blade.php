@@ -81,7 +81,7 @@
             {{-- Streak & Completion Summary --}}
             <div class="grid grid-cols-3 gap-2 sm:gap-3 pt-4 border-t border-light-border/70 dark:border-dark-border/70 items-stretch">
                 <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+                    <p class="leading-tight text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {{ __('ourtask.habits.current_streak') }}
                     </p>
                     <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-[#D99016] tabular-nums">
@@ -89,7 +89,7 @@
                     </p>
                 </div>
                 <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+                    <p class="leading-tight text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {{ __('ourtask.habits.best_streak') }}
                     </p>
                     <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-light-on-surface dark:text-dark-on-surface tabular-nums">
@@ -97,7 +97,7 @@
                     </p>
                 </div>
                 <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
-                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+                    <p class="leading-tight text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {{ __('ourtask.habits.completion_rate') }}
                     </p>
                     <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-[#25B987] tabular-nums">
