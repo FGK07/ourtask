@@ -505,6 +505,7 @@ return [
         'pro_plan_unlimited' => 'Pro plan unlimited',
         'free_plan_badge' => 'Free Plan (:used/:limit)',
         'longest_streak_label' => 'Longest: :count days',
+        'days_count_unit' => 'days',
         'weekly_consistency' => 'Weekly Consistency',
         'days_of_week_ratio' => ':done of 7 days',
         'my_habits' => 'My Habits',
