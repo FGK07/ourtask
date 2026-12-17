@@ -111,6 +111,7 @@ return [
         'add_subtask' => 'Tambah Sub-tugas',
         'subtask_placeholder' => 'Tambah sub-tugas...',
         'title' => 'Judul',
+        'title_label' => 'Judul',
         'description' => 'Deskripsi',
         'description_placeholder' => 'Tambahkan catatan atau detail...',
         'due_date' => 'Tenggat Waktu',
@@ -168,9 +169,9 @@ return [
         'select_project_placeholder' => 'Pilih proyek...',
         'filters' => [
             'all' => 'Semua',
-            'unprocessed' => 'Belum Diproses',
-            'processed' => 'Diproses',
-            'archived' => 'Diarsipkan',
+            'unprocessed' => 'Perlu Diatur',
+            'processed' => 'Sudah Dipindahkan',
+            'archived' => 'Arsip',
         ],
         'sort_label' => 'Urutkan:',
         'sort' => [

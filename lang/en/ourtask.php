@@ -111,6 +111,7 @@ return [
         'add_subtask' => 'Add Subtask',
         'subtask_placeholder' => 'Add a subtask...',
         'title' => 'Title',
+        'title_label' => 'Title',
         'description' => 'Description',
         'description_placeholder' => 'Add notes or details...',
         'due_date' => 'Due Date',
@@ -168,8 +169,8 @@ return [
         'select_project_placeholder' => 'Choose project...',
         'filters' => [
             'all' => 'All',
-            'unprocessed' => 'Unprocessed',
-            'processed' => 'Processed',
+            'unprocessed' => 'Needs Review',
+            'processed' => 'Organized',
             'archived' => 'Archived',
         ],
         'sort_label' => 'Sort:',
