@@ -356,13 +356,18 @@
                             $isDone = isset($completedDatesMap[$dStr]);
                             $isTod = $dStr === $localToday;
                         @endphp
-                        <span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-semibold tabular-nums {{ $isTod ? 'bg-[#7655D9] text-white' : ($isDone ? 'bg-[#25B987] text-white' : 'text-light-on-surface-muted') }}">
-                            @if($isDone && ! $isTod)
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd" /></svg>
-                            @else
-                                {{ $dayNum }}
+                        <div class="flex flex-col items-center gap-0.5">
+                            <span class="w-7 h-7 mx-auto rounded-full flex items-center justify-center text-[11px] font-semibold tabular-nums {{ $isTod ? 'bg-[#7655D9] text-white' : ($isDone ? 'bg-[#25B987] text-white' : 'text-light-on-surface-muted') }}">
+                                @if($isDone && ! $isTod)
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd" /></svg>
+                                @else
+                                    {{ $dayNum }}
+                                @endif
+                            </span>
+                            @if($isTod && $isDone)
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#25B987]"></span>
                             @endif
-                        </span>
+                        </div>
                     @endfor
                 </div>
             </article>
@@ -579,8 +584,11 @@
                 @for($pad = 0; $pad < $startPad; $pad++) <span></span> @endfor
                 @for($dayNum = 1; $dayNum <= $daysInMonth; $dayNum++)
                     @php $dStr = $calAnchor->day($dayNum)->toDateString(); $isDone = isset($completedDatesMap[$dStr]); $isTod = $dStr === $localToday; @endphp
-                    <div class="h-10 rounded-xl flex items-center justify-center text-xs font-semibold tabular-nums {{ $isTod ? 'bg-[#7655D9] text-white' : ($isDone ? 'bg-[#EDFCF5] text-[#168F69] border border-[#25B987]/40' : 'bg-light-canvas dark:bg-dark-surface-subtle text-light-on-surface-muted') }}">
-                        {{ $dayNum }}
+                    <div class="h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold tabular-nums {{ $isTod ? 'bg-[#7655D9] text-white' : ($isDone ? 'bg-[#EDFCF5] text-[#168F69] border border-[#25B987]/40' : 'bg-light-canvas dark:bg-dark-surface-subtle text-light-on-surface-muted') }}">
+                        <span class="leading-none">{{ $dayNum }}</span>
+                        @if($isDone)
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#25B987] {{ $isTod ? 'ring-1 ring-white' : '' }}"></span>
+                        @endif
                     </div>
                 @endfor
             </div>
