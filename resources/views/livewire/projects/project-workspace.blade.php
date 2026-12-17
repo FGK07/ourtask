@@ -47,55 +47,63 @@
         </div>
 
         {{-- Project Overview KPI Cards --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
                         {{ __('ourtask.projects.kpi_total') }}
                     </span>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#E6F8F2] dark:bg-[#16382E] text-[#25B987] tabular-nums">
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['total'] }}
+                    </p>
+                    <span class="whitespace-nowrap shrink-0 rounded-full bg-emerald-50 text-emerald-600 px-2 py-0.5 text-xs font-semibold dark:bg-emerald-950/40 dark:text-emerald-400 tabular-nums">
                         {{ __('ourtask.projects.overall_progress_short', ['pct' => $stats['overall_progress']]) }}
                     </span>
                 </div>
-                <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $stats['total'] }}
-                </p>
             </div>
 
-            <div class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
                         {{ __('ourtask.projects.statuses.active') }}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#25B987]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#25B987] shrink-0"></span>
                 </div>
-                <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $stats['active'] }}
-                </p>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['active'] }}
+                    </p>
+                </div>
             </div>
 
-            <div class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
                         {{ __('ourtask.projects.statuses.on_hold') }}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#D99016]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#D99016] shrink-0"></span>
                 </div>
-                <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $stats['on_hold'] }}
-                </p>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['on_hold'] }}
+                    </p>
+                </div>
             </div>
 
-            <div class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="h-full rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-4 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted whitespace-nowrap truncate">
                         {{ __('ourtask.projects.statuses.completed') }}
                     </span>
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#7655D9]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#7655D9] shrink-0"></span>
                 </div>
-                <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                    {{ $stats['completed'] }}
-                </p>
+                <div class="flex items-baseline justify-between gap-2">
+                    <p class="font-headline text-2xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ $stats['completed'] }}
+                    </p>
+                </div>
             </div>
         </div>
 

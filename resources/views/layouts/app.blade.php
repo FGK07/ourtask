@@ -17,6 +17,9 @@
               if (theme === 'system') applyTheme('system');
           });
       "
+      x-on:pageshow.window="sidebarOpen = false"
+      x-on:livewire:navigated.window="sidebarOpen = false"
+      x-on:resize.window="if (window.matchMedia('(min-width: 768px)').matches) sidebarOpen = false"
       @keydown.window.ctrl.k.prevent="$refs.globalSearch?.focus()"
       @keydown.window.meta.k.prevent="$refs.globalSearch?.focus()">
     <head>
@@ -66,10 +69,10 @@
         <div class="min-h-screen flex items-start bg-light-canvas dark:bg-dark-canvas">
             <!-- Mobile Sidebar Backdrop -->
             <div x-show="sidebarOpen"
+                 x-cloak
                  x-transition.opacity
                  @click="sidebarOpen = false"
-                 class="fixed inset-0 z-40 bg-black/40 md:hidden"
-                 style="display: none;"></div>
+                 class="fixed inset-0 z-40 bg-black/40 md:hidden"></div>
 
             <!-- Left Sidebar -->
             @include('layouts.navigation')

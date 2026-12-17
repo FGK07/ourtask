@@ -304,7 +304,7 @@ return [
         'quota_badge' => ':used / :limit Active Projects',
         'pro_unlimited_badge' => 'Pro: Unlimited Projects',
         'kpi_total' => 'Total Projects',
-        'overall_progress_short' => ':pct% Avg',
+        'overall_progress_short' => ':pct% avg',
         'all_statuses' => 'All Statuses',
         'all_priorities' => 'All Priorities',
         'priority_label' => 'Priority',
