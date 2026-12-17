@@ -265,6 +265,24 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * `timestamps`
 * *Unique Constraint:* `UNIQUE(habit_id, scheduled_local_date)`
 
+### 5.6.1 `calendar_events` & Unified Calendar
+* `id` (BIGINT UNSIGNED PK)
+* `user_id` (FK -> `users.id`, `ON DELETE CASCADE`)
+* `title` (VARCHAR 180)
+* `description` (TEXT, NULLABLE)
+* `category` (VARCHAR 32: `'event'`, `'meeting'`, `'personal'`, `'work'`, `'reminder'`, `'other'`)
+* `start_at` (DATETIME) & `end_at` (DATETIME, NULLABLE)
+* `is_all_day` (BOOLEAN, default `false`)
+* `location` (VARCHAR 255, NULLABLE)
+* `color` (VARCHAR 20, default `'#7655D9'`)
+* `recurrence_rule` (VARCHAR 32, NULLABLE) & `recurrence_end_date` (DATE, NULLABLE)
+* `reminder_minutes_before` (INT, NULLABLE)
+* `is_completed` (BOOLEAN, default `false`) & `completed_at` (TIMESTAMP, NULLABLE)
+* `timestamps`
+* *Index:* `(user_id, start_at)`, `(user_id, category)`
+* *Arsitektur 5 Sumber Terintegrasi (Single Source of Truth):* `CalendarService` menggabungkan `tasks` (jadwal via `scheduled_start_at`/`scheduled_end_at` dan deadline via `due_date`), `projects` (`due_date`), `project_milestones` (`due_date`), `habits` (ekspansi jadwal harian), dan `calendar_events` (termasuk ekspansi virtual *recurring events*) tanpa duplikasi data. Semua perubahan jadwal/drag-and-drop memperbarui entitas sumbernya langsung sesuai timezone user.
+* *Freemium:* **Free** (Weekly, Monthly, Agenda, basic Daily, basic scheduling/reminders/recurring); **Pro** (Advanced Daily View, Advanced Task Scheduling, Advanced Reminders/Recurring, External Calendar Integration, dan Advanced Calendar Insights).
+
 ### 5.7 `ai_usage` & `ai_requests`
 * **Tabel `ai_usage`:**
   * `id` (BIGINT UNSIGNED PK)

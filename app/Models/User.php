@@ -88,4 +88,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(AiActionDraft::class);
     }
+
+    public function calendarEvents(): HasMany
+    {
+        return $this->hasMany(CalendarEvent::class);
+    }
 }
