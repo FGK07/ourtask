@@ -24,6 +24,7 @@ test('quick add creates an unprocessed InboxItem and does not create a Task', fu
         ->set('quickDescription', 'Initial thought')
         ->set('quickPriority', TaskPriority::Medium->value)
         ->call('createQuickItem')
+        ->assertDispatched('inbox-count-updated', count: 1)
         ->assertDispatched('notify', type: 'success');
 
     $item = InboxItem::query()->where('title', 'Capture raw idea')->first();
@@ -177,6 +178,7 @@ test('archive and restore work without deleting data', function (): void {
         ->test(InboxWorkspace::class)
         ->call('selectItem', $item->id)
         ->call('archiveItem', $item->id)
+        ->assertDispatched('inbox-count-updated', count: 0)
         ->assertDispatched('notify', type: 'success');
 
     expect($item->refresh()->status)->toBe(InboxItemStatus::Archived)
@@ -186,6 +188,7 @@ test('archive and restore work without deleting data', function (): void {
         ->test(InboxWorkspace::class)
         ->call('selectItem', $item->id)
         ->call('restoreItem', $item->id)
+        ->assertDispatched('inbox-count-updated', count: 1)
         ->assertDispatched('notify', type: 'success');
 
     expect($item->refresh()->status)->toBe(InboxItemStatus::Unprocessed)

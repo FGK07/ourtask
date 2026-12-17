@@ -122,6 +122,7 @@ class InboxWorkspace extends Component
             $this->showQuickAddModal = false;
 
             $this->selectItem($item->id);
+            $this->dispatchInboxCount($inboxService);
             $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.captured_notice'));
         } catch (ValidationException $e) {
             $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
@@ -261,12 +262,12 @@ class InboxWorkspace extends Component
         $this->saveInspector($inboxService);
     }
 
-    public function moveToTasks(InboxConversionService $conversionService): void
+    public function moveToTasks(InboxConversionService $conversionService, InboxService $inboxService): void
     {
-        $this->convertSelectedItem($conversionService, null);
+        $this->convertSelectedItem($conversionService, $inboxService, null);
     }
 
-    public function moveToProject(InboxConversionService $conversionService): void
+    public function moveToProject(InboxConversionService $conversionService, InboxService $inboxService): void
     {
         $user = Auth::user();
 
@@ -281,7 +282,7 @@ class InboxWorkspace extends Component
                 'targetProjectId.exists' => __('ourtask.validation.project_not_found'),
             ]);
 
-            $this->convertSelectedItem($conversionService, (int) $validated['targetProjectId']);
+            $this->convertSelectedItem($conversionService, $inboxService, (int) $validated['targetProjectId']);
         } catch (ValidationException $e) {
             $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
             throw $e;
@@ -300,6 +301,7 @@ class InboxWorkspace extends Component
                 $this->hydrateInspector($archived);
             }
 
+            $this->dispatchInboxCount($inboxService);
             $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.archived_notice'));
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
@@ -318,6 +320,7 @@ class InboxWorkspace extends Component
                 $this->hydrateInspector($restored);
             }
 
+            $this->dispatchInboxCount($inboxService);
             $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.restored_notice'));
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
@@ -336,6 +339,7 @@ class InboxWorkspace extends Component
                 $this->selectedItemId = null;
             }
 
+            $this->dispatchInboxCount($inboxService);
             $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.deleted_notice'));
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
@@ -414,7 +418,7 @@ class InboxWorkspace extends Component
         ]);
     }
 
-    private function convertSelectedItem(InboxConversionService $conversionService, ?int $projectId): void
+    private function convertSelectedItem(InboxConversionService $conversionService, InboxService $inboxService, ?int $projectId): void
     {
         if ($this->selectedItemId === null) {
             return;
@@ -429,6 +433,8 @@ class InboxWorkspace extends Component
             $this->hydrateInspector($refreshed);
             $this->targetProjectId = '';
 
+            $this->dispatchInboxCount($inboxService);
+
             if ($projectId !== null) {
                 $projectName = $task->project?->name ?? '';
                 $this->dispatch('notify', type: 'success', message: __('ourtask.inbox.moved_to_project_notice', ['project' => $projectName]));
@@ -441,6 +447,12 @@ class InboxWorkspace extends Component
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
+    }
+
+    private function dispatchInboxCount(InboxService $inboxService): void
+    {
+        $counts = $inboxService->countsForUser(Auth::user());
+        $this->dispatch('inbox-count-updated', count: $counts['unprocessed'] ?? 0);
     }
 
     private function hydrateInspector(InboxItem $item): void
