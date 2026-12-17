@@ -411,14 +411,90 @@
             ];
         @endphp
 
-        <section x-data="{ draggingTaskId: null, dragOverColumn: null }"
-                 aria-label="Kanban Board View"
-                 class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-start">
+        <section
+            x-ref="kanbanBoard"
+            x-data="{
+                draggingTaskId: null,
+                dragOverColumn: null,
+                isDragging: false,
+                scrollVelocity: 0,
+                rafId: null,
+                edgeSize: 72,
+                maxSpeed: 14,
+                startDrag(taskId, event) {
+                    this.draggingTaskId = taskId;
+                    this.isDragging = true;
+                    if (event?.dataTransfer) {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', String(taskId));
+                    }
+                },
+                handlePointerMove(clientX) {
+                    if (!this.isDragging || !Number.isFinite(clientX) || clientX <= 0) {
+                        return;
+                    }
+                    const board = this.$refs.kanbanBoard;
+                    if (!board) {
+                        return;
+                    }
+                    const rect = board.getBoundingClientRect();
+                    const distLeft = clientX - rect.left;
+                    const distRight = rect.right - clientX;
+                    let velocity = 0;
+
+                    if (distLeft < this.edgeSize) {
+                        const ratio = (this.edgeSize - Math.max(0, distLeft)) / this.edgeSize;
+                        velocity = -Math.ceil(ratio * this.maxSpeed);
+                    } else if (distRight < this.edgeSize) {
+                        const ratio = (this.edgeSize - Math.max(0, distRight)) / this.edgeSize;
+                        velocity = Math.ceil(ratio * this.maxSpeed);
+                    }
+
+                    this.scrollVelocity = velocity;
+                    if (velocity !== 0 && !this.rafId) {
+                        this.rafId = requestAnimationFrame(() => this.tickScroll());
+                    } else if (velocity === 0 && this.rafId) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = null;
+                    }
+                },
+                tickScroll() {
+                    if (!this.isDragging || this.scrollVelocity === 0) {
+                        this.rafId = null;
+                        return;
+                    }
+                    this.$refs.kanbanBoard.scrollLeft += this.scrollVelocity;
+                    this.rafId = requestAnimationFrame(() => this.tickScroll());
+                },
+                stopDrag() {
+                    this.isDragging = false;
+                    this.draggingTaskId = null;
+                    this.dragOverColumn = null;
+                    this.scrollVelocity = 0;
+                    if (this.rafId) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = null;
+                    }
+                }
+            }"
+            @dragover.prevent="handlePointerMove($event.clientX)"
+            @dragenter.prevent="handlePointerMove($event.clientX)"
+            @touchmove.passive="if (isDragging && $event.touches[0]) handlePointerMove($event.touches[0].clientX)"
+            @pointermove="if (isDragging && $event.pointerType !== 'mouse') handlePointerMove($event.clientX)"
+            @dragend.window="stopDrag()"
+            @drop.window="stopDrag()"
+            @touchend.window="stopDrag()"
+            @touchcancel.window="stopDrag()"
+            @pointerup.window="stopDrag()"
+            :class="isDragging ? '' : 'snap-x snap-mandatory'"
+            aria-label="Kanban Board View"
+            class="flex overflow-x-auto gap-3 pb-4 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:pb-0 items-start"
+        >
             @foreach ($boardColumns as $colKey => $col)
-                <div @dragover.prevent="dragOverColumn = '{{ $colKey }}'"
+                <div @dragover.prevent="dragOverColumn = '{{ $colKey }}'; handlePointerMove($event.clientX)"
                      @dragleave.self="if (dragOverColumn === '{{ $colKey }}') dragOverColumn = null"
-                     @drop.prevent="const id = draggingTaskId || Number($event.dataTransfer.getData('text/plain')); dragOverColumn = null; draggingTaskId = null; if (id) $wire.moveTask(id, '{{ $colKey }}')"
-                     :class="dragOverColumn === '{{ $colKey }}' ? 'ring-2 ring-[#7655D9] bg-[#F5F2FF]/60 dark:bg-dark-lavender-card/40' : ''"
+                     @drop.prevent="const id = draggingTaskId || Number($event.dataTransfer.getData('text/plain')); stopDrag(); if (id) $wire.moveTask(id, '{{ $colKey }}')"
+                     :class="dragOverColumn === '{{ $colKey }}' ? 'ring-2 ring-[#7655D9] bg-[#F5F2FF]/70 dark:bg-dark-lavender-card/50 shadow-md' : ''"
                      class="min-w-[85vw] sm:min-w-[300px] lg:min-w-0 snap-center {{ $col['containerClass'] }} rounded-2xl p-4 flex flex-col gap-3 min-h-[240px] transition-all duration-150">
                     <div class="flex items-center justify-between px-1">
                         <div class="flex items-center gap-2">
@@ -432,8 +508,8 @@
                         @foreach ($col['tasks'] as $task)
                             <div wire:key="board-{{ $colKey }}-{{ $task->id }}"
                                  draggable="true"
-                                 @dragstart="draggingTaskId = {{ $task->id }}; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', '{{ $task->id }}')"
-                                 @dragend="draggingTaskId = null; dragOverColumn = null"
+                                 @dragstart="startDrag({{ $task->id }}, $event)"
+                                 @dragend="stopDrag()"
                                  :class="{ 'opacity-50 scale-95': draggingTaskId === {{ $task->id }} }"
                                  class="bg-light-surface dark:bg-dark-surface-subtle border border-light-border dark:border-dark-border rounded-xl p-3.5 flex flex-col gap-2.5 cursor-grab active:cursor-grabbing transition-all duration-150">
                                 <div class="flex items-start justify-between gap-2">
