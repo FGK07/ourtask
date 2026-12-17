@@ -505,6 +505,7 @@ return [
         'pro_plan_unlimited' => 'Paket Pro tanpa batas',
         'free_plan_badge' => 'Paket Free (:used/:limit)',
         'longest_streak_label' => 'Terpanjang: :count hari',
+        'days_count_unit' => 'hari',
         'weekly_consistency' => 'Konsistensi Mingguan',
         'days_of_week_ratio' => ':done dari 7 hari',
         'my_habits' => 'Kebiasaan Saya',
