@@ -18,7 +18,7 @@
             <a href="{{ route('dashboard') }}" class="flex items-center flex-1 min-w-0">
                 <img src="{{ asset('icons/OurTask Logo Horizontal.webp') }}"
                      alt="{{ __('ourtask.app_name') }}"
-                     class="h-10 sm:h-11 md:h-12 w-auto max-w-full object-contain rounded-md">
+                     class="h-10 w-auto max-w-full object-contain rounded-md">
             </a>
             <button type="button" @click="sidebarOpen = false"
                     aria-label="Close navigation"
