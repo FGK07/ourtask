@@ -13,20 +13,20 @@
         }
     }"
     x-on:theme-updated.window="applyTheme($event.detail.theme)"
-    class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6"
+    class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-10 flex flex-col gap-5 sm:gap-6"
 >
     {{-- Page Header --}}
-    <header class="flex items-start gap-3.5">
-        <span class="w-11 h-11 rounded-2xl btn-primary-gradient flex items-center justify-center shadow-sm shrink-0">
-            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <header class="flex items-center gap-3 sm:gap-3.5">
+        <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl btn-primary-gradient flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path fill-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 0 0-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 0 0-2.282.819l-.922 1.597a1.875 1.875 0 0 0 .432 2.385l.84.692c.095.078.17.229.154.43a7.598 7.598 0 0 0 0 1.139c.015.2-.059.352-.153.43l-.841.692a1.875 1.875 0 0 0-.432 2.385l.922 1.597a1.875 1.875 0 0 0 2.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.57.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 0 0 2.28-.819l.923-1.597a1.875 1.875 0 0 0-.432-2.385l-.84-.692c-.095-.078-.17-.229-.154-.43a7.614 7.614 0 0 0 0-1.139c-.016-.2.059-.352.153-.43l.84-.692c.708-.582.891-1.59.433-2.385l-.922-1.597a1.875 1.875 0 0 0-2.282-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 0 0-.985-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 0 0-1.85-1.567h-1.843ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd" />
             </svg>
         </span>
         <div class="min-w-0">
-            <h1 class="font-headline text-2xl sm:text-headline-lg text-light-on-surface dark:text-dark-on-surface leading-tight">
+            <h1 class="font-headline text-xl sm:text-2xl lg:text-3xl text-light-on-surface dark:text-dark-on-surface leading-tight">
                 {{ __('ourtask.settings.title') }}
             </h1>
-            <p class="font-body text-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">
+            <p class="font-body text-xs sm:text-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">
                 {{ __('ourtask.settings.subtitle') }}
             </p>
         </div>
@@ -47,11 +47,11 @@
 
     {{-- Mobile Horizontal Scrollable Category Pills (No Visible Scrollbar) --}}
     <nav aria-label="Settings categories mobile"
-         class="flex lg:hidden overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-1.5 pb-1 whitespace-nowrap">
+         class="flex lg:hidden overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden items-center gap-2 -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 whitespace-nowrap">
         @foreach($categories as $cat)
             <button type="button"
                     wire:click="setTab('{{ $cat['key'] }}')"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition {{ $activeTab === $cat['key'] ? 'bg-[#EDE7FF] dark:bg-[#30205F] text-[#7655D9] dark:text-[#D4C5FF]' : 'bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition {{ $activeTab === $cat['key'] ? 'bg-[#EDE7FF] dark:bg-[#30205F] text-[#7655D9] dark:text-[#D4C5FF]' : 'bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted' }}">
                 {{ $cat['label'] }}
             </button>
         @endforeach
@@ -89,7 +89,7 @@
         </nav>
 
         {{-- Right Main Content Card --}}
-        <section class="flex-1 min-w-0 w-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-5 sm:p-6 space-y-6">
+        <section class="flex-1 min-w-0 w-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 sm:p-6 space-y-5 sm:space-y-6">
 
             {{-- 1. ACCOUNT & PROFILE --}}
             @if($activeTab === 'account')
@@ -102,11 +102,11 @@
                     {{-- Avatar Upload --}}
                     <div class="flex flex-wrap items-center gap-4">
                         @if($avatarUpload)
-                            <img src="{{ $avatarUpload->temporaryUrl() }}" alt="{{ $user->name }}" class="w-16 h-16 rounded-2xl object-cover border border-light-border" />
+                            <img src="{{ $avatarUpload->temporaryUrl() }}" alt="{{ $user->name }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-light-border shrink-0" />
                         @elseif($user->avatarUrl())
-                            <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="w-16 h-16 rounded-2xl object-cover border border-light-border" />
+                            <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border border-light-border shrink-0" />
                         @else
-                            <span class="w-16 h-16 rounded-2xl btn-primary-gradient text-white flex items-center justify-center font-headline text-xl font-bold shrink-0">
+                            <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl btn-primary-gradient text-white flex items-center justify-center font-headline text-xl font-bold shrink-0">
                                 {{ strtoupper(mb_substr($user->name, 0, 1)) }}
                             </span>
                         @endif
@@ -156,9 +156,9 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
                         <span class="text-xs text-light-on-surface-muted">{{ __('ourtask.settings.member_since', ['date' => $user->created_at?->format('d M Y') ?? '—']) }}</span>
-                        <button type="submit" class="px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold text-center">
                             {{ __('ourtask.settings.save_changes') }}
                         </button>
                     </div>
@@ -250,12 +250,12 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
                         <button type="button" wire:click="resetPreferences"
-                                class="px-4 py-2 rounded-xl border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface-muted hover:text-light-on-surface transition">
+                                class="w-full sm:w-auto px-4 py-2 rounded-xl border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface-muted hover:text-light-on-surface transition text-center">
                             {{ __('ourtask.settings.reset_preferences') }}
                         </button>
-                        <button type="submit" class="px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold text-center">
                             {{ __('ourtask.settings.save_changes') }}
                         </button>
                     </div>
@@ -285,7 +285,7 @@
                     @endforeach
 
                     <div class="flex justify-end pt-2">
-                        <button type="submit" class="px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold">
+                        <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl btn-primary-gradient text-xs font-semibold text-center">
                             {{ __('ourtask.settings.save_changes') }}
                         </button>
                     </div>
