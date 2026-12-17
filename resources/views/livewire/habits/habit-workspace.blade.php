@@ -117,12 +117,12 @@
     <section class="flex flex-col gap-3 lg:hidden" aria-label="Habit metrics mobile">
         <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl p-4 flex items-center gap-4">
             @php $ringDash = round(($todayProgressPct / 100) * 150.8, 1); @endphp
-            <div class="relative w-14 h-14 sm:w-16 sm:h-16 aspect-square shrink-0 flex items-center justify-center">
+            <div class="relative w-12 h-12 aspect-square shrink-0 flex items-center justify-center">
                 <svg class="w-full h-full -rotate-90 block" viewBox="0 0 60 60" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" class="text-light-surface-subtle dark:text-dark-surface-subtle" stroke-width="5"></circle>
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="#25B987" stroke-width="5" stroke-dasharray="{{ $ringDash }} 150.8" stroke-linecap="round"></circle>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" class="text-light-surface-subtle dark:text-dark-surface-subtle" stroke-width="4"></circle>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#25B987" stroke-width="4" stroke-dasharray="{{ $ringDash }} 150.8" stroke-linecap="round"></circle>
                 </svg>
-                <span class="absolute {{ $todayProgressPct === 100 ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]' }} font-bold leading-none tracking-tight text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $todayProgressPct }}%</span>
+                <span class="absolute text-xs font-bold leading-none tracking-tight text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $todayProgressPct }}%</span>
             </div>
             <div class="min-w-0">
                 <h2 class="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.habits.todays_progress') }}</h2>
@@ -164,12 +164,12 @@
         {{-- KPI 1: Today's Progress --}}
         <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-4 flex items-center gap-3.5">
             @php $ringDash = round(($todayProgressPct / 100) * 150.8, 1); @endphp
-            <div class="relative w-14 h-14 sm:w-16 sm:h-16 aspect-square shrink-0 flex items-center justify-center">
+            <div class="relative w-12 h-12 aspect-square shrink-0 flex items-center justify-center">
                 <svg class="w-full h-full -rotate-90 block" viewBox="0 0 60 60" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" class="text-light-surface-subtle dark:text-dark-surface-subtle" stroke-width="5"></circle>
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="#25B987" stroke-width="5" stroke-dasharray="{{ $ringDash }} 150.8" stroke-linecap="round"></circle>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="currentColor" class="text-light-surface-subtle dark:text-dark-surface-subtle" stroke-width="4"></circle>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#25B987" stroke-width="4" stroke-dasharray="{{ $ringDash }} 150.8" stroke-linecap="round"></circle>
                 </svg>
-                <span class="absolute {{ $todayProgressPct === 100 ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]' }} font-bold leading-none tracking-tight text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $todayProgressPct }}%</span>
+                <span class="absolute text-xs font-bold leading-none tracking-tight text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $todayProgressPct }}%</span>
             </div>
             <div class="min-w-0">
                 <p class="text-xs font-semibold text-light-on-surface-muted truncate">{{ __('ourtask.habits.todays_progress') }}</p>
