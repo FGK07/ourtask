@@ -8,6 +8,7 @@
     x-data="{
         historyDrawerOpen: false,
         draftInput: $wire.entangle('prompt'),
+        pendingPrompt: '',
         isSending: false,
         init() {
             this.scrollToBottom();
@@ -28,6 +29,7 @@
             if (!text) {
                 return;
             }
+            this.pendingPrompt = text;
             this.draftInput = '';
             this.isSending = true;
             this.scrollToBottom();
@@ -35,11 +37,12 @@
                 await this.$wire.generate(text);
             } finally {
                 this.isSending = false;
+                this.pendingPrompt = '';
                 this.scrollToBottom();
             }
         }
     }"
-    @ai-generate-finished.window="isSending = false; if ($event.detail?.restorePrompt) { draftInput = $event.detail.restorePrompt; } scrollToBottom();"
+    @ai-generate-finished.window="isSending = false; pendingPrompt = ''; if ($event.detail?.restorePrompt) { draftInput = $event.detail.restorePrompt; } scrollToBottom();"
     @ai-session-switched.window="historyDrawerOpen = false; scrollToBottom();"
     class="h-[calc(100dvh-130px)] min-h-[500px] flex flex-col lg:grid lg:grid-cols-[280px_minmax(0,1fr)] gap-4"
 >
@@ -177,7 +180,7 @@
         {{-- Scrollable Messages Stream --}}
         <div x-ref="chatStream" class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-4">
             @if(empty($chatHistory) && $unlinkedDrafts->isEmpty())
-                <div class="h-full flex flex-col items-center justify-center text-center py-6 px-2 space-y-5">
+                <div x-show="!(isSending && pendingPrompt)" class="h-full flex flex-col items-center justify-center text-center py-6 px-2 space-y-5">
                     <div class="w-12 h-12 rounded-2xl bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] flex items-center justify-center">
                         <x-icon name="auto_awesome" class="w-6 h-6" />
                     </div>
@@ -288,6 +291,27 @@
                     </div>
                 @endforeach
             @endif
+
+            {{-- Optimistic User Bubble + AI Thinking Indicator --}}
+            <template x-if="isSending && pendingPrompt">
+                <div class="space-y-4">
+                    <div class="flex justify-end">
+                        <div class="min-w-0 max-w-full sm:max-w-[85%] overflow-hidden break-words rounded-2xl px-3.5 py-2.5 text-sm bg-[#7655D9] text-white">
+                            <p class="whitespace-pre-line leading-relaxed" x-text="pendingPrompt"></p>
+                        </div>
+                    </div>
+                    <div class="flex justify-start">
+                        <div class="min-w-0 max-w-full sm:max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted border border-light-border/60 dark:border-dark-border/60 flex items-center gap-2">
+                            <span class="flex items-center gap-1" aria-hidden="true">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#7655D9] animate-bounce [animation-delay:-0.3s]"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#7655D9] animate-bounce [animation-delay:-0.15s]"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#7655D9] animate-bounce"></span>
+                            </span>
+                            <span class="text-xs font-medium">{{ __('ourtask.ai.generating') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </template>
         </div>
 
         {{-- Pinned Input Composer --}}
@@ -305,8 +329,14 @@
                 <button type="submit"
                         :disabled="isSending"
                         aria-label="{{ __('ourtask.ai.generate_btn') }}"
-                        class="w-10 h-10 rounded-full btn-primary-gradient flex items-center justify-center shrink-0 disabled:opacity-50 shadow-sm">
-                    <x-icon name="send" class="w-4 h-4" />
+                        class="w-10 h-10 rounded-full btn-primary-gradient flex items-center justify-center shrink-0 disabled:opacity-70 shadow-sm">
+                    <svg x-show="!isSending" class="w-5 h-5 text-white translate-x-[0.5px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3.478 2.404a.75.75 0 0 0-.926.941l2.432 7.905H13.5a.75.75 0 0 1 0 1.5H4.984l-2.432 7.905a.75.75 0 0 0 .926.94 60.519 60.519 0 0 0 18.445-8.986.75.75 0 0 0 0-1.218A60.517 60.517 0 0 0 3.478 2.404Z" />
+                    </svg>
+                    <svg x-cloak x-show="isSending" class="w-4 h-4 text-white animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z"></path>
+                    </svg>
                 </button>
             </div>
         </form>
