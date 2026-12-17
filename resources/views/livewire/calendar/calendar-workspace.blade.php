@@ -319,8 +319,8 @@
                                 <div
                                     @dragover.prevent
                                     @drop.prevent="dropOnDate('{{ $cell['date'] }}')"
-                                    wire:click="selectDate('{{ $cell['date'] }}')"
-                                    class="min-h-[92px] rounded-xl border p-1.5 cursor-pointer transition {{ $cell['is_selected'] ? 'border-[#7655D9] bg-[#F5F2FF]/50 dark:bg-[#2A2247]/40' : ($cell['in_month'] ? 'border-light-border/70 dark:border-dark-border/70 hover:border-[#B69BFF]' : 'border-transparent opacity-45') }}"
+                                    wire:click="openDayModal('{{ $cell['date'] }}')"
+                                    class="min-h-[92px] rounded-xl border p-1.5 cursor-pointer transition {{ $cell['is_selected'] ? 'border-[#7655D9] bg-[#F5F2FF]/50 dark:bg-[#2A2247]/40' : ($cell['in_month'] ? 'border-light-border/70 dark:border-dark-border/70 hover:border-[#7655D9]/50' : 'border-transparent opacity-45 hover:border-[#7655D9]/50') }}"
                                 >
                                     <div class="flex items-center justify-between">
                                         <span class="text-xs font-bold tabular-nums {{ $cell['is_selected'] ? 'text-[#7655D9] dark:text-[#D4C5FF]' : 'text-light-on-surface dark:text-dark-on-surface' }}">
@@ -343,9 +343,11 @@
                                             </div>
                                         @endforeach
                                         @if(count($cell['items']) > 2)
-                                            <span class="block text-[10px] font-medium text-light-on-surface-muted px-1">
+                                            <button type="button"
+                                                    wire:click.stop="openDayModal('{{ $cell['date'] }}')"
+                                                    class="block w-full text-left text-[10px] font-semibold text-[#7655D9] dark:text-[#D4C5FF] hover:underline px-1 cursor-pointer">
                                                 +{{ count($cell['items']) - 2 }} {{ __('ourtask.calendar.more_items') }}
-                                            </span>
+                                            </button>
                                         @endif
                                     </div>
                                 </div>
@@ -757,6 +759,85 @@
                         </a>
                     @endif
                 </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Day Detail Pop-up Modal (Month View Date / +X more) --}}
+    @if($showDayModal)
+        @php
+            $dayModalDateLabel = \Carbon\CarbonImmutable::parse($selectedDate)->translatedFormat('D, d M Y');
+        @endphp
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
+             role="dialog" aria-modal="true"
+             wire:click.self="$set('showDayModal', false)">
+            <div class="w-full max-w-md mx-4 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-xl p-5 space-y-4">
+                <header class="flex items-center justify-between gap-3 pb-2 border-b border-light-border/60 dark:border-dark-border/60">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h3 class="font-headline text-base font-bold text-light-on-surface dark:text-dark-on-surface truncate">
+                            {{ $dayModalDateLabel }}
+                        </h3>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums shrink-0">
+                            {{ $dayItems->count() }}
+                        </span>
+                    </div>
+                    <button type="button"
+                            wire:click="$set('showDayModal', false)"
+                            aria-label="{{ __('ourtask.actions.close') }}"
+                            class="w-8 h-8 rounded-lg flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle">
+                        <x-icon name="close" class="w-4 h-4" />
+                    </button>
+                </header>
+
+                <div class="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
+                    @forelse($dayItems as $item)
+                        <div class="p-3 rounded-xl border border-light-border/70 dark:border-dark-border/70 bg-light-canvas/60 dark:bg-dark-surface-subtle/60 flex items-start gap-2.5">
+                            @if(in_array($item['source'], ['task', 'habit', 'event'], true))
+                                <button type="button"
+                                        wire:click="{{ $item['source'] === 'task' ? 'toggleTask('.$item['source_id'].')' : ($item['source'] === 'habit' ? 'toggleHabit('.$item['source_id'].')' : 'toggleEvent('.$item['source_id'].')') }}"
+                                        class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 {{ $item['is_completed'] ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-slate-400 bg-white dark:bg-dark-surface' }}">
+                                    @if($item['is_completed'])<x-icon name="check" class="w-3 h-3" />@endif
+                                </button>
+                            @else
+                                <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $item['color'] }};"></span>
+                            @endif
+
+                            <button type="button"
+                                    wire:click="$set('showDayModal', false); openItemDetail('{{ $item['source'] }}', {{ $item['source_id'] }}, '{{ $item['date'] }}')"
+                                    class="text-left flex-1 min-w-0">
+                                <p class="text-xs font-semibold break-words {{ $item['is_completed'] ? 'line-through opacity-60' : 'text-light-on-surface dark:text-dark-on-surface' }}">
+                                    {{ $item['title'] }}
+                                </p>
+                                <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-light-on-surface-muted">
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style="background-color: {{ $item['color'] }};">
+                                        {{ $item['source_label'] }}
+                                    </span>
+                                    @if($item['start_time'])
+                                        <span class="tabular-nums">{{ $item['start_time'] }}@if($item['end_time']) – {{ $item['end_time'] }}@endif</span>
+                                    @endif
+                                </div>
+                            </button>
+                        </div>
+                    @empty
+                        <p class="py-6 text-center text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            {{ __('ourtask.calendar.empty_day') }}
+                        </p>
+                    @endforelse
+                </div>
+
+                <footer class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-border/60 dark:border-dark-border/60">
+                    <button type="button"
+                            wire:click="$set('showDayModal', false); openAddModal('{{ $selectedDate }}')"
+                            class="px-4 py-2 rounded-xl btn-primary-gradient text-xs font-semibold inline-flex items-center gap-1.5">
+                        <x-icon name="add" class="w-4 h-4" />
+                        <span>{{ __('ourtask.calendar.quick_add_event') }}</span>
+                    </button>
+                    <button type="button"
+                            wire:click="$set('showDayModal', false)"
+                            class="px-4 py-2 rounded-xl border border-light-border dark:border-dark-border text-xs font-semibold text-light-on-surface-muted hover:text-light-on-surface">
+                        {{ __('ourtask.actions.close') }}
+                    </button>
+                </footer>
             </div>
         </div>
     @endif

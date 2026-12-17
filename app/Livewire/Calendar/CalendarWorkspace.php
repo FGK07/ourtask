@@ -40,6 +40,8 @@ class CalendarWorkspace extends Component
 
     public string $selectedDate = '';
 
+    public bool $showDayModal = false;
+
     public int $miniMonthYear = 2026;
 
     public int $miniMonth = 12;
@@ -171,6 +173,12 @@ class CalendarWorkspace extends Component
         $this->selectedDate = $parsed->toDateString();
         $this->miniMonthYear = $parsed->year;
         $this->miniMonth = $parsed->month;
+    }
+
+    public function openDayModal(string $date): void
+    {
+        $this->selectDate($date);
+        $this->showDayModal = true;
     }
 
     public function previousPeriod(): void
