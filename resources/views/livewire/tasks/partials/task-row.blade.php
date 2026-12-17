@@ -1,155 +1,172 @@
 @php
     $isCompleted = $task->isCompleted();
-    $isEditing = $editingTaskId === $task->id;
-    $showSub = $expandedSubtasks[$task->id] ?? $task->subtasks->isNotEmpty();
+    $isSelectedBulk = in_array($task->id, $selectedTaskIds ?? [], true);
+    $showSub = $expandedSubtasks[$task->id] ?? false;
+    $subProgress = $task->subtaskProgress();
+    $labels = is_array($task->labels) ? $task->labels : [];
+
     $priorityColors = [
-        'high' => 'bg-danger-bg text-danger-text',
-        'medium' => 'bg-warning-bg text-warning-text',
-        'low' => 'bg-info-bg text-info-text',
+        'urgent' => 'bg-[#FFE5E8] dark:bg-[#4A1820] text-[#D12C3E] dark:text-[#FF8A96] ring-1 ring-[#D12C3E]/20',
+        'high' => 'bg-[#FFF0F1] dark:bg-[#3D1B22] text-[#E05260]',
+        'medium' => 'bg-[#FFF8EB] dark:bg-[#3B2E17] text-[#D99016]',
+        'low' => 'bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]',
         'none' => 'hidden',
     ];
+
+    $statusColors = [
+        'todo' => 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted',
+        'in_progress' => 'bg-info-bg text-info-text',
+        'completed' => 'bg-[#E6F8F2] dark:bg-[#16382E] text-[#25B987]',
+    ];
+
+    $deleteConfirmMsg = $task->project_id !== null
+        ? __('ourtask.tasks.delete_project_task_confirm', ['project' => $task->project?->name ?? ''])
+        : __('ourtask.tasks.delete_confirm');
 @endphp
 
 <div wire:key="task-row-{{ $task->id }}"
-     class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg hover:bg-light-lavender-card/50 dark:hover:bg-dark-lavender-card/40 transition-colors duration-state-change">
-    <div class="flex items-start gap-gutter-md">
-        <!-- Complete / Reopen Toggle -->
+     class="group rounded-xl bg-light-surface dark:bg-dark-surface border {{ $isSelectedBulk ? 'border-[#7655D9] ring-1 ring-[#7655D9]/30' : 'border-light-border dark:border-dark-border' }} p-3.5 sm:p-4 hover:border-[#D4C5FF] dark:hover:border-[#5033A9] transition-colors duration-150">
+    <div class="flex items-start gap-2.5 sm:gap-3">
+        {{-- Bulk Selection Checkbox (square, visible on hover / select mode / when any item selected) --}}
+        <div
+            class="mt-1 shrink-0 transition-opacity duration-150"
+            :class="(selectMode || {{ count($selectedTaskIds ?? []) > 0 ? 'true' : 'false' }}) ? 'opacity-100' : 'opacity-0 pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto'"
+            x-show="selectMode || {{ count($selectedTaskIds ?? []) > 0 ? 'true' : 'false' }} || window.innerWidth >= 640"
+        >
+            <input
+                type="checkbox"
+                wire:click="toggleSelectTask({{ $task->id }})"
+                @checked($isSelectedBulk)
+                aria-label="{{ __('ourtask.tasks.select_task') }}"
+                class="w-4 h-4 rounded-md border-light-border dark:border-dark-border text-[#7655D9] focus:ring-[#7655D9] cursor-pointer"
+            >
+        </div>
+
+        {{-- Complete / Reopen Toggle (circular) --}}
         <button type="button"
                 wire:click="toggleComplete({{ $task->id }})"
                 wire:loading.attr="disabled"
                 wire:target="toggleComplete({{ $task->id }})"
                 aria-label="{{ $isCompleted ? __('ourtask.tasks.reopen') : __('ourtask.tasks.complete') }}"
-                class="mt-0.5 w-5 h-5 rounded-sm border flex items-center justify-center transition-colors duration-state-change disabled:opacity-50 {{ $isCompleted ? 'bg-accent-emerald border-accent-emerald text-white' : 'border-light-border dark:border-dark-border hover:border-brand-purple' }}">
+                class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 {{ $isCompleted ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-[#CFC9E8] dark:border-dark-border hover:border-[#7655D9]' }}">
             @if($isCompleted)
                 <x-icon name="check" class="w-3.5 h-3.5" />
             @endif
         </button>
 
-        <!-- Task Content -->
+        {{-- Task Content --}}
         <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-col min-w-0">
-                    <a href="{{ route('tasks.show', $task) }}"
-                       class="font-label text-label-lg hover:text-brand-purple dark:hover:text-dark-primary transition-colors {{ $isCompleted ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted' : 'text-light-on-surface dark:text-dark-on-surface' }}">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <button
+                        type="button"
+                        wire:click="openDetail({{ $task->id }})"
+                        class="text-left font-label text-sm sm:text-[15px] font-semibold break-words hover:text-[#7655D9] dark:hover:text-[#D4C5FF] transition-colors {{ $isCompleted ? 'line-through text-light-on-surface-muted dark:text-dark-on-surface-muted' : 'text-light-on-surface dark:text-dark-on-surface' }}"
+                    >
                         {{ $task->title }}
-                    </a>
-                    @if($task->project)
-                        <a href="{{ route('projects.show', $task->project) }}"
-                           class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-brand-purple mt-0.5">
-                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $task->project->color }}"></span>
-                            <span>{{ $task->project->name }}</span>
-                        </a>
+                    </button>
+
+                    @if($task->description)
+                        <p class="mt-0.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted line-clamp-2 break-words">
+                            {{ $task->description }}
+                        </p>
                     @endif
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                    @if($task->priority->value !== 'none')
-                        <span class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full font-label text-label-md {{ $priorityColors[$task->priority->value] ?? '' }}">
-                            @if($task->priority->value === 'high')
-                                <x-icon name="local_fire_department" class="w-3.5 h-3.5" />
-                            @endif
-                            <span>{{ __('ourtask.tasks.priorities.' . $task->priority->value) }}</span>
-                        </span>
-                    @endif
-
-                    @if($task->due_date)
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-body-sm tabular-nums">
-                            <x-icon name="calendar_today" class="w-3.5 h-3.5" />
-                            <span>{{ $task->due_date->format('Y-m-d') }}</span>
-                        </span>
-                    @endif
-
+                {{-- Quick Action Buttons --}}
+                <div class="flex items-center gap-1 shrink-0 self-end sm:self-start">
                     <button type="button"
                             wire:click="toggleSubtasks({{ $task->id }})"
-                            class="px-2 py-1 rounded-md font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors">
-                        {{ __('ourtask.tasks.subtasks') }} ({{ $task->subtasks->count() }})
+                            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors">
+                        {{ __('ourtask.tasks.subtasks') }} ({{ $subProgress['completed'] }}/{{ $subProgress['total'] }})
                     </button>
                     <button type="button"
-                            wire:click="{{ $isEditing ? 'cancelEdit' : 'startEdit(' . $task->id . ')' }}"
-                            class="px-2 py-1 rounded-md font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors">
-                        {{ __('ourtask.tasks.edit_task') }}
+                            wire:click="openDetail({{ $task->id }})"
+                            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#7655D9] dark:text-[#D4C5FF] hover:bg-[#F4F2FC] dark:hover:bg-[#2A2247] transition-colors">
+                        {{ __('ourtask.tasks.details') }}
                     </button>
                     <button type="button"
                             wire:click="deleteTask({{ $task->id }})"
+                            wire:confirm="{{ $deleteConfirmMsg }}"
                             wire:loading.attr="disabled"
                             wire:target="deleteTask({{ $task->id }})"
-                            class="px-2 py-1 rounded-md font-label text-label-md text-danger-text hover:bg-danger-bg dark:hover:bg-danger-text/15 disabled:opacity-50 transition-colors">
+                            class="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#E05260] hover:bg-[#FFF0F1] dark:hover:bg-[#3D1B22] disabled:opacity-50 transition-colors">
                         {{ __('ourtask.tasks.delete') }}
                     </button>
                 </div>
             </div>
 
-            @if($task->description)
-                <p class="mt-1 font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted line-clamp-2">{{ $task->description }}</p>
-            @endif
+            {{-- Metadata Badges --}}
+            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                @if(!$isCompleted)
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $statusColors[$task->status->value] ?? $statusColors['todo'] }}">
+                        {{ __('ourtask.tasks.statuses.' . $task->status->value) }}
+                    </span>
+                @endif
 
-            <!-- Inline Edit Form -->
-            @if($isEditing)
-                <div class="mt-4 pt-4 border-t border-light-border dark:border-dark-border">
-                    <form wire:submit="updateTask" class="space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="sm:col-span-2">
-                                <input type="text" wire:model="editTitle" required maxlength="255"
-                                       class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-md">
-                            </div>
-                            <div class="sm:col-span-2">
-                                <textarea wire:model="editDescription" rows="2" placeholder="{{ __('ourtask.tasks.description_placeholder') }}"
-                                          class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-md"></textarea>
-                            </div>
-                            <div>
-                                <label class="block font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mb-1">{{ __('ourtask.tasks.due_date') }}</label>
-                                <input type="date" wire:model="editDueDate"
-                                       class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                            </div>
-                            <div>
-                                <label class="block font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mb-1">{{ __('ourtask.tasks.priority') }}</label>
-                                <select wire:model="editPriority" class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                    @foreach(\App\Enums\TaskPriority::cases() as $priority)
-                                        <option value="{{ $priority->value }}">{{ __('ourtask.tasks.priorities.' . $priority->value) }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mb-1">{{ __('ourtask.tasks.status') }}</label>
-                                <select wire:model="editStatus" class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                    @foreach(\App\Enums\TaskStatus::cases() as $status)
-                                        <option value="{{ $status->value }}">{{ __('ourtask.tasks.statuses.' . $status->value) }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted mb-1">{{ __('ourtask.tasks.project') }}</label>
-                                <select wire:model="editProjectId" class="w-full rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm">
-                                    <option value="">{{ __('ourtask.tasks.inbox_option') }}</option>
-                                    @foreach($activeProjects as $proj)
-                                        <option value="{{ $proj->id }}">{{ $proj->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="flex justify-end gap-2">
-                            <x-secondary-button wire:click="cancelEdit">
-                                {{ __('ourtask.tasks.cancel') }}
-                            </x-secondary-button>
-                            <x-primary-button type="submit" wire:loading.attr="disabled" wire:target="updateTask">
-                                {{ __('ourtask.tasks.save_changes') }}
-                            </x-primary-button>
-                        </div>
-                    </form>
-                </div>
-            @endif
+                @if($task->priority->value !== 'none')
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $priorityColors[$task->priority->value] ?? '' }}">
+                        {{ __('ourtask.tasks.priorities.' . $task->priority->value) }}
+                    </span>
+                @endif
 
-            <!-- 1-Level Subtasks Section -->
+                @if($task->scheduled_date && $task->scheduled_date?->toDateString() !== $task->due_date?->toDateString())
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] tabular-nums">
+                        <x-icon name="schedule" class="w-3 h-3" />
+                        <span>{{ $task->scheduled_date->format('d M') }}</span>
+                    </span>
+                @endif
+
+                @if($task->due_date)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                        <x-icon name="calendar_today" class="w-3 h-3" />
+                        <span>{{ $task->due_date->format('d M Y') }}</span>
+                    </span>
+                @endif
+
+                @if($task->project)
+                    <a href="{{ route('projects.show', $task->project) }}"
+                       title="{{ $task->project->name }}"
+                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-[#7655D9]">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $task->project->color }}"></span>
+                        <span class="max-w-[260px] sm:max-w-[320px] truncate">{{ $task->project->name }}</span>
+                    </a>
+                @endif
+
+                @if($subProgress['total'] > 0)
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums bg-[#E6F8F2] dark:bg-[#16382E] text-[#25B987]">
+                        <span>{{ $subProgress['completed'] }}/{{ $subProgress['total'] }}</span>
+                    </span>
+                @endif
+
+                @if($task->isRecurring())
+                    <span title="{{ __('ourtask.tasks.recurrence.' . $task->recurrence_rule->value) }}"
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M4.755 10.059a7.5 7.5 0 0 1 12.548-3.364l1.903 1.903h-3.183a.75.75 0 1 0 0 1.5h4.992a.75.75 0 0 0 .75-.75V4.356a.75.75 0 0 0-1.5 0v3.18l-1.9-1.9A9 9 0 0 0 3.306 9.67a.75.75 0 1 0 1.45.388Zm15.408 3.352a.75.75 0 0 0-.919.53 7.5 7.5 0 0 1-12.548 3.364l-1.902-1.903h3.183a.75.75 0 0 0 0-1.5H2.984a.75.75 0 0 0-.75.75v4.992a.75.75 0 0 0 1.5 0v-3.18l1.9 1.9a9 9 0 0 0 15.059-4.035.75.75 0 0 0-.53-.918Z" clip-rule="evenodd" />
+                        </svg>
+                        <span>{{ __('ourtask.tasks.recurrence.' . $task->recurrence_rule->value) }}</span>
+                    </span>
+                @endif
+
+                @foreach(array_slice($labels, 0, 3) as $label)
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]">
+                        #{{ $label }}
+                    </span>
+                @endforeach
+            </div>
+
+            {{-- 1-Level Subtasks Section --}}
             @if($showSub)
-                <div class="mt-3 pl-4 border-l-2 border-light-border dark:border-dark-border space-y-2">
+                <div class="mt-3 pl-3 sm:pl-4 border-l-2 border-light-border dark:border-dark-border space-y-2">
                     @foreach($task->subtasks as $subtask)
-                        <div wire:key="subtask-{{ $subtask->id }}" class="flex items-center justify-between gap-2 py-1 text-body-sm">
+                        <div wire:key="subtask-{{ $subtask->id }}" class="flex items-center justify-between gap-2 py-1 text-xs">
                             <div class="flex items-center gap-2 min-w-0">
                                 <button type="button"
                                         wire:click="toggleSubtaskComplete({{ $subtask->id }})"
                                         wire:loading.attr="disabled"
                                         wire:target="toggleSubtaskComplete({{ $subtask->id }})"
-                                        class="w-4 h-4 rounded-sm border flex items-center justify-center disabled:opacity-50 {{ $subtask->isCompleted() ? 'bg-accent-emerald border-accent-emerald text-white' : 'border-light-border dark:border-dark-border hover:border-brand-purple' }}">
+                                        class="w-4 h-4 rounded border flex items-center justify-center shrink-0 disabled:opacity-50 {{ $subtask->isCompleted() ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
                                     @if($subtask->isCompleted())
                                         <x-icon name="check" class="w-2.5 h-2.5" />
                                     @endif
@@ -162,24 +179,24 @@
                                     wire:click="deleteSubtask({{ $subtask->id }})"
                                     wire:loading.attr="disabled"
                                     wire:target="deleteSubtask({{ $subtask->id }})"
-                                    class="font-label text-label-sm text-danger-text hover:underline disabled:opacity-50">
+                                    class="text-[11px] font-semibold text-[#E05260] hover:underline disabled:opacity-50 shrink-0">
                                 {{ __('ourtask.tasks.delete') }}
                             </button>
                         </div>
                     @endforeach
 
-                    <!-- Quick Add Subtask -->
+                    {{-- Quick Add Subtask --}}
                     <form wire:submit="addSubtask({{ $task->id }})" class="flex items-center gap-2 pt-1">
                         <input type="text"
                                wire:model="subtaskTitles.{{ $task->id }}"
                                required
                                maxlength="255"
                                placeholder="{{ __('ourtask.tasks.subtask_placeholder') }}"
-                               class="flex-1 rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-body-sm py-1.5">
+                               class="flex-1 min-w-0 rounded-lg border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface text-xs py-1.5 px-2.5">
                         <button type="submit"
                                 wire:loading.attr="disabled"
                                 wire:target="addSubtask({{ $task->id }})"
-                                class="px-3 py-1.5 rounded-lg font-label text-label-md bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary hover:opacity-80 disabled:opacity-50">
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF] hover:opacity-80 disabled:opacity-50 shrink-0">
                             {{ __('ourtask.tasks.add_subtask') }}
                         </button>
                     </form>

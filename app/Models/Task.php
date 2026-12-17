@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\TaskPriority;
+use App\Enums\TaskRecurrence;
 use App\Enums\TaskStatus;
 use App\Models\Concerns\BelongsToUser;
 use App\Models\Scopes\UserScope;
@@ -17,7 +18,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[ScopedBy([UserScope::class])]
-#[Fillable(['project_id', 'parent_task_id', 'title', 'description', 'status', 'priority', 'due_date', 'completed_at'])]
+#[Fillable([
+    'project_id',
+    'parent_task_id',
+    'title',
+    'description',
+    'notes',
+    'labels',
+    'status',
+    'priority',
+    'scheduled_date',
+    'due_date',
+    'recurrence_rule',
+    'completed_at',
+    'status_changed_at',
+])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -33,8 +48,12 @@ class Task extends Model
         return [
             'status' => TaskStatus::class,
             'priority' => TaskPriority::class,
+            'labels' => 'array',
+            'scheduled_date' => 'date',
             'due_date' => 'date',
+            'recurrence_rule' => TaskRecurrence::class,
             'completed_at' => 'datetime',
+            'status_changed_at' => 'datetime',
         ];
     }
 
@@ -82,5 +101,35 @@ class Task extends Model
     public function isSubtask(): bool
     {
         return $this->parent_task_id !== null;
+    }
+
+    /**
+     * Determine whether this task has an active recurrence rule.
+     */
+    public function isRecurring(): bool
+    {
+        return $this->recurrence_rule !== null && $this->recurrence_rule !== TaskRecurrence::None;
+    }
+
+    /**
+     * Calculate 1-level subtask completion progress.
+     *
+     * @return array{completed: int, total: int, percent: int}
+     */
+    public function subtaskProgress(): array
+    {
+        $subtasks = $this->relationLoaded('subtasks')
+            ? $this->subtasks
+            : $this->subtasks()->get();
+
+        $total = $subtasks->count();
+        $completed = $subtasks->where('status', TaskStatus::Completed)->count();
+        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
+
+        return [
+            'completed' => $completed,
+            'total' => $total,
+            'percent' => $percent,
+        ];
     }
 }
