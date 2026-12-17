@@ -59,6 +59,11 @@ class User extends Authenticatable
         return $this->hasMany(Task::class);
     }
 
+    public function inboxItems(): HasMany
+    {
+        return $this->hasMany(InboxItem::class);
+    }
+
     public function habits(): HasMany
     {
         return $this->hasMany(Habit::class);

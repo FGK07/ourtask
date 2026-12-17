@@ -3,7 +3,7 @@
         ? Auth::user()->projects()->where('status', \App\Enums\ProjectStatus::Active)->orderBy('name')->get()
         : collect());
     $sidebarInboxCount = $inboxCount ?? (Auth::check()
-        ? \App\Models\Task::query()->whereNull('parent_task_id')->whereNull('project_id')->where('status', '!=', \App\Enums\TaskStatus::Completed)->count()
+        ? \App\Models\InboxItem::query()->where('status', \App\Enums\InboxItemStatus::Unprocessed)->count()
         : 0);
     $isFreeUser = Auth::check() && (Auth::user()->plan?->value ?? 'free') === 'free';
     $navActive = 'bg-[#EDE7FF] dark:bg-dark-lavender-card text-[#7655D9] dark:text-dark-primary font-semibold';
@@ -45,11 +45,15 @@
                     <x-icon name="inbox" class="w-5 h-5" />
                     <span>{{ __('ourtask.nav.inbox') }}</span>
                 </span>
-                @if($sidebarInboxCount > 0)
-                    <span role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-gutter-xs rounded-full bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary font-label text-label-md tabular-nums">
-                        {{ $sidebarInboxCount }}
-                    </span>
-                @endif
+                <span x-data="{ count: {{ (int) $sidebarInboxCount }} }"
+                      @inbox-count-updated.window="count = $event.detail.count"
+                      x-show="count > 0"
+                      x-cloak
+                      x-text="count"
+                      role="status"
+                      class="inline-flex items-center justify-center min-w-6 h-6 px-gutter-xs rounded-full bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary font-label text-label-md tabular-nums">
+                    {{ $sidebarInboxCount }}
+                </span>
             </a>
 
             <!-- Tasks -->

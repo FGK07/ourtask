@@ -55,7 +55,8 @@ AI Coding Agent **wajib** mematuhi batasan teknis dan memanfaatkan standar moder
 
 ### 2.2 Folder & Code Organization Pattern
 * **Thin Controllers, Fat Services:** Logika bisnis kompleks wajib ditempatkan di dalam `app/Services/`:
-  * `App\Services\TaskViewService` (query *Inbox*, *Today*, *Upcoming*, *All Tasks* berbasis timezone).
+  * `App\Services\InboxService` & `App\Services\InboxConversionService` (manajemen entitas `inbox_items` terpisah dengan prinsip *Capture First, Organize Later* serta konversi atomik satu kali ke `tasks`).
+  * `App\Services\TaskViewService` (query *Today*, *Upcoming*, *All Tasks* berbasis timezone).
   * `App\Services\HabitStreakService` (kalkulasi *current streak*, *best streak*, dan status kalender).
   * `App\Services\Ai\AiGatewayService` (orkestrasi kuota, *rate limit*, konteks minimal, dan penyimpanan ke `ai_action_drafts`).
 * **Socialite Controller (`App\Http\Controllers\Auth\SocialiteController`):** Menangani redirect dan callback OAuth Google.
@@ -101,11 +102,13 @@ Status paket pengguna (`free` atau `pro`) disimpan di database (`users.plan`) da
   * Jika email Google sudah terdaftar di tabel `users`, sistem menautkan `google_id` (dan `avatar`) ke akun tersebut lalu langsung login.
   * Jika email belum terdaftar, sistem membuat akun baru dengan `email_verified_at = now()`, `password = NULL`, dan default preferences (`locale = 'id'`, `timezone = 'Asia/Jakarta'`).
 
-### 4.2 Tasks & Projects (Core MVP)
-* **FR-T01 (Quick Capture):** Pengguna dapat membuat task hanya dengan `title`. Jika `project_id` kosong, task otomatis masuk ke **Inbox** (`project_id = NULL`).
+### 4.2 Tasks, Inbox (`inbox_items`) & Projects (Core MVP)
+* **FR-INB01 (Prinsip *Capture First, Organize Later*):** `inbox_items` dan `tasks` adalah **dua entitas terpisah**. *Quick Add* di Inbox menyimpan item ke tabel `inbox_items` (`status = 'unprocessed'`) dengan field ringan (`title`, `description`, `notes`, `due_date`, `priority`, `labels` JSON, `subtasks` draft JSON).
+* **FR-INB02 (Konversi Atomik Satu Kali):** Item Inbox dapat dikonversi menjadi `Task` melalui `InboxConversionService::convertToTask()` (*Move to Tasks* atau *Move to Project*) di dalam transaksi DB. Item yang sudah memiliki `converted_task_id` (`status = 'processed'`) tidak dapat dikonversi ulang. Menghapus `InboxItem` tidak menghapus `Task` hasil konversi (`nullOnDelete()`).
+* **FR-T01 (Quick Capture Task):** Pengguna dapat membuat task di modul Tasks/Projects hanya dengan `title`.
 * **FR-T02 (Task Properties):** Mendukung `title` (wajib), `description` (opsional), `status` (`todo`, `in_progress`, `completed`), `priority` (`none`, `low`, `medium`, `high`), `due_date` (opsional, format `YYYY-MM-DD`), dan `project_id` (0 atau 1 project).
 * **FR-T03 (Task Views Rules):**
-  * **Inbox:** Semua task milik user dengan `project_id IS NULL` dan `status != 'completed'`.
+  * **Inbox:** Menampilkan seluruh `inbox_items` milik user dengan tab `All`, `Unprocessed`, `Processed`, dan `Archived`, serta pengelompokan tanggal lokal (`Today`, `Yesterday`, `Earlier`).
   * **Today:** Task belum selesai (`status != 'completed'`) dengan `due_date == user_local_today`, ditambah bagian terpisah untuk **Overdue** (`due_date < user_local_today`). Task dari project berstatus `archived` dikecualikan.
   * **Upcoming:** Task belum selesai dengan `due_date > user_local_today`, dikelompokkan berdasarkan tanggal. Task *overdue* dan task dari project `archived` dikecualikan.
   * **All Tasks:** Semua task belum selesai lintas Inbox dan Project aktif tanpa duplikasi (dengan filter opsional untuk menampilkan task `completed`).

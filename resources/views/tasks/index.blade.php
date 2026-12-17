@@ -1,3 +1,7 @@
 <x-app-layout>
-    <livewire:tasks.task-workspace :view="$view" :filters="$filters ?? []" />
+    @if (($view ?? 'today') === 'inbox')
+        <livewire:inbox.inbox-workspace />
+    @else
+        <livewire:tasks.task-workspace :view="$view" :filters="$filters ?? []" />
+    @endif
 </x-app-layout>
