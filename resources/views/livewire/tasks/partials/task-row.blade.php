@@ -25,24 +25,30 @@
 @endphp
 
 <div wire:key="task-row-{{ $task->id }}"
-     class="rounded-xl bg-light-surface dark:bg-dark-surface border {{ $isSelectedBulk ? 'border-[#7655D9] ring-1 ring-[#7655D9]/30' : 'border-light-border dark:border-dark-border' }} p-3.5 sm:p-4 hover:border-[#D4C5FF] dark:hover:border-[#5033A9] transition-colors duration-150">
+     class="group rounded-xl bg-light-surface dark:bg-dark-surface border {{ $isSelectedBulk ? 'border-[#7655D9] ring-1 ring-[#7655D9]/30' : 'border-light-border dark:border-dark-border' }} p-3.5 sm:p-4 hover:border-[#D4C5FF] dark:hover:border-[#5033A9] transition-colors duration-150">
     <div class="flex items-start gap-2.5 sm:gap-3">
-        {{-- Bulk Selection Checkbox --}}
-        <input
-            type="checkbox"
-            wire:click="toggleSelectTask({{ $task->id }})"
-            @checked($isSelectedBulk)
-            aria-label="{{ __('ourtask.tasks.select_task') }}"
-            class="mt-1 w-4 h-4 rounded border-light-border dark:border-dark-border text-[#7655D9] focus:ring-[#7655D9] shrink-0"
+        {{-- Bulk Selection Checkbox (square, visible on hover / select mode / when any item selected) --}}
+        <div
+            class="mt-1 shrink-0 transition-opacity duration-150"
+            :class="(selectMode || {{ count($selectedTaskIds ?? []) > 0 ? 'true' : 'false' }}) ? 'opacity-100' : 'opacity-0 pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto'"
+            x-show="selectMode || {{ count($selectedTaskIds ?? []) > 0 ? 'true' : 'false' }} || window.innerWidth >= 640"
         >
+            <input
+                type="checkbox"
+                wire:click="toggleSelectTask({{ $task->id }})"
+                @checked($isSelectedBulk)
+                aria-label="{{ __('ourtask.tasks.select_task') }}"
+                class="w-4 h-4 rounded-md border-light-border dark:border-dark-border text-[#7655D9] focus:ring-[#7655D9] cursor-pointer"
+            >
+        </div>
 
-        {{-- Complete / Reopen Toggle --}}
+        {{-- Complete / Reopen Toggle (circular) --}}
         <button type="button"
                 wire:click="toggleComplete({{ $task->id }})"
                 wire:loading.attr="disabled"
                 wire:target="toggleComplete({{ $task->id }})"
                 aria-label="{{ $isCompleted ? __('ourtask.tasks.reopen') : __('ourtask.tasks.complete') }}"
-                class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 {{ $isCompleted ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-light-border dark:border-dark-border hover:border-[#7655D9]' }}">
+                class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 {{ $isCompleted ? 'bg-[#25B987] border-[#25B987] text-white' : 'border-[#CFC9E8] dark:border-dark-border hover:border-[#7655D9]' }}">
             @if($isCompleted)
                 <x-icon name="check" class="w-3.5 h-3.5" />
             @endif
@@ -120,9 +126,10 @@
 
                 @if($task->project)
                     <a href="{{ route('projects.show', $task->project) }}"
+                       title="{{ $task->project->name }}"
                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:border-[#7655D9]">
                         <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $task->project->color }}"></span>
-                        <span class="truncate max-w-[120px]">{{ $task->project->name }}</span>
+                        <span class="max-w-[260px] sm:max-w-[320px] truncate">{{ $task->project->name }}</span>
                     </a>
                 @endif
 

@@ -460,6 +460,18 @@ class TaskWorkspace extends Component
         $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.bulk_completed_notice', ['count' => $count]));
     }
 
+    public function bulkReopen(TaskService $taskService): void
+    {
+        if ($this->selectedTaskIds === []) {
+            return;
+        }
+
+        $count = $taskService->bulkUpdateStatus(Auth::user(), $this->selectedTaskIds, TaskStatus::Todo);
+        $this->selectedTaskIds = [];
+
+        $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.bulk_reopened_notice', ['count' => $count]));
+    }
+
     public function bulkSetPriority(TaskService $taskService): void
     {
         if ($this->selectedTaskIds === []) {

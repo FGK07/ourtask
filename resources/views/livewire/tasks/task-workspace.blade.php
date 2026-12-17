@@ -65,7 +65,7 @@
     ])->all();
 @endphp
 
-<div x-data="{ showFilters: {{ $view === 'all' ? 'true' : 'false' }} }" class="flex flex-col gap-5">
+<div x-data="{ showFilters: {{ $view === 'all' ? 'true' : 'false' }}, selectMode: false }" class="flex flex-col gap-5">
     {{-- Page Header, Search & Quick Add --}}
     <section class="flex flex-col gap-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -180,44 +180,46 @@
         </div>
     </section>
 
-    {{-- Filter & Sort Toolbar (2-column grid on mobile, row on desktop) --}}
+    {{-- Filter & Sort Toolbar (2-col mobile, 3-col tablet, compact row desktop) --}}
     <div x-show="showFilters" x-transition class="rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-3.5 shadow-sm" style="display: none;">
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 lg:flex lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
             <x-custom-select
                 model="statusFilter"
                 :options="$statusFilterOptions"
                 :compact="true"
-                minWidth="w-full sm:min-w-[130px]"
+                minWidth="w-full lg:w-auto lg:min-w-[140px]"
                 ariaLabel="{{ __('ourtask.tasks.status') }}"
             />
             <x-custom-select
                 model="priorityFilter"
                 :options="$priorityFilterOptions"
                 :compact="true"
-                minWidth="w-full sm:min-w-[135px]"
+                minWidth="w-full lg:w-auto lg:min-w-[140px]"
                 ariaLabel="{{ __('ourtask.tasks.priority') }}"
             />
             <x-custom-select
                 model="projectFilter"
                 :options="$projectFilterOptions"
                 :compact="true"
-                minWidth="w-full sm:min-w-[140px]"
+                minWidth="w-full lg:w-auto lg:min-w-[140px]"
                 ariaLabel="{{ __('ourtask.tasks.project') }}"
             />
             <x-custom-select
                 model="labelFilter"
                 :options="$labelFilterOptions"
                 :compact="true"
-                minWidth="w-full sm:min-w-[130px]"
+                minWidth="w-full lg:w-auto lg:min-w-[140px]"
                 ariaLabel="{{ __('ourtask.tasks.labels_label') }}"
             />
-            <x-custom-select
-                model="sortBy"
-                :options="$sortOptions"
-                :compact="true"
-                minWidth="w-full sm:min-w-[135px]"
-                ariaLabel="{{ __('ourtask.inbox.sort_label') }}"
-            />
+            <div class="col-span-2 sm:col-span-1 lg:w-auto">
+                <x-custom-select
+                    model="sortBy"
+                    :options="$sortOptions"
+                    :compact="true"
+                    minWidth="w-full lg:w-auto lg:min-w-[140px]"
+                    ariaLabel="{{ __('ourtask.inbox.sort_label') }}"
+                />
+            </div>
         </div>
     </div>
 
@@ -234,13 +236,23 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    wire:click="bulkComplete"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#25B987] text-white hover:opacity-95 transition"
-                >
-                    {{ __('ourtask.tasks.mark_completed') }}
-                </button>
+                @if ($view === 'completed')
+                    <button
+                        type="button"
+                        wire:click="bulkReopen"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#7655D9] text-white hover:opacity-95 transition"
+                    >
+                        {{ __('ourtask.tasks.reopen_selected') }}
+                    </button>
+                @else
+                    <button
+                        type="button"
+                        wire:click="bulkComplete"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#25B987] text-white hover:opacity-95 transition"
+                    >
+                        {{ __('ourtask.tasks.mark_completed') }}
+                    </button>
+                @endif
 
                 <div class="flex items-center gap-1.5">
                     <x-custom-select
@@ -288,12 +300,23 @@
                             {{ __('ourtask.nav.' . ($view === 'all' ? 'all_tasks' : $view)) }}
                         @endif
                     </h2>
-                    <p class="text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
-                        {{ __('ourtask.dashboard.tasks_count', ['count' => $totalCount]) }}
-                        @if($highPriorityCount > 0)
-                            • {{ __('ourtask.dashboard.high_priority_count', ['count' => $highPriorityCount]) }}
+                    <div class="flex items-center gap-2">
+                        <p class="text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                            {{ __('ourtask.dashboard.tasks_count', ['count' => $totalCount]) }}
+                            @if($highPriorityCount > 0)
+                                • {{ __('ourtask.dashboard.high_priority_count', ['count' => $highPriorityCount]) }}
+                            @endif
+                        </p>
+                        @if($totalCount > 0)
+                            <button
+                                type="button"
+                                @click="selectMode = !selectMode; if (!selectMode) $wire.clearSelection()"
+                                class="sm:hidden px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-light-border dark:border-dark-border transition"
+                                :class="selectMode ? 'bg-[#F5F2FF] text-[#7655D9] border-[#D4C5FF]' : 'text-light-on-surface-muted'"
+                                x-text="selectMode ? @js(__('ourtask.tasks.done_selecting')) : @js(__('ourtask.tasks.select_mode'))"
+                            ></button>
                         @endif
-                    </p>
+                    </div>
                 </div>
 
                 <div class="flex flex-col items-end gap-1 min-w-[180px]">

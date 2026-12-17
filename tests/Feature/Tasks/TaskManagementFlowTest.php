@@ -182,6 +182,15 @@ test('bulk actions update status, priority, and delete only user-owned tasks', f
         ->and($otherTask->refresh()->status)->toBe(TaskStatus::Todo);
 
     Livewire::actingAs($owner)
+        ->test(TaskWorkspace::class, ['view' => 'completed'])
+        ->call('toggleSelectTask', $task1->id)
+        ->call('bulkReopen')
+        ->assertDispatched('notify', type: 'success');
+
+    expect($task1->refresh()->status)->toBe(TaskStatus::Todo)
+        ->and($task1->completed_at)->toBeNull();
+
+    Livewire::actingAs($owner)
         ->test(TaskWorkspace::class, ['view' => 'unscheduled'])
         ->call('toggleSelectTask', $task2->id)
         ->call('toggleSelectTask', $otherTask->id)
