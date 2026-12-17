@@ -267,23 +267,23 @@
                         $yMax = max(4, (int) (ceil($maxTotal / 4) * 4));
                         $yTicks = [$yMax, (int) ($yMax * 0.75), (int) ($yMax * 0.5), (int) ($yMax * 0.25), 0];
                         $colCount = max(1, count($periodChart));
-                        $colW = 64;
-                        $svgW = $colCount * $colW;
-                        $svgH = 180;
-                        $padTop = 14;
+                        $svgW = max(448, $colCount * 64);
+                        $colStep = $svgW / $colCount;
+                        $svgH = 172;
+                        $padTop = 12;
                         $padBottom = 2;
                         $plotH = $svgH - $padTop - $padBottom;
-                        $barW = 14;
+                        $barW = $colCount <= 4 ? 14 : ($colCount <= 7 ? 13 : 11);
                         $barGap = 4;
 
-                        $chartNodes = collect($periodChart)->values()->map(function (array $pt, int $idx) use ($colW, $svgH, $padTop, $padBottom, $plotH, $yMax, $barW, $barGap): array {
-                            $cx = ($idx * $colW) + ($colW / 2);
+                        $chartNodes = collect($periodChart)->values()->map(function (array $pt, int $idx) use ($colStep, $svgH, $padTop, $padBottom, $plotH, $yMax, $barW, $barGap): array {
+                            $cx = round(($idx * $colStep) + ($colStep / 2), 2);
                             $compH = (int) round(($pt['completed'] / $yMax) * $plotH);
                             $totalH = (int) round(($pt['total'] / $yMax) * $plotH);
                             $compY = ($svgH - $padBottom) - $compH;
                             $totalY = ($svgH - $padBottom) - $totalH;
-                            $compX = $cx - $barW - ($barGap / 2);
-                            $totalX = $cx + ($barGap / 2);
+                            $compX = round($cx - $barW - ($barGap / 2), 2);
+                            $totalX = round($cx + ($barGap / 2), 2);
                             $lineY = (int) round(($svgH - $padBottom) - (($pt['rate'] / 100) * ($plotH - 8)) - 4);
 
                             return [
@@ -305,13 +305,13 @@
                         {{-- Y-Axis Labels --}}
                         <div class="flex flex-col justify-between text-right pr-1 pb-6 shrink-0">
                             @foreach($yTicks as $tick)
-                                <span class="text-[11px] font-medium text-light-on-surface-muted tabular-nums leading-none">{{ $tick }}</span>
+                                <span class="text-[10px] sm:text-[11px] font-medium text-light-on-surface-muted tabular-nums leading-none">{{ $tick }}</span>
                             @endforeach
                         </div>
 
                         {{-- Scrollable Plot + X-Axis (no visible scrollbar) --}}
                         <div class="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                            <div class="min-w-[420px] sm:min-w-0 sm:w-full relative flex flex-col gap-2">
+                            <div class="{{ $colCount > 5 ? 'min-w-[420px] sm:min-w-0 sm:w-full' : 'w-full' }} relative flex flex-col gap-2">
                                 {{-- Floating Interactive Tooltip --}}
                                 @foreach($periodChart as $idx => $pt)
                                     <div x-cloak
@@ -336,10 +336,10 @@
                                 @endforeach
 
                                 {{-- Proportional Combo SVG (Grid + Grouped Bars + Line + Nodes) --}}
-                                <div class="relative border-b border-light-border dark:border-dark-border">
+                                <div class="relative border-b border-light-border dark:border-dark-border max-h-[210px] sm:max-h-[260px]">
                                     <svg viewBox="0 0 {{ $svgW }} {{ $svgH }}"
                                          preserveAspectRatio="xMidYMid meet"
-                                         class="w-full h-auto block"
+                                         class="w-full h-auto max-h-[210px] sm:max-h-[260px] block"
                                          aria-hidden="true">
                                         {{-- Horizontal Grid Lines --}}
                                         @foreach([0, 0.25, 0.5, 0.75, 1] as $step)
@@ -359,10 +359,10 @@
 
                                         {{-- Trend Polyline + Circular Nodes --}}
                                         @if($chartNodes->count() > 1)
-                                            <polyline fill="none" stroke="#7655D9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{{ $polylinePoints }}" />
+                                            <polyline fill="none" stroke="#7655D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="{{ $polylinePoints }}" />
                                         @endif
                                         @foreach($chartNodes as $n)
-                                            <circle cx="{{ $n['cx'] }}" cy="{{ $n['lineY'] }}" r="4.5" fill="#7655D9" stroke="#FFFFFF" stroke-width="1.5" />
+                                            <circle cx="{{ $n['cx'] }}" cy="{{ $n['lineY'] }}" r="3.8" fill="#7655D9" stroke="#FFFFFF" stroke-width="1.5" />
                                         @endforeach
                                     </svg>
 
