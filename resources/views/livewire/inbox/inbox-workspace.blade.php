@@ -16,6 +16,35 @@
         'low' => 'bg-[#F4F2FC] dark:bg-[#2A2247] text-[#7655D9] dark:text-[#D4C5FF]',
         'none' => 'bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted',
     ];
+    $priorityDots = [
+        'none' => 'bg-slate-400 dark:bg-slate-500',
+        'low' => 'bg-[#8C68F2]',
+        'medium' => 'bg-[#D99016]',
+        'high' => 'bg-[#E05260]',
+    ];
+    $priorityOptions = collect(\App\Enums\TaskPriority::cases())->map(fn ($p) => [
+        'value' => $p->value,
+        'label' => __('ourtask.tasks.priorities.' . $p->value),
+        'dot' => $priorityDots[$p->value] ?? 'bg-slate-400',
+    ])->all();
+    $priorityFilterOptions = array_merge(
+        [['value' => '', 'label' => __('ourtask.inbox.filters.all'), 'dot' => null]],
+        $priorityOptions
+    );
+    $sortOptions = [
+        ['value' => 'newest', 'label' => __('ourtask.inbox.sort.newest'), 'dot' => null],
+        ['value' => 'oldest', 'label' => __('ourtask.inbox.sort.oldest'), 'dot' => null],
+        ['value' => 'priority', 'label' => __('ourtask.inbox.sort.priority'), 'dot' => null],
+        ['value' => 'due_date', 'label' => __('ourtask.inbox.sort.due_date'), 'dot' => null],
+    ];
+    $projectOptions = array_merge(
+        [['value' => '', 'label' => __('ourtask.inbox.select_project_placeholder'), 'dot' => null]],
+        $activeProjects->map(fn ($p) => [
+            'value' => (string) $p->id,
+            'label' => $p->name,
+            'dot' => null,
+        ])->all()
+    );
 @endphp
 
 <div
@@ -95,41 +124,27 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <label class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 <span class="font-medium">{{ __('ourtask.tasks.priority') }}:</span>
-                <div class="relative">
-                    <select
-                        wire:model.live="priorityFilter"
-                        class="appearance-none rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs font-medium text-light-on-surface dark:text-dark-on-surface pl-3.5 pr-8 py-1.5 min-w-[110px] focus:border-[#7655D9] focus:ring-[#7655D9]"
-                    >
-                        <option value="">{{ __('ourtask.inbox.filters.all') }}</option>
-                        @foreach (\App\Enums\TaskPriority::cases() as $priority)
-                            <option value="{{ $priority->value }}">{{ __('ourtask.tasks.priorities.' . $priority->value) }}</option>
-                        @endforeach
-                    </select>
-                    <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-            </label>
+                <x-custom-select
+                    model="priorityFilter"
+                    :options="$priorityFilterOptions"
+                    :compact="true"
+                    minWidth="min-w-[125px]"
+                    ariaLabel="{{ __('ourtask.tasks.priority') }}"
+                />
+            </div>
 
-            <label class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="inline-flex items-center gap-1.5 text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 <span class="font-medium">{{ __('ourtask.inbox.sort_label') }}</span>
-                <div class="relative">
-                    <select
-                        wire:model.live="inboxSort"
-                        class="appearance-none rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs font-medium text-light-on-surface dark:text-dark-on-surface pl-3.5 pr-8 py-1.5 min-w-[110px] focus:border-[#7655D9] focus:ring-[#7655D9]"
-                    >
-                        <option value="newest">{{ __('ourtask.inbox.sort.newest') }}</option>
-                        <option value="oldest">{{ __('ourtask.inbox.sort.oldest') }}</option>
-                        <option value="priority">{{ __('ourtask.inbox.sort.priority') }}</option>
-                        <option value="due_date">{{ __('ourtask.inbox.sort.due_date') }}</option>
-                    </select>
-                    <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-light-on-surface-muted dark:text-dark-on-surface-muted" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-            </label>
+                <x-custom-select
+                    model="inboxSort"
+                    :options="$sortOptions"
+                    :compact="true"
+                    minWidth="min-w-[125px]"
+                    ariaLabel="{{ __('ourtask.inbox.sort_label') }}"
+                />
+            </div>
         </div>
     </div>
 
@@ -363,28 +378,25 @@
 
                         {{-- Due Date & Priority --}}
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <label class="flex flex-col gap-1 text-xs">
+                            <div class="flex flex-col gap-1 text-xs">
                                 <span class="font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.tasks.due_date') }}</span>
-                                <input
-                                    type="date"
-                                    wire:model.live="inspectorDueDate"
-                                    wire:change="saveInspector"
-                                    class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs text-light-on-surface dark:text-dark-on-surface px-3 py-2 focus:border-[#7655D9] focus:ring-[#7655D9]"
-                                >
-                            </label>
+                                <x-custom-date-picker
+                                    model="inspectorDueDate"
+                                    placeholder="Set due date"
+                                    onChange="saveInspector"
+                                />
+                            </div>
 
-                            <label class="flex flex-col gap-1 text-xs">
+                            <div class="flex flex-col gap-1 text-xs">
                                 <span class="font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.tasks.priority') }}</span>
-                                <select
-                                    wire:model.live="inspectorPriority"
-                                    wire:change="saveInspector"
-                                    class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs text-light-on-surface dark:text-dark-on-surface px-3 py-2 focus:border-[#7655D9] focus:ring-[#7655D9]"
-                                >
-                                    @foreach (\App\Enums\TaskPriority::cases() as $priority)
-                                        <option value="{{ $priority->value }}">{{ __('ourtask.tasks.priorities.' . $priority->value) }}</option>
-                                    @endforeach
-                                </select>
-                            </label>
+                                <x-custom-select
+                                    model="inspectorPriority"
+                                    :options="$priorityOptions"
+                                    onChange="saveInspector"
+                                    minWidth="w-full"
+                                    ariaLabel="{{ __('ourtask.tasks.priority') }}"
+                                />
+                            </div>
                         </div>
 
                         {{-- Labels / Tags --}}
@@ -506,16 +518,14 @@
                             </button>
 
                             <div class="flex items-center gap-1.5">
-                                <select
-                                    wire:model="targetProjectId"
-                                    aria-label="{{ __('ourtask.inbox.move_to_project') }}"
-                                    class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs text-light-on-surface dark:text-dark-on-surface px-2.5 py-2 focus:border-[#7655D9] focus:ring-[#7655D9]"
-                                >
-                                    <option value="">{{ __('ourtask.inbox.select_project_placeholder') }}</option>
-                                    @foreach ($activeProjects as $project)
-                                        <option value="{{ $project->id }}">{{ $project->name }}</option>
-                                    @endforeach
-                                </select>
+                                <x-custom-select
+                                    model="targetProjectId"
+                                    :options="$projectOptions"
+                                    placeholder="{{ __('ourtask.inbox.select_project_placeholder') }}"
+                                    :compact="true"
+                                    minWidth="min-w-[165px]"
+                                    ariaLabel="{{ __('ourtask.inbox.move_to_project') }}"
+                                />
                                 <button
                                     type="button"
                                     wire:click="moveToProject"
@@ -606,26 +616,23 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label class="flex flex-col gap-1 text-xs">
+                        <div class="flex flex-col gap-1 text-xs">
                             <span class="font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.tasks.due_date') }}</span>
-                            <input
-                                type="date"
-                                wire:model="quickDueDate"
-                                class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs text-light-on-surface dark:text-dark-on-surface px-3 py-2 focus:border-[#7655D9] focus:ring-[#7655D9]"
-                            >
-                        </label>
+                            <x-custom-date-picker
+                                model="quickDueDate"
+                                placeholder="Set due date"
+                            />
+                        </div>
 
-                        <label class="flex flex-col gap-1 text-xs">
+                        <div class="flex flex-col gap-1 text-xs">
                             <span class="font-semibold text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('ourtask.tasks.priority') }}</span>
-                            <select
-                                wire:model="quickPriority"
-                                class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface-subtle dark:bg-dark-surface-subtle text-xs text-light-on-surface dark:text-dark-on-surface px-3 py-2 focus:border-[#7655D9] focus:ring-[#7655D9]"
-                            >
-                                @foreach (\App\Enums\TaskPriority::cases() as $priority)
-                                    <option value="{{ $priority->value }}">{{ __('ourtask.tasks.priorities.' . $priority->value) }}</option>
-                                @endforeach
-                            </select>
-                        </label>
+                            <x-custom-select
+                                model="quickPriority"
+                                :options="$priorityOptions"
+                                minWidth="w-full"
+                                ariaLabel="{{ __('ourtask.tasks.priority') }}"
+                            />
+                        </div>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-2">
