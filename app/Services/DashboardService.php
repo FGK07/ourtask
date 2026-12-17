@@ -6,10 +6,12 @@ namespace App\Services;
 
 use App\Enums\HabitLogStatus;
 use App\Enums\HabitStatus;
+use App\Enums\InboxItemStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Habit;
+use App\Models\InboxItem;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -67,8 +69,10 @@ class DashboardService
             ? (int) round(($completedTodayCount / $totalTodayCount) * 100)
             : 0;
 
-        // Inbox count
-        $inboxCount = $this->taskViewService->inbox($user)->count();
+        // Inbox count (unprocessed inbox_items)
+        $inboxCount = InboxItem::query()
+            ->where('status', InboxItemStatus::Unprocessed)
+            ->count();
 
         // Active projects with task counts
         $activeProjects = Project::query()

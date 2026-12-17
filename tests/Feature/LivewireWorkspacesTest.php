@@ -6,6 +6,7 @@ use App\Ai\Agents\GeneralChatAgent;
 use App\Ai\Agents\TaskAssistantAgent;
 use App\Enums\AiDraftStatus;
 use App\Enums\HabitFrequencyType;
+use App\Enums\InboxItemStatus;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\UserPlan;
@@ -13,6 +14,7 @@ use App\Livewire\Ai\AiWorkspace;
 use App\Livewire\Calendar\CalendarWorkspace;
 use App\Livewire\Dashboard\DashboardInteractive;
 use App\Livewire\Habits\HabitWorkspace;
+use App\Livewire\Inbox\InboxWorkspace;
 use App\Livewire\Projects\ProjectDetail;
 use App\Livewire\Projects\ProjectWorkspace;
 use App\Livewire\Reports\ReportsWorkspace;
@@ -20,6 +22,7 @@ use App\Livewire\Tasks\QuickCreateTaskModal;
 use App\Livewire\Tasks\TaskWorkspace;
 use App\Models\AiActionDraft;
 use App\Models\Habit;
+use App\Models\InboxItem;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -30,7 +33,7 @@ it('allows creating, completing, editing, subtasking, and deleting tasks reactiv
     $user = User::factory()->create(['timezone' => 'Asia/Jakarta']);
 
     $component = Livewire::actingAs($user)
-        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->test(TaskWorkspace::class, ['view' => 'all'])
         ->set('newTitle', 'Livewire Reactive Task')
         ->set('newPriority', TaskPriority::High->value)
         ->call('createTask')
@@ -79,7 +82,7 @@ it('prevents TaskWorkspace from mutating another users task', function (): void 
     $task = Task::factory()->for($owner)->create(['title' => 'Owner Only']);
 
     Livewire::actingAs($other)
-        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->test(TaskWorkspace::class, ['view' => 'all'])
         ->call('toggleComplete', $task->id)
         ->assertDispatched('notify', type: 'error');
 
@@ -693,34 +696,31 @@ it('renders settings and billing subscription tabs on profile page', function ()
         ->assertSee('You are currently enjoying all OurTask Pro features.');
 });
 
-it('renders Stitch split-view Inbox with filter tabs, search, inspector, subtasks, and move to project', function (): void {
+it('renders split-view InboxWorkspace with filter tabs, search, inspector, draft subtasks, and move to project', function (): void {
     $user = User::factory()->create(['timezone' => 'Asia/Jakarta', 'locale' => 'en']);
     $project = Project::factory()->for($user)->create(['name' => 'Launch Q2']);
 
-    $todoTask = Task::factory()->for($user)->create([
-        'project_id' => null,
+    $unprocessedItem = InboxItem::factory()->for($user)->create([
         'title' => 'Triage client email',
-        'status' => TaskStatus::Todo,
         'priority' => TaskPriority::High,
         'created_at' => now('Asia/Jakarta'),
     ]);
 
-    $completedTask = Task::factory()->for($user)->create([
-        'project_id' => null,
+    $processedItem = InboxItem::factory()->for($user)->create([
         'title' => 'Processed note',
-        'status' => TaskStatus::Completed,
-        'completed_at' => now('Asia/Jakarta'),
+        'status' => InboxItemStatus::Processed,
+        'converted_at' => now('Asia/Jakarta'),
         'created_at' => now('Asia/Jakarta')->subDay(),
     ]);
 
     $this->actingAs($user)
         ->get(route('tasks.index', ['view' => 'inbox']))
         ->assertOk()
-        ->assertSeeLivewire(TaskWorkspace::class)
+        ->assertSeeLivewire(InboxWorkspace::class)
         ->assertSee(__('ourtask.inbox.select_prompt_title'));
 
     $component = Livewire::actingAs($user)
-        ->test(TaskWorkspace::class, ['view' => 'inbox'])
+        ->test(InboxWorkspace::class)
         ->assertSee('Triage client email')
         ->assertSee('Processed note')
         ->call('setInboxFilter', 'unprocessed')
@@ -734,29 +734,30 @@ it('renders Stitch split-view Inbox with filter tabs, search, inspector, subtask
         ->assertSee('Triage client email')
         ->assertDontSee('Processed note')
         ->set('search', '')
-        ->call('selectInboxTask', $todoTask->id)
-        ->assertSet('selectedInboxTaskId', $todoTask->id)
+        ->call('selectItem', $unprocessedItem->id)
+        ->assertSet('selectedItemId', $unprocessedItem->id)
         ->assertSet('inspectorTitle', 'Triage client email')
         ->set('inspectorTitle', 'Triage urgent client email')
         ->set('inspectorDescription', 'Reply before noon')
-        ->call('saveInboxInspector')
+        ->call('saveInspector')
         ->assertDispatched('notify', type: 'success');
 
-    expect($todoTask->refresh()->title)->toBe('Triage urgent client email');
-    expect($todoTask->description)->toBe('Reply before noon');
+    expect($unprocessedItem->refresh()->title)->toBe('Triage urgent client email');
+    expect($unprocessedItem->description)->toBe('Reply before noon');
 
     $component
-        ->set("subtaskTitles.{$todoTask->id}", 'Draft response')
-        ->call('addSubtask', $todoTask->id)
+        ->set('newSubtaskTitle', 'Draft response')
+        ->call('addDraftSubtask')
         ->assertDispatched('notify', type: 'success')
         ->assertSee('Draft response');
 
     $component
-        ->set('inspectorProjectId', (string) $project->id)
-        ->call('moveInboxTaskToProject')
-        ->assertSet('selectedInboxTaskId', null)
-        ->assertDispatched('notify', type: 'success')
-        ->assertDontSee('Triage urgent client email');
+        ->set('targetProjectId', (string) $project->id)
+        ->call('moveToProject')
+        ->assertDispatched('notify', type: 'success');
 
-    expect($todoTask->refresh()->project_id)->toBe($project->id);
+    $unprocessedItem->refresh();
+    expect($unprocessedItem->status)->toBe(InboxItemStatus::Processed)
+        ->and($unprocessedItem->convertedTask)->not->toBeNull()
+        ->and($unprocessedItem->convertedTask->project_id)->toBe($project->id);
 });

@@ -3,7 +3,7 @@
         ? Auth::user()->projects()->where('status', \App\Enums\ProjectStatus::Active)->orderBy('name')->get()
         : collect());
     $sidebarInboxCount = $inboxCount ?? (Auth::check()
-        ? \App\Models\Task::query()->whereNull('parent_task_id')->whereNull('project_id')->where('status', '!=', \App\Enums\TaskStatus::Completed)->count()
+        ? \App\Models\InboxItem::query()->where('status', \App\Enums\InboxItemStatus::Unprocessed)->count()
         : 0);
     $isFreeUser = Auth::check() && (Auth::user()->plan?->value ?? 'free') === 'free';
     $navActive = 'bg-[#EDE7FF] dark:bg-dark-lavender-card text-[#7655D9] dark:text-dark-primary font-semibold';
