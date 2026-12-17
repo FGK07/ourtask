@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Livewire\Calendar;
 
+use App\Enums\CalendarEventCategory;
 use App\Enums\HabitLogStatus;
-use App\Enums\HabitStatus;
-use App\Enums\ProjectStatus;
 use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
+use App\Models\CalendarEvent;
 use App\Models\Habit;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\CalendarInsightsService;
+use App\Services\CalendarService;
 use App\Services\HabitStreakService;
-use App\Services\ProjectService;
 use App\Services\TaskService;
 use App\Services\TaskViewService;
 use Carbon\CarbonImmutable;
@@ -31,14 +33,59 @@ class CalendarWorkspace extends Component
 
     public string $category = 'all';
 
+    /** @var array<int, string> */
+    public array $enabledSources = ['task', 'project_deadline', 'milestone', 'habit', 'event'];
+
+    public string $search = '';
+
     public string $selectedDate = '';
 
     public int $miniMonthYear = 2026;
 
-    public int $miniMonth = 1;
+    public int $miniMonth = 12;
 
+    // Quick Add / Edit Modal
     public bool $showAddModal = false;
 
+    public string $modalTab = 'event';
+
+    public ?int $editingEventId = null;
+
+    // Event Form Fields
+    public string $eventTitle = '';
+
+    public string $eventDescription = '';
+
+    public string $eventCategory = 'event';
+
+    public string $eventDate = '';
+
+    public string $eventStartTime = '09:00';
+
+    public string $eventEndTime = '10:00';
+
+    public bool $eventIsAllDay = false;
+
+    public string $eventLocation = '';
+
+    public string $eventColor = '#7655D9';
+
+    public string $eventRecurrenceRule = '';
+
+    public string $eventRecurrenceEndDate = '';
+
+    public string $eventReminderMinutes = '15';
+
+    // Schedule Existing Task Form Fields
+    public string $scheduleTaskId = '';
+
+    public string $scheduleDate = '';
+
+    public string $scheduleStartTime = '09:00';
+
+    public string $scheduleEndTime = '10:00';
+
+    // Legacy Quick Create Task Fields (backwards compatible)
     public string $newTitle = '';
 
     public string $newDueDate = '';
@@ -47,6 +94,14 @@ class CalendarWorkspace extends Component
 
     public string $newProjectId = '';
 
+    // Detail & Upgrade Modals
+    public bool $showDetailModal = false;
+
+    /** @var array<string, mixed>|null */
+    public ?array $detailItem = null;
+
+    public bool $showUpgradeModal = false;
+
     public function mount(TaskViewService $taskViewService): void
     {
         $today = $taskViewService->userLocalToday(Auth::user());
@@ -54,6 +109,8 @@ class CalendarWorkspace extends Component
 
         $this->selectedDate = $today;
         $this->newDueDate = $today;
+        $this->eventDate = $today;
+        $this->scheduleDate = $today;
         $this->miniMonthYear = $parsed->year;
         $this->miniMonth = $parsed->month;
     }
@@ -71,7 +128,31 @@ class CalendarWorkspace extends Component
 
     public function setCategory(string $category): void
     {
-        $this->category = in_array($category, ['all', 'tasks', 'projects', 'habits'], true) ? $category : 'all';
+        $this->category = in_array($category, ['all', 'tasks', 'projects', 'habits', 'events'], true) ? $category : 'all';
+
+        $this->enabledSources = match ($this->category) {
+            'tasks' => ['task'],
+            'projects' => ['project_deadline', 'milestone'],
+            'habits' => ['habit'],
+            'events' => ['event'],
+            default => ['task', 'project_deadline', 'milestone', 'habit', 'event'],
+        };
+    }
+
+    public function toggleSource(string $source): void
+    {
+        $valid = ['task', 'project_deadline', 'milestone', 'habit', 'event'];
+        if (! in_array($source, $valid, true)) {
+            return;
+        }
+
+        if (in_array($source, $this->enabledSources, true)) {
+            $this->enabledSources = array_values(array_diff($this->enabledSources, [$source]));
+        } else {
+            $this->enabledSources[] = $source;
+        }
+
+        $this->category = count($this->enabledSources) === 5 ? 'all' : 'custom';
     }
 
     public function goToday(TaskViewService $taskViewService): void
@@ -134,17 +215,174 @@ class CalendarWorkspace extends Component
         $this->miniMonth = $date->month;
     }
 
-    public function openAddModal(): void
+    public function openAddModal(?string $date = null, ?string $time = null): void
     {
         $this->resetValidation();
-        $this->newDueDate = $this->selectedDate;
+        $targetDate = $date ?: $this->selectedDate;
+        $this->editingEventId = null;
+        $this->modalTab = 'event';
+        $this->eventTitle = '';
+        $this->eventDescription = '';
+        $this->eventCategory = CalendarEventCategory::Event->value;
+        $this->eventDate = $targetDate;
+        $this->eventStartTime = $time ?: '09:00';
+        $this->eventEndTime = $time
+            ? CarbonImmutable::parse('2026-01-01 '.$time)->addHour()->format('H:i')
+            : '10:00';
+        $this->eventIsAllDay = false;
+        $this->eventLocation = '';
+        $this->eventColor = '#7655D9';
+        $this->eventRecurrenceRule = '';
+        $this->eventRecurrenceEndDate = '';
+        $this->eventReminderMinutes = '15';
+
+        $this->scheduleTaskId = '';
+        $this->scheduleDate = $targetDate;
+        $this->scheduleStartTime = $this->eventStartTime;
+        $this->scheduleEndTime = $this->eventEndTime;
+
+        $this->newDueDate = $targetDate;
         $this->showAddModal = true;
     }
 
-    public function closeAddModal(): void
+    public function openEditEventModal(int $eventId, CalendarService $calendarService): void
     {
-        $this->showAddModal = false;
-        $this->resetValidation();
+        try {
+            $event = CalendarEvent::query()->findOrFail($eventId);
+            Gate::authorize('update', $event);
+
+            $timezone = $calendarService->userTimezone(Auth::user());
+            $localStart = CarbonImmutable::instance($event->start_at)->setTimezone($timezone);
+            $localEnd = $event->end_at ? CarbonImmutable::instance($event->end_at)->setTimezone($timezone) : null;
+
+            $this->resetValidation();
+            $this->showDetailModal = false;
+            $this->editingEventId = $event->id;
+            $this->modalTab = 'event';
+            $this->eventTitle = $event->title;
+            $this->eventDescription = (string) ($event->description ?? '');
+            $this->eventCategory = $event->category?->value ?? CalendarEventCategory::Event->value;
+            $this->eventDate = $localStart->toDateString();
+            $this->eventStartTime = $localStart->format('H:i');
+            $this->eventEndTime = $localEnd ? $localEnd->format('H:i') : $localStart->addHour()->format('H:i');
+            $this->eventIsAllDay = (bool) $event->is_all_day;
+            $this->eventLocation = (string) ($event->location ?? '');
+            $this->eventColor = $event->color ?: '#7655D9';
+            $this->eventRecurrenceRule = (string) ($event->recurrence_rule ?? '');
+            $this->eventRecurrenceEndDate = $event->recurrence_end_date?->format('Y-m-d') ?? '';
+            $this->eventReminderMinutes = $event->reminder_minutes_before !== null ? (string) $event->reminder_minutes_before : '';
+            $this->showAddModal = true;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function saveEvent(CalendarService $calendarService): void
+    {
+        $user = Auth::user();
+
+        try {
+            $validated = $this->validate([
+                'eventTitle' => ['required', 'string', 'max:180'],
+                'eventDescription' => ['nullable', 'string', 'max:2000'],
+                'eventCategory' => ['required', Rule::enum(CalendarEventCategory::class)],
+                'eventDate' => ['required', 'date_format:Y-m-d'],
+                'eventStartTime' => ['nullable', 'date_format:H:i'],
+                'eventEndTime' => ['nullable', 'date_format:H:i'],
+                'eventIsAllDay' => ['boolean'],
+                'eventLocation' => ['nullable', 'string', 'max:255'],
+                'eventColor' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+                'eventRecurrenceRule' => ['nullable', Rule::in(['', 'daily', 'weekdays', 'weekly', 'monthly'])],
+                'eventRecurrenceEndDate' => ['nullable', 'date_format:Y-m-d'],
+                'eventReminderMinutes' => ['nullable', 'integer', 'min:0', 'max:10080'],
+            ], [
+                'eventTitle.required' => __('ourtask.validation.event_title_required'),
+            ]);
+
+            $payload = [
+                'title' => $validated['eventTitle'],
+                'description' => $validated['eventDescription'] !== '' ? $validated['eventDescription'] : null,
+                'category' => $validated['eventCategory'],
+                'date' => $validated['eventDate'],
+                'start_time' => $validated['eventStartTime'] ?: '09:00',
+                'end_time' => $validated['eventEndTime'] ?: null,
+                'is_all_day' => (bool) $validated['eventIsAllDay'],
+                'location' => $validated['eventLocation'] !== '' ? $validated['eventLocation'] : null,
+                'color' => $validated['eventColor'],
+                'recurrence_rule' => $validated['eventRecurrenceRule'] ?: null,
+                'recurrence_end_date' => $validated['eventRecurrenceEndDate'] ?: null,
+                'reminder_minutes_before' => $validated['eventReminderMinutes'] !== '' && $validated['eventReminderMinutes'] !== null
+                    ? (int) $validated['eventReminderMinutes']
+                    : null,
+            ];
+
+            if ($this->editingEventId !== null) {
+                $event = CalendarEvent::query()->findOrFail($this->editingEventId);
+                Gate::authorize('update', $event);
+                $calendarService->updateEvent($event, $payload);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.event_updated'));
+            } else {
+                Gate::authorize('create', CalendarEvent::class);
+                $calendarService->createEvent($user, $payload);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.event_created'));
+            }
+
+            $this->showAddModal = false;
+            $this->editingEventId = null;
+        } catch (ValidationException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
+            throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function deleteEvent(int $eventId, CalendarService $calendarService): void
+    {
+        try {
+            $event = CalendarEvent::query()->findOrFail($eventId);
+            Gate::authorize('delete', $event);
+
+            $calendarService->deleteEvent($event);
+            $this->showDetailModal = false;
+            $this->detailItem = null;
+            $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.event_deleted'));
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function scheduleExistingTask(CalendarService $calendarService): void
+    {
+        $user = Auth::user();
+
+        try {
+            $validated = $this->validate([
+                'scheduleTaskId' => ['required', Rule::exists('tasks', 'id')->where('user_id', $user->id)],
+                'scheduleDate' => ['required', 'date_format:Y-m-d'],
+                'scheduleStartTime' => ['nullable', 'date_format:H:i'],
+                'scheduleEndTime' => ['nullable', 'date_format:H:i'],
+            ]);
+
+            $task = Task::query()->findOrFail((int) $validated['scheduleTaskId']);
+            Gate::authorize('update', $task);
+
+            $calendarService->scheduleTask(
+                $task,
+                $user,
+                $validated['scheduleDate'],
+                $validated['scheduleStartTime'] ?: null,
+                $validated['scheduleEndTime'] ?: null,
+            );
+
+            $this->showAddModal = false;
+            $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.task_scheduled'));
+        } catch (ValidationException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
+            throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function createTask(TaskService $taskService): void
@@ -156,7 +394,7 @@ class CalendarWorkspace extends Component
 
             $validated = $this->validate([
                 'newTitle' => ['required', 'string', 'max:255'],
-                'newDueDate' => ['required', 'date_format:Y-m-d'],
+                'newDueDate' => ['nullable', 'date_format:Y-m-d'],
                 'newPriority' => ['required', Rule::enum(TaskPriority::class)],
                 'newProjectId' => [
                     'nullable',
@@ -166,28 +404,56 @@ class CalendarWorkspace extends Component
                 'newTitle.required' => __('ourtask.validation.task_title_required'),
                 'newTitle.max' => __('ourtask.validation.task_title_max'),
                 'newDueDate.date_format' => __('ourtask.validation.task_due_date_invalid'),
-                'newPriority.enum' => __('ourtask.validation.task_priority_invalid'),
-                'newProjectId.exists' => __('ourtask.validation.project_not_found'),
             ]);
+
+            $dueDate = $validated['newDueDate'] !== '' ? $validated['newDueDate'] : $this->selectedDate;
 
             $taskService->create($user, [
                 'title' => $validated['newTitle'],
-                'due_date' => $validated['newDueDate'],
+                'due_date' => $dueDate,
+                'scheduled_date' => $dueDate,
                 'priority' => $validated['newPriority'],
-                'project_id' => $validated['newProjectId'] !== '' && $validated['newProjectId'] !== null
-                    ? (int) $validated['newProjectId']
-                    : null,
+                'project_id' => $validated['newProjectId'] !== '' ? (int) $validated['newProjectId'] : null,
             ]);
 
-            $this->reset(['newTitle', 'newPriority', 'newProjectId']);
-            $this->newPriority = TaskPriority::None->value;
             $this->showAddModal = false;
-
+            $this->reset(['newTitle', 'newProjectId']);
+            $this->newPriority = TaskPriority::None->value;
             $this->dispatch('task-created');
             $this->dispatch('notify', type: 'success', message: __('ourtask.tasks.created'));
         } catch (ValidationException $e) {
             $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
             throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function rescheduleItem(
+        string $source,
+        int $sourceId,
+        string $targetDate,
+        ?string $targetTime,
+        CalendarService $calendarService,
+    ): void {
+        $user = Auth::user();
+
+        try {
+            if ($source === 'event') {
+                $model = CalendarEvent::query()->findOrFail($sourceId);
+                Gate::authorize('update', $model);
+            } elseif ($source === 'task') {
+                $model = Task::query()->findOrFail($sourceId);
+                Gate::authorize('update', $model);
+            } elseif ($source === 'project_deadline') {
+                $model = Project::query()->findOrFail($sourceId);
+                Gate::authorize('update', $model);
+            } else {
+                return;
+            }
+
+            $calendarService->rescheduleItem($user, $source, $sourceId, $targetDate, $targetTime);
+            $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.rescheduled'));
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
@@ -211,198 +477,186 @@ class CalendarWorkspace extends Component
         }
     }
 
-    public function checkInHabit(int $habitId, HabitStreakService $habitStreakService): void
+    public function toggleHabit(int $habitId, HabitStreakService $streakService, TaskViewService $taskViewService): void
     {
-        try {
-            $habit = Habit::query()->findOrFail($habitId);
-            Gate::authorize('update', $habit);
+        $user = Auth::user();
 
-            $habitStreakService->checkIn($habit, Auth::user(), $this->selectedDate);
-            $this->dispatch('notify', type: 'success', message: __('ourtask.habits.checked_in'));
+        try {
+            $habit = Habit::query()->with(['schedules', 'logs'])->findOrFail($habitId);
+            Gate::authorize('checkIn', $habit);
+
+            $localToday = $taskViewService->userLocalToday($user);
+            $alreadyDone = $habit->logs->contains(
+                fn ($log): bool => $log->scheduled_local_date->toDateString() === $localToday
+                    && $log->status === HabitLogStatus::Completed
+            );
+
+            if ($alreadyDone) {
+                $streakService->uncheckIn($habit, $user, $localToday);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.unchecked_in'));
+            } else {
+                $streakService->checkIn($habit, $user, $localToday, HabitLogStatus::Completed);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.checked_in'));
+            }
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
     }
 
-    public function render(TaskViewService $taskViewService, ProjectService $projectService): View
+    public function toggleEvent(int $eventId, CalendarService $calendarService): void
+    {
+        try {
+            $event = CalendarEvent::query()->findOrFail($eventId);
+            Gate::authorize('update', $event);
+
+            $calendarService->toggleEventComplete($event);
+            $this->dispatch('notify', type: 'success', message: __('ourtask.calendar.event_updated'));
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function openItemDetail(string $source, int $sourceId, string $date, CalendarService $calendarService): void
     {
         $user = Auth::user();
-        $localToday = $taskViewService->userLocalToday($user);
-        $selectedCarbon = CarbonImmutable::parse($this->selectedDate);
+        $day = CarbonImmutable::parse($date);
+        $items = $calendarService->getActivitiesInRange($user, $day, $day, ['sources' => [$source]]);
 
-        $weekStart = $selectedCarbon->startOfWeek(CarbonImmutable::MONDAY);
-        $weekEnd = $weekStart->addDays(6);
+        $found = $items->first(fn (array $item): bool => (int) $item['source_id'] === $sourceId);
+        if ($found !== null) {
+            $this->detailItem = $found;
+            $this->showDetailModal = true;
+        }
+    }
 
-        $miniStart = CarbonImmutable::create($this->miniMonthYear, $this->miniMonth, 1);
-        $miniEnd = $miniStart->endOfMonth();
+    public function render(CalendarService $calendarService, CalendarInsightsService $insightsService): View
+    {
+        $user = Auth::user();
+        $selected = CarbonImmutable::parse($this->selectedDate);
 
-        $rangeStart = $weekStart->lt($miniStart) ? $weekStart : $miniStart;
-        $rangeEnd = $weekEnd->gt($miniEnd) ? $weekEnd : $miniEnd;
-
-        // Tasks in visible range
-        $tasks = Task::query()
-            ->with('project')
-            ->whereNull('parent_task_id')
-            ->whereNotNull('due_date')
-            ->whereDate('due_date', '>=', $rangeStart->toDateString())
-            ->whereDate('due_date', '<=', $rangeEnd->toDateString())
-            ->orderBy('due_date')
-            ->orderByDesc('created_at')
-            ->get();
-
-        // Active projects (mapped to their created_at date in visible range so no DB migration is required)
-        $projects = Project::query()
-            ->where('status', ProjectStatus::Active)
-            ->orderBy('name')
-            ->get();
-
-        // Active habits with schedules & logs
-        $habits = Habit::query()
-            ->where('status', HabitStatus::Active)
-            ->with(['schedules', 'logs'])
-            ->orderBy('name')
-            ->get();
-
-        $buildItemsForDate = function (CarbonImmutable $date) use ($tasks, $projects, $habits): array {
-            $dateStr = $date->toDateString();
-            $items = [];
-
-            if ($this->category === 'all' || $this->category === 'habits') {
-                foreach ($habits as $habit) {
-                    $schedule = $habit->schedules
-                        ->filter(function ($s) use ($dateStr): bool {
-                            $from = $s->effective_from->toDateString();
-                            $until = $s->effective_until?->toDateString();
-
-                            return $from <= $dateStr && ($until === null || $until >= $dateStr);
-                        })
-                        ->sortByDesc(fn ($s): string => $s->effective_from->toDateString())
-                        ->first();
-
-                    if ($schedule !== null && $schedule->isScheduledOn($date)) {
-                        $checked = $habit->logs->contains(
-                            fn ($log): bool => $log->scheduled_local_date->toDateString() === $dateStr
-                                && $log->status === HabitLogStatus::Completed
-                        );
-
-                        $items[] = [
-                            'kind' => 'habit',
-                            'id' => $habit->id,
-                            'title' => $habit->name,
-                            'done' => $checked,
-                            'slot' => 'morning',
-                            'time' => '07:00',
-                        ];
-                    }
-                }
-            }
-
-            if ($this->category === 'all' || $this->category === 'tasks') {
-                foreach ($tasks as $task) {
-                    if ($task->due_date?->toDateString() === $dateStr) {
-                        $items[] = [
-                            'kind' => 'task',
-                            'id' => $task->id,
-                            'title' => $task->title,
-                            'done' => $task->isCompleted(),
-                            'priority' => $task->priority->value,
-                            'project_name' => $task->project?->name,
-                            'slot' => $task->priority === TaskPriority::High ? 'midday' : 'afternoon',
-                            'time' => $task->priority === TaskPriority::High ? '09:00' : '14:00',
-                        ];
-                    }
-                }
-            }
-
-            if ($this->category === 'all' || $this->category === 'projects') {
-                foreach ($projects as $project) {
-                    if ($project->created_at?->toDateString() === $dateStr) {
-                        $items[] = [
-                            'kind' => 'project',
-                            'id' => $project->id,
-                            'title' => $project->name,
-                            'done' => false,
-                            'color' => $project->color,
-                            'slot' => 'afternoon',
-                            'time' => '16:00',
-                        ];
-                    }
-                }
-            }
-
-            return $items;
+        [$rangeStart, $rangeEnd] = match ($this->viewMode) {
+            'day' => [$selected->startOfDay(), $selected->endOfDay()],
+            'month' => [$selected->startOfMonth()->startOfWeek(CarbonImmutable::MONDAY), $selected->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY)],
+            'agenda' => [$selected->startOfDay(), $selected->addDays(13)->endOfDay()],
+            default => [$selected->startOfWeek(CarbonImmutable::MONDAY), $selected->endOfWeek(CarbonImmutable::SUNDAY)],
         };
 
-        // 7-day week array
-        $weekDays = [];
-        $weekTaskCount = 0;
-        $weekProjectCount = 0;
-        $weekHabitCount = 0;
+        $activities = $calendarService->getActivitiesInRange($user, $rangeStart, $rangeEnd, [
+            'sources' => $this->enabledSources,
+            'search' => $this->search,
+        ]);
 
-        for ($i = 0; $i < 7; $i++) {
-            $day = $weekStart->addDays($i);
-            $dayStr = $day->toDateString();
-            $dayItems = $buildItemsForDate($day);
+        $insights = $insightsService->summarizePeriod($activities, $rangeStart, $rangeEnd);
 
-            foreach ($dayItems as $item) {
-                if ($item['kind'] === 'task') {
-                    $weekTaskCount++;
-                } elseif ($item['kind'] === 'project') {
-                    $weekProjectCount++;
-                } elseif ($item['kind'] === 'habit') {
-                    $weekHabitCount++;
-                }
-            }
+        // Mini calendar month indicators
+        $miniStart = CarbonImmutable::create($this->miniMonthYear, $this->miniMonth, 1)->startOfMonth();
+        $miniGridStart = $miniStart->startOfWeek(CarbonImmutable::MONDAY);
+        $miniGridEnd = $miniStart->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
+        $miniActivities = $calendarService->getActivitiesInRange($user, $miniGridStart, $miniGridEnd, [
+            'sources' => $this->enabledSources,
+        ]);
+        $datesWithActivities = $miniActivities->pluck('date')->unique()->flip()->all();
 
-            $weekDays[] = [
-                'date' => $dayStr,
-                'dayName' => $day->translatedFormat('D'),
-                'dayNum' => $day->day,
-                'isToday' => $dayStr === $localToday,
-                'isSelected' => $dayStr === $this->selectedDate,
-                'items' => $dayItems,
-            ];
-        }
-
-        // Mini Month Calendar cells
-        $leadingBlanks = $miniStart->dayOfWeekIso - 1;
         $miniCells = [];
-        for ($i = 0; $i < $leadingBlanks; $i++) {
-            $miniCells[] = ['day' => null, 'date' => null, 'hasTask' => false, 'hasHabit' => false, 'isToday' => false, 'isSelected' => false];
-        }
-        for ($d = 1; $d <= $miniStart->daysInMonth; $d++) {
-            $cellDate = $miniStart->day($d);
-            $cellStr = $cellDate->toDateString();
-            $cellItems = $buildItemsForDate($cellDate);
-
+        for ($c = $miniGridStart; $c->lte($miniGridEnd); $c = $c->addDay()) {
+            $dStr = $c->toDateString();
             $miniCells[] = [
-                'day' => $d,
-                'date' => $cellStr,
-                'hasTask' => collect($cellItems)->contains('kind', 'task'),
-                'hasHabit' => collect($cellItems)->contains('kind', 'habit'),
-                'isToday' => $cellStr === $localToday,
-                'isSelected' => $cellStr === $this->selectedDate,
-                'items' => $cellItems,
+                'date' => $dStr,
+                'day' => $c->day,
+                'in_month' => $c->month === $this->miniMonth,
+                'is_selected' => $dStr === $this->selectedDate,
+                'has_items' => isset($datesWithActivities[$dStr]),
             ];
         }
 
-        $agendaItems = $buildItemsForDate($selectedCarbon);
+        // Week days for Weekly view
+        $weekStart = $selected->startOfWeek(CarbonImmutable::MONDAY);
+        $weekDays = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d = $weekStart->addDays($i);
+            $dStr = $d->toDateString();
+            $weekDays[] = [
+                'date' => $dStr,
+                'label' => $d->translatedFormat('D'),
+                'day_num' => $d->format('d'),
+                'is_selected' => $dStr === $this->selectedDate,
+                'items' => $activities->where('date', $dStr)->values()->all(),
+            ];
+        }
+
+        // Month cells for Monthly view
+        $monthStart = $selected->startOfMonth();
+        $monthGridStart = $monthStart->startOfWeek(CarbonImmutable::MONDAY);
+        $monthGridEnd = $monthStart->endOfMonth()->endOfWeek(CarbonImmutable::SUNDAY);
+        $monthCells = [];
+        for ($c = $monthGridStart; $c->lte($monthGridEnd); $c = $c->addDay()) {
+            $dStr = $c->toDateString();
+            $monthCells[] = [
+                'date' => $dStr,
+                'day' => $c->day,
+                'in_month' => $c->month === $selected->month,
+                'is_selected' => $dStr === $this->selectedDate,
+                'items' => $activities->where('date', $dStr)->values()->all(),
+            ];
+        }
+
+        // Unscheduled tasks for Schedule Task modal tab
+        $unscheduledTasks = Task::query()
+            ->where('user_id', $user->id)
+            ->whereNull('parent_task_id')
+            ->where('status', '!=', TaskStatus::Completed)
+            ->whereNull('scheduled_start_at')
+            ->orderByDesc('created_at')
+            ->limit(30)
+            ->get()
+            ->map(fn (Task $t): array => ['value' => (string) $t->id, 'label' => $t->title])
+            ->all();
+
+        $periodLabel = match ($this->viewMode) {
+            'day' => $selected->translatedFormat('l, d M Y'),
+            'month' => $selected->translatedFormat('F Y'),
+            'agenda' => $selected->translatedFormat('d M').' – '.$selected->addDays(13)->translatedFormat('d M Y'),
+            default => $weekStart->translatedFormat('d M').' – '.$weekStart->addDays(6)->translatedFormat('d M Y'),
+        };
+
+        $eventCategoryOptions = array_map(
+            fn (CalendarEventCategory $c): array => ['value' => $c->value, 'label' => $c->label()],
+            CalendarEventCategory::cases()
+        );
+
+        $recurrenceOptions = [
+            ['value' => '', 'label' => __('ourtask.calendar.recurrence_none')],
+            ['value' => 'daily', 'label' => __('ourtask.calendar.recurrence_daily')],
+            ['value' => 'weekdays', 'label' => __('ourtask.calendar.recurrence_weekdays')],
+            ['value' => 'weekly', 'label' => __('ourtask.calendar.recurrence_weekly')],
+            ['value' => 'monthly', 'label' => __('ourtask.calendar.recurrence_monthly')],
+        ];
+
+        $reminderOptions = [
+            ['value' => '', 'label' => __('ourtask.calendar.reminder_none')],
+            ['value' => '5', 'label' => __('ourtask.calendar.reminder_5m')],
+            ['value' => '15', 'label' => __('ourtask.calendar.reminder_15m')],
+            ['value' => '30', 'label' => __('ourtask.calendar.reminder_30m')],
+            ['value' => '60', 'label' => __('ourtask.calendar.reminder_1h')],
+        ];
+
+        $colorPalette = ['#7655D9', '#25B987', '#3B82F6', '#F59E0B', '#EF4444', '#EC4899'];
 
         return view('livewire.calendar.calendar-workspace', [
-            'localToday' => $localToday,
-            'selectedLabel' => $selectedCarbon->translatedFormat('D, d M Y'),
-            'weekRangeLabel' => $weekStart->translatedFormat('M j').' – '.$weekEnd->translatedFormat('M j, Y'),
-            'weekDays' => $weekDays,
+            'periodLabel' => $periodLabel,
             'miniMonthLabel' => $miniStart->translatedFormat('F Y'),
             'miniCells' => $miniCells,
-            'agendaItems' => $agendaItems,
-            'insights' => [
-                'total' => $weekTaskCount + $weekProjectCount + $weekHabitCount,
-                'tasks' => $weekTaskCount,
-                'projects' => $weekProjectCount,
-                'habits' => $weekHabitCount,
-            ],
-            'activeProjects' => $projectService->listActive($user),
+            'weekDays' => $weekDays,
+            'monthCells' => $monthCells,
+            'activities' => $activities,
+            'dayItems' => $activities->where('date', $this->selectedDate)->values(),
+            'insights' => $insights,
+            'unscheduledTasks' => $unscheduledTasks,
+            'eventCategoryOptions' => $eventCategoryOptions,
+            'recurrenceOptions' => $recurrenceOptions,
+            'reminderOptions' => $reminderOptions,
+            'colorPalette' => $colorPalette,
+            'isPro' => $user->isPro(),
         ]);
     }
 }
