@@ -467,6 +467,7 @@ return [
         'current_streak' => 'Streak Saat Ini',
         'best_streak' => 'Streak Terbaik',
         'days_unit' => 'hari',
+        'days_count' => ':count hari',
         'archive' => 'Arsipkan',
         'unarchive' => 'Aktifkan Kembali',
         'delete' => 'Hapus',

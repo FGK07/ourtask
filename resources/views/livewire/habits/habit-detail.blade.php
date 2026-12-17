@@ -79,28 +79,28 @@
             </div>
 
             {{-- Streak & Completion Summary --}}
-            <div class="grid grid-cols-3 gap-3 pt-4 border-t border-light-border/70 dark:border-dark-border/70">
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 pt-4 border-t border-light-border/70 dark:border-dark-border/70 items-stretch">
+                <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
                         {{ __('ourtask.habits.current_streak') }}
                     </p>
-                    <p class="mt-1 font-headline text-xl font-bold text-[#D99016] tabular-nums">
-                        {{ $analytics['current_streak'] }} {{ __('ourtask.habits.days_unit') }}
+                    <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-[#D99016] tabular-nums">
+                        {{ trans_choice('ourtask.habits.days_count', $analytics['current_streak'], ['count' => $analytics['current_streak']]) }}
                     </p>
                 </div>
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
                         {{ __('ourtask.habits.best_streak') }}
                     </p>
-                    <p class="mt-1 font-headline text-xl font-bold text-light-on-surface dark:text-dark-on-surface tabular-nums">
-                        {{ $analytics['best_streak'] }} {{ __('ourtask.habits.days_unit') }}
+                    <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                        {{ trans_choice('ourtask.habits.days_count', $analytics['best_streak'], ['count' => $analytics['best_streak']]) }}
                     </p>
                 </div>
-                <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                <div class="flex flex-col justify-between h-full rounded-xl bg-slate-50/80 border border-slate-200/70 p-2.5 sm:p-3.5 text-center sm:text-left dark:bg-slate-800/50 dark:border-slate-700/60 min-w-0">
+                    <p class="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
                         {{ __('ourtask.habits.completion_rate') }}
                     </p>
-                    <p class="mt-1 font-headline text-xl font-bold text-[#25B987] tabular-nums">
+                    <p class="mt-1.5 font-headline text-lg sm:text-2xl font-bold leading-none whitespace-nowrap text-[#25B987] tabular-nums">
                         {{ $analytics['completion_rate'] }}%
                     </p>
                 </div>

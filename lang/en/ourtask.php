@@ -467,6 +467,7 @@ return [
         'current_streak' => 'Current Streak',
         'best_streak' => 'Best Streak',
         'days_unit' => 'days',
+        'days_count' => '{1} :count day|[0,2,*] :count days',
         'archive' => 'Archive',
         'unarchive' => 'Unarchive',
         'delete' => 'Delete',
