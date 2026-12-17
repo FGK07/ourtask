@@ -283,7 +283,10 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * *Arsitektur 5 Sumber Terintegrasi (Single Source of Truth):* `CalendarService` menggabungkan `tasks` (jadwal via `scheduled_start_at`/`scheduled_end_at` dan deadline via `due_date`), `projects` (`due_date`), `project_milestones` (`due_date`), `habits` (ekspansi jadwal harian), dan `calendar_events` (termasuk ekspansi virtual *recurring events*) tanpa duplikasi data. Semua perubahan jadwal/drag-and-drop memperbarui entitas sumbernya langsung sesuai timezone user.
 * *Freemium:* **Free** (Weekly, Monthly, Agenda, basic Daily, basic scheduling/reminders/recurring); **Pro** (Advanced Daily View, Advanced Task Scheduling, Advanced Reminders/Recurring, External Calendar Integration, dan Advanced Calendar Insights).
 
-### 5.7 `ai_usage` & `ai_requests`
+### 5.7 `ai_usage`, `ai_requests`, `ai_conversations`, `ai_messages` & `ai_action_logs`
+* **7 Mode Bantuan AI (`AiMode`):** `daily_planning`, `task_breakdown`, `project_planning`, `task_prioritization`, `habit_suggestions`, `productivity_insights`, `chat`.
+* **Human-in-the-Loop (Review & Confirm):** Semua *suggested actions* (`create_task`, `create_project`, `create_habit`, `create_event`) disimpan sebagai draf/pending di `ai_messages.suggested_actions` & `ai_action_drafts` dan **wajib dikonfirmasi user** sebelum `AiActionExecutor` mengeksekusi ke database dan mencatat audit di `ai_action_logs`.
+* **Keamanan & Kuota:** API key Gemini hanya di backend (`.env` / `config/services.php`). Kegagalan API/provider **tidak** memotong kuota harian user. Free: kuota terbatas + basic context; Pro: kuota lebih besar + full context awareness.
 * **Tabel `ai_usage`:**
   * `id` (BIGINT UNSIGNED PK)
   * `user_id` (FK -> `users.id`, `ON DELETE CASCADE`)
