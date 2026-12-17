@@ -25,10 +25,10 @@
                 @foreach(['week', 'month', 'quarter', 'year'] as $tf)
                     <button type="button"
                             wire:click="setTimeframe('{{ $tf }}')"
-                            class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center {{ $timeframe === $tf ? 'btn-primary-gradient' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface' }}">
-                        {{ __('ourtask.reports.timeframes.'.$tf) }}
+                            class="flex-1 sm:flex-initial px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 {{ $timeframe === $tf ? 'btn-primary-gradient' : 'text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface' }}">
+                        <span>{{ __('ourtask.reports.timeframes.'.$tf) }}</span>
                         @if(! $isPro && in_array($tf, ['quarter', 'year'], true))
-                            <span class="ml-0.5 text-[9px] font-bold opacity-75">PRO</span>
+                            <span class="text-[9px] sm:text-[10px] px-1 py-0.5 leading-none font-bold opacity-75 whitespace-nowrap shrink-0">PRO</span>
                         @endif
                     </button>
                 @endforeach
