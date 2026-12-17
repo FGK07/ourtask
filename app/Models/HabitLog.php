@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[ScopedBy([UserScope::class])]
-#[Fillable(['habit_id', 'scheduled_local_date', 'completed_at', 'status'])]
+#[Fillable(['habit_id', 'scheduled_local_date', 'completed_at', 'status', 'value_completed', 'notes'])]
 class HabitLog extends Model
 {
     /** @use HasFactory<HabitLogFactory> */
@@ -32,6 +32,7 @@ class HabitLog extends Model
             'scheduled_local_date' => 'date',
             'completed_at' => 'datetime',
             'status' => HabitLogStatus::class,
+            'value_completed' => 'integer',
         ];
     }
 

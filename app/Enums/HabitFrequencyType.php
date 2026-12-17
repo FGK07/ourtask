@@ -8,4 +8,6 @@ enum HabitFrequencyType: string
 {
     case Daily = 'daily';
     case Weekdays = 'weekdays';
+    case Weekly = 'weekly';
+    case Custom = 'custom';
 }

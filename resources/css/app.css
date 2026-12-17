@@ -6,6 +6,10 @@
     display: none !important;
 }
 
+[x-cloak] {
+    display: none !important;
+}
+
 :root {
     /* BRAND */
     --brand-primary: #7655D9;

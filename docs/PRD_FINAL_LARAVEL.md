@@ -228,11 +228,22 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * `user_id` (FK -> `users.id`, `ON DELETE CASCADE`)
 * `name` (VARCHAR 150)
 * `description` (TEXT, NULLABLE)
+* `category` (VARCHAR 32: `'personal_growth'`, `'health_fitness'`, `'productivity'`, `'finance'`, `'wellbeing'`, `'other'`, default `'personal_growth'`)
+* `frequency` (VARCHAR 32: `'daily'`, `'weekdays'`, `'weekly'`, `'custom'`, default `'daily'`)
+* `schedule_days` (JSON, NULLABLE — array ISO weekday `[1..7]`)
+* `target_value` (INT, NULLABLE, default `1`) & `target_unit` (VARCHAR 40, NULLABLE)
 * `status` (ENUM: `'active'`, `'archived'`, default `'active'`)
 * `start_date` (DATE)
 * `timezone_context` (VARCHAR 64)
+* `reminder_time` (TIME, NULLABLE) & `reminder_enabled` (BOOLEAN, default `false`)
+* `icon` (VARCHAR 50, NULLABLE) & `color` (VARCHAR 20, default `'#7655D9'`)
+* `notes` (TEXT, NULLABLE)
+* `current_streak` (INT, default `0`) & `best_streak` (INT, default `0`)
+* `is_archived` (BOOLEAN, default `false`) & `archived_at` (TIMESTAMP, NULLABLE)
 * `timestamps`
-* *Index:* `(user_id, status)`
+* *Index:* `(user_id, status)`, `(user_id, category)`, `(user_id, is_archived)`
+* *Aturan Streak & Timezone:* Tanggal "hari ini" dihitung menggunakan timezone user. Hari di luar jadwal habit **tidak** memutus `current_streak`; melewatkan hari terjadwal me-reset `current_streak` ke `0`, sedangkan `best_streak` tetap tersimpan. Check-in hanya valid untuk tanggal terjadwal (maksimal 1 log per `habit_id` + `scheduled_local_date`).
+* *Freemium:* Paket **Free** dibatasi maksimal **3 Active Habits** (downgrade Pro -> Free tidak menghapus habit berlebih secara otomatis). Paket **Pro** mendapatkan **Unlimited Active Habits**, Advanced Calendar Heatmap, Advanced Analytics, Custom Schedule, dan Reminder.
 
 ### 5.5 `habit_schedules`
 * `id` (BIGINT UNSIGNED PK)

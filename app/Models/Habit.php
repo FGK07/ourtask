@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\HabitCategory;
+use App\Enums\HabitFrequency;
 use App\Enums\HabitStatus;
 use App\Models\Concerns\BelongsToUser;
 use App\Models\Scopes\UserScope;
+use Carbon\CarbonInterface;
 use Database\Factories\HabitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -16,7 +19,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[ScopedBy([UserScope::class])]
-#[Fillable(['name', 'description', 'status', 'start_date', 'timezone_context'])]
+#[Fillable([
+    'name',
+    'description',
+    'category',
+    'frequency',
+    'schedule_days',
+    'target_value',
+    'target_unit',
+    'status',
+    'start_date',
+    'timezone_context',
+    'reminder_time',
+    'reminder_enabled',
+    'icon',
+    'color',
+    'notes',
+    'current_streak',
+    'best_streak',
+    'is_archived',
+    'archived_at',
+])]
 class Habit extends Model
 {
     /** @use HasFactory<HabitFactory> */
@@ -31,7 +54,16 @@ class Habit extends Model
     {
         return [
             'status' => HabitStatus::class,
+            'category' => HabitCategory::class,
+            'frequency' => HabitFrequency::class,
+            'schedule_days' => 'array',
+            'target_value' => 'integer',
             'start_date' => 'date',
+            'reminder_enabled' => 'boolean',
+            'current_streak' => 'integer',
+            'best_streak' => 'integer',
+            'is_archived' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -72,6 +104,32 @@ class Habit extends Model
      */
     public function isArchived(): bool
     {
-        return $this->status === HabitStatus::Archived;
+        return $this->status === HabitStatus::Archived || (bool) $this->is_archived;
+    }
+
+    /**
+     * Determine whether the habit is scheduled on a given local date.
+     */
+    public function isScheduledOn(CarbonInterface $date): bool
+    {
+        $schedule = $this->relationLoaded('activeSchedule')
+            ? $this->activeSchedule
+            : $this->activeSchedule()->first();
+
+        if ($schedule !== null) {
+            return $schedule->isScheduledOn($date);
+        }
+
+        $freq = $this->frequency ?? HabitFrequency::Daily;
+        if ($freq === HabitFrequency::Daily) {
+            return true;
+        }
+
+        $days = array_map('intval', $this->schedule_days ?? []);
+        if ($freq === HabitFrequency::Weekdays && $days === []) {
+            $days = [1, 2, 3, 4, 5];
+        }
+
+        return in_array($date->dayOfWeekIso, $days, true);
     }
 }

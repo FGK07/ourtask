@@ -53,6 +53,9 @@ class HabitSchedule extends Model
         }
 
         $weekdays = array_map('intval', $this->weekdays ?? []);
+        if ($this->frequency_type === HabitFrequencyType::Weekdays && $weekdays === []) {
+            $weekdays = [1, 2, 3, 4, 5];
+        }
 
         return in_array($date->dayOfWeekIso, $weekdays, true);
     }

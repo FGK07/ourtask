@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Livewire\Habits;
 
-use App\Enums\HabitFrequencyType;
+use App\Enums\HabitCategory;
+use App\Enums\HabitFrequency;
 use App\Enums\HabitLogStatus;
 use App\Models\Habit;
+use App\Services\HabitAnalyticsService;
 use App\Services\HabitService;
 use App\Services\HabitStreakService;
 use App\Services\TaskViewService;
@@ -24,41 +26,66 @@ class HabitWorkspace extends Component
 {
     public string $activeTab = 'overview';
 
+    public int $calendarYear = 2026;
+
+    public int $calendarMonth = 12;
+
+    public string $editName = '';
+
+    // Filters
+    public string $search = '';
+
+    public string $categoryFilter = 'all';
+
+    public string $frequencyFilter = 'all';
+
+    public string $statusFilter = 'active';
+
+    // Modals
+    public bool $showModal = false;
+
+    public bool $showUpgradeModal = false;
+
+    public bool $showDeleteModal = false;
+
+    public ?int $deletingHabitId = null;
+
+    public string $deletingHabitName = '';
+
+    public ?int $editingHabitId = null;
+
+    // Form fields
     public string $name = '';
 
     public string $description = '';
+
+    public string $category = 'personal_growth';
 
     public string $frequencyType = 'daily';
 
     /** @var array<int, int|string> */
     public array $weekdays = [1, 2, 3, 4, 5];
 
+    public int $targetValue = 1;
+
+    public string $targetUnit = '';
+
     public string $startDate = '';
 
-    public bool $showCreateModal = false;
+    public bool $reminderEnabled = false;
 
-    public bool $showUpgradeModal = false;
+    public string $reminderTime = '08:00';
 
-    public ?int $editingHabitId = null;
+    public string $color = '#7655D9';
 
-    public string $editName = '';
+    public string $icon = 'check_circle';
 
-    public string $editDescription = '';
-
-    public string $editFrequencyType = 'daily';
-
-    /** @var array<int, int|string> */
-    public array $editWeekdays = [1, 2, 3, 4, 5];
-
-    public int $calendarYear = 2026;
-
-    public int $calendarMonth = 1;
+    public string $notes = '';
 
     public function mount(TaskViewService $taskViewService): void
     {
         $localToday = $taskViewService->userLocalToday(Auth::user());
         $parsed = CarbonImmutable::parse($localToday);
-
         $this->startDate = $localToday;
         $this->calendarYear = $parsed->year;
         $this->calendarMonth = $parsed->month;
@@ -83,159 +110,217 @@ class HabitWorkspace extends Component
         $this->calendarMonth = $date->month;
     }
 
-    public function openCreateModal(HabitService $habitService): void
-    {
-        $user = Auth::user();
-
-        if (! $habitService->canActivateHabit($user)) {
-            $this->showUpgradeModal = true;
-            $this->dispatch('notify', type: 'error', message: __('ourtask.habits.free_limit_reached'));
-
-            return;
-        }
-
-        $this->resetValidation();
-        $this->showCreateModal = true;
-    }
-
-    public function closeCreateModal(): void
-    {
-        $this->showCreateModal = false;
-        $this->resetValidation();
-    }
-
     public function createHabit(HabitService $habitService, TaskViewService $taskViewService): void
     {
-        $user = Auth::user();
-
-        if (! $habitService->canActivateHabit($user)) {
-            $this->showCreateModal = false;
-            $this->showUpgradeModal = true;
-            $this->dispatch('notify', type: 'error', message: __('ourtask.habits.free_limit_reached'));
-
-            return;
-        }
-
-        try {
-            $validated = $this->validate([
-                'name' => ['required', 'string', 'max:150'],
-                'description' => ['nullable', 'string'],
-                'frequencyType' => ['required', Rule::enum(HabitFrequencyType::class)],
-                'weekdays' => [
-                    Rule::requiredIf(fn (): bool => $this->frequencyType === HabitFrequencyType::Weekdays->value),
-                    'array',
-                ],
-                'weekdays.*' => ['integer', 'between:1,7'],
-                'startDate' => ['nullable', 'date_format:Y-m-d'],
-            ], [
-                'name.required' => __('ourtask.validation.habit_name_required'),
-                'name.max' => __('ourtask.validation.habit_name_max'),
-                'frequencyType.required' => __('ourtask.validation.habit_frequency_required'),
-                'frequencyType.enum' => __('ourtask.validation.habit_frequency_invalid'),
-                'weekdays.required' => __('ourtask.validation.habit_weekdays_required'),
-                'weekdays.*.between' => __('ourtask.validation.habit_weekdays_invalid'),
-            ]);
-
-            $habitService->create($user, [
-                'name' => $validated['name'],
-                'description' => $validated['description'] !== '' ? $validated['description'] : null,
-                'frequency_type' => $validated['frequencyType'],
-                'weekdays' => $validated['weekdays'] ?? [],
-                'start_date' => $validated['startDate'] !== '' ? $validated['startDate'] : null,
-            ]);
-
-            $this->reset(['name', 'description']);
-            $this->frequencyType = HabitFrequencyType::Daily->value;
-            $this->weekdays = [1, 2, 3, 4, 5];
-            $this->startDate = $taskViewService->userLocalToday($user);
-            $this->showCreateModal = false;
-
-            $this->dispatch('notify', type: 'success', message: __('ourtask.habits.created'));
-        } catch (AuthorizationException $e) {
-            $this->showCreateModal = false;
-            $this->showUpgradeModal = true;
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        } catch (ValidationException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
-            throw $e;
-        } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        }
+        $this->editingHabitId = null;
+        $this->saveHabit($habitService, $taskViewService);
     }
 
-    public function checkIn(int $habitId, HabitStreakService $habitStreakService, TaskViewService $taskViewService): void
+    public function checkIn(int $habitId, HabitStreakService $streakService, TaskViewService $taskViewService): void
     {
-        $user = Auth::user();
-
-        try {
-            $habit = Habit::query()->findOrFail($habitId);
-            Gate::authorize('update', $habit);
-
-            $habitStreakService->checkIn($habit, $user, $taskViewService->userLocalToday($user));
-
-            $this->dispatch('notify', type: 'success', message: __('ourtask.habits.checked_in'));
-        } catch (Throwable $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
-        }
+        $this->quickCheckIn($habitId, $streakService, $taskViewService);
     }
 
     public function startEdit(int $habitId): void
     {
-        $habit = Habit::query()->with('activeSchedule')->findOrFail($habitId);
-        Gate::authorize('view', $habit);
-
-        $this->editingHabitId = $habit->id;
-        $this->editName = $habit->name;
-        $this->editDescription = (string) ($habit->description ?? '');
-        $this->editFrequencyType = $habit->activeSchedule?->frequency_type?->value ?? HabitFrequencyType::Daily->value;
-        $this->editWeekdays = $habit->activeSchedule?->weekdays ?? [1, 2, 3, 4, 5];
+        $this->openEditModal($habitId);
+        $this->editName = $this->name;
     }
 
-    public function cancelEdit(): void
+    public function updateHabit(HabitService $habitService, TaskViewService $taskViewService): void
     {
+        if ($this->editName !== '') {
+            $this->name = $this->editName;
+        }
+        $this->saveHabit($habitService, $taskViewService);
+    }
+
+    public function openCreateModal(HabitService $habitService, TaskViewService $taskViewService): void
+    {
+        $user = Auth::user();
+
+        if (! $habitService->canActivateHabit($user)) {
+            $this->showUpgradeModal = true;
+            $this->dispatch('notify', type: 'error', message: __('ourtask.habits.free_limit_reached'));
+
+            return;
+        }
+
+        $this->resetValidation();
         $this->editingHabitId = null;
+        $this->name = '';
+        $this->description = '';
+        $this->category = HabitCategory::PersonalGrowth->value;
+        $this->frequencyType = HabitFrequency::Daily->value;
+        $this->weekdays = [1, 2, 3, 4, 5];
+        $this->targetValue = 1;
+        $this->targetUnit = '';
+        $this->startDate = $taskViewService->userLocalToday($user);
+        $this->reminderEnabled = false;
+        $this->reminderTime = '08:00';
+        $this->color = '#7655D9';
+        $this->icon = 'check_circle';
+        $this->notes = '';
+        $this->showModal = true;
     }
 
-    public function updateHabit(HabitService $habitService): void
+    public function openEditModal(int $habitId): void
     {
-        if ($this->editingHabitId === null) {
+        try {
+            $habit = Habit::query()->with('activeSchedule')->findOrFail($habitId);
+            Gate::authorize('update', $habit);
+
+            $this->resetValidation();
+            $this->editingHabitId = $habit->id;
+            $this->name = $habit->name;
+            $this->description = (string) ($habit->description ?? '');
+            $this->category = $habit->category?->value ?? HabitCategory::PersonalGrowth->value;
+            $this->frequencyType = $habit->activeSchedule?->frequency_type?->value
+                ?? $habit->frequency?->value
+                ?? HabitFrequency::Daily->value;
+            $this->weekdays = $habit->activeSchedule?->weekdays
+                ?? $habit->schedule_days
+                ?? [1, 2, 3, 4, 5];
+            $this->targetValue = (int) ($habit->target_value ?? 1);
+            $this->targetUnit = (string) ($habit->target_unit ?? '');
+            $this->startDate = $habit->start_date?->format('Y-m-d') ?? '';
+            $this->reminderEnabled = (bool) $habit->reminder_enabled;
+            $this->reminderTime = $habit->reminder_time ? substr((string) $habit->reminder_time, 0, 5) : '08:00';
+            $this->color = $habit->color ?: '#7655D9';
+            $this->icon = $habit->icon ?: 'check_circle';
+            $this->notes = (string) ($habit->notes ?? '');
+            $this->showModal = true;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function closeModal(): void
+    {
+        $this->showModal = false;
+        $this->resetValidation();
+    }
+
+    public function toggleWeekday(int $day): void
+    {
+        $days = array_map('intval', $this->weekdays);
+        if (in_array($day, $days, true)) {
+            $days = array_values(array_diff($days, [$day]));
+        } else {
+            $days[] = $day;
+            sort($days);
+        }
+        $this->weekdays = $days;
+    }
+
+    public function saveHabit(HabitService $habitService, TaskViewService $taskViewService): void
+    {
+        $user = Auth::user();
+
+        if ($this->editingHabitId === null && ! $habitService->canActivateHabit($user)) {
+            $this->showModal = false;
+            $this->showUpgradeModal = true;
+            $this->dispatch('notify', type: 'error', message: __('ourtask.habits.free_limit_reached'));
+
             return;
         }
 
         try {
-            $habit = Habit::query()->findOrFail($this->editingHabitId);
-            Gate::authorize('update', $habit);
+            $requiresDays = in_array($this->frequencyType, [
+                HabitFrequency::Weekdays->value,
+                HabitFrequency::Weekly->value,
+                HabitFrequency::Custom->value,
+            ], true);
 
             $validated = $this->validate([
-                'editName' => ['required', 'string', 'max:150'],
-                'editDescription' => ['nullable', 'string'],
-                'editFrequencyType' => ['required', Rule::enum(HabitFrequencyType::class)],
-                'editWeekdays' => [
-                    Rule::requiredIf(fn (): bool => $this->editFrequencyType === HabitFrequencyType::Weekdays->value),
-                    'array',
-                ],
-                'editWeekdays.*' => ['integer', 'between:1,7'],
+                'name' => ['required', 'string', 'max:150'],
+                'description' => ['nullable', 'string', 'max:2000'],
+                'category' => ['required', Rule::enum(HabitCategory::class)],
+                'frequencyType' => ['required', Rule::enum(HabitFrequency::class)],
+                'weekdays' => [Rule::requiredIf($requiresDays), 'array'],
+                'weekdays.*' => ['integer', 'between:1,7'],
+                'targetValue' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+                'targetUnit' => ['nullable', 'string', 'max:40'],
+                'startDate' => ['nullable', 'date_format:Y-m-d'],
+                'reminderEnabled' => ['boolean'],
+                'reminderTime' => ['nullable', 'date_format:H:i'],
+                'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+                'icon' => ['nullable', 'string', 'max:50'],
+                'notes' => ['nullable', 'string', 'max:5000'],
             ], [
-                'editName.required' => __('ourtask.validation.habit_name_required'),
-                'editName.max' => __('ourtask.validation.habit_name_max'),
-                'editFrequencyType.required' => __('ourtask.validation.habit_frequency_required'),
-                'editFrequencyType.enum' => __('ourtask.validation.habit_frequency_invalid'),
-                'editWeekdays.required' => __('ourtask.validation.habit_weekdays_required'),
-                'editWeekdays.*.between' => __('ourtask.validation.habit_weekdays_invalid'),
+                'name.required' => __('ourtask.validation.habit_name_required'),
+                'name.max' => __('ourtask.validation.habit_name_max'),
+                'frequencyType.required' => __('ourtask.validation.habit_frequency_required'),
+                'weekdays.required' => __('ourtask.validation.habit_weekdays_required'),
             ]);
 
-            $habitService->update($habit, [
-                'name' => $validated['editName'],
-                'description' => $validated['editDescription'] !== '' ? $validated['editDescription'] : null,
-                'frequency_type' => $validated['editFrequencyType'],
-                'weekdays' => $validated['editWeekdays'] ?? [],
-            ]);
+            $payload = [
+                'name' => $validated['name'],
+                'description' => $validated['description'] !== '' ? $validated['description'] : null,
+                'category' => $validated['category'],
+                'frequency_type' => $validated['frequencyType'],
+                'weekdays' => $requiresDays ? array_map('intval', $validated['weekdays'] ?? []) : [],
+                'target_value' => $validated['targetValue'] ?? 1,
+                'target_unit' => $validated['targetUnit'] !== '' ? $validated['targetUnit'] : null,
+                'start_date' => $validated['startDate'] !== '' ? $validated['startDate'] : null,
+                'reminder_enabled' => (bool) $validated['reminderEnabled'],
+                'reminder_time' => $validated['reminderEnabled'] ? ($validated['reminderTime'] ?: '08:00') : null,
+                'color' => $validated['color'],
+                'icon' => $validated['icon'] ?: 'check_circle',
+                'notes' => $validated['notes'] !== '' ? $validated['notes'] : null,
+            ];
 
+            if ($this->editingHabitId !== null) {
+                $habit = Habit::query()->findOrFail($this->editingHabitId);
+                Gate::authorize('update', $habit);
+
+                $habitService->update($habit, $payload);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.updated'));
+            } else {
+                Gate::authorize('create', Habit::class);
+
+                $habitService->create($user, $payload);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.created'));
+            }
+
+            $this->showModal = false;
             $this->editingHabitId = null;
-            $this->dispatch('notify', type: 'success', message: __('ourtask.habits.updated'));
+            $this->startDate = $taskViewService->userLocalToday($user);
+        } catch (AuthorizationException $e) {
+            $this->showModal = false;
+            $this->showUpgradeModal = true;
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
         } catch (ValidationException $e) {
             $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
             throw $e;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function quickCheckIn(int $habitId, HabitStreakService $streakService, TaskViewService $taskViewService): void
+    {
+        $user = Auth::user();
+
+        try {
+            $habit = Habit::query()->with(['schedules', 'logs'])->findOrFail($habitId);
+            Gate::authorize('checkIn', $habit);
+
+            $localToday = $taskViewService->userLocalToday($user);
+            $alreadyDone = $habit->logs->contains(
+                fn ($log): bool => $log->scheduled_local_date->toDateString() === $localToday
+                    && $log->status === HabitLogStatus::Completed
+            );
+
+            if ($alreadyDone) {
+                $streakService->uncheckIn($habit, $user, $localToday);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.unchecked_in'));
+            } else {
+                $streakService->checkIn($habit, $user, $localToday, HabitLogStatus::Completed);
+                $this->dispatch('notify', type: 'success', message: __('ourtask.habits.checked_in'));
+            }
+        } catch (ValidationException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->validator->errors()->first());
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }
@@ -254,18 +339,49 @@ class HabitWorkspace extends Component
         }
     }
 
-    public function deleteHabit(int $habitId, HabitService $habitService): void
+    public function unarchiveHabit(int $habitId, HabitService $habitService): void
+    {
+        try {
+            $habit = Habit::query()->findOrFail($habitId);
+            Gate::authorize('update', $habit);
+
+            $habitService->unarchive($habit);
+            $this->dispatch('notify', type: 'success', message: __('ourtask.habits.unarchived_notice'));
+        } catch (AuthorizationException $e) {
+            $this->showUpgradeModal = true;
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function confirmDeleteHabit(int $habitId): void
     {
         try {
             $habit = Habit::query()->findOrFail($habitId);
             Gate::authorize('delete', $habit);
 
+            $this->deletingHabitId = $habit->id;
+            $this->deletingHabitName = $habit->name;
+            $this->showDeleteModal = true;
+        } catch (Throwable $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
+    }
+
+    public function deleteHabit(HabitService $habitService): void
+    {
+        if ($this->deletingHabitId === null) {
+            return;
+        }
+
+        try {
+            $habit = Habit::query()->findOrFail($this->deletingHabitId);
+            Gate::authorize('delete', $habit);
+
             $habitService->delete($habit);
-
-            if ($this->editingHabitId === $habitId) {
-                $this->editingHabitId = null;
-            }
-
+            $this->showDeleteModal = false;
+            $this->reset(['deletingHabitId', 'deletingHabitName']);
             $this->dispatch('notify', type: 'success', message: __('ourtask.habits.deleted'));
         } catch (Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
@@ -274,144 +390,104 @@ class HabitWorkspace extends Component
 
     public function render(
         HabitService $habitService,
-        HabitStreakService $habitStreakService,
+        HabitStreakService $streakService,
+        HabitAnalyticsService $analyticsService,
         TaskViewService $taskViewService,
     ): View {
         $user = Auth::user();
         $localToday = $taskViewService->userLocalToday($user);
-        $todayCarbon = CarbonImmutable::parse($localToday);
-        $habits = $habitService->listActive($user);
+        $todayDate = CarbonImmutable::parse($localToday, $user->timezone ?: 'Asia/Jakarta')->startOfDay();
+
+        $habits = $habitService->listFiltered($user, [
+            'status' => $this->statusFilter,
+            'category' => $this->categoryFilter,
+            'frequency' => $this->frequencyFilter,
+            'search' => $this->search,
+        ]);
+
+        $stats = $analyticsService->overviewStats($user, $localToday);
         $quota = $habitService->quotaSummary($user);
 
-        $streaks = [];
-        $checkedInToday = [];
-        $habitWeekDots = [];
-        $allCompletedDates = collect();
+        $habitCards = $habits->map(function (Habit $habit) use ($user, $streakService, $analyticsService, $localToday, $todayDate): array {
+            $streaks = $streakService->calculateStreaks($habit, $localToday);
+            $weekly = $analyticsService->weeklyStrip($habit, $user, $localToday);
+            $isScheduledToday = $streakService->isScheduledOnDate($habit, $todayDate);
+            $checkedInToday = $habit->logs->contains(
+                fn ($log): bool => $log->scheduled_local_date->toDateString() === $localToday
+                    && $log->status === HabitLogStatus::Completed
+            );
 
-        foreach ($habits as $habit) {
-            $streaks[$habit->id] = $habitStreakService->calculateStreaks($habit, $localToday);
-            $completedSet = $habit->logs
-                ->where('status', HabitLogStatus::Completed)
-                ->map(fn ($log): string => $log->scheduled_local_date->toDateString())
-                ->flip();
-
-            $checkedInToday[$habit->id] = $completedSet->has($localToday);
-            $allCompletedDates = $allCompletedDates->merge($completedSet->keys());
-
-            $dots = [];
-            for ($offset = 3; $offset >= 0; $offset--) {
-                $d = $todayCarbon->subDays($offset)->toDateString();
-                $dots[] = $completedSet->has($d);
-            }
-            $habitWeekDots[$habit->id] = $dots;
-        }
-
-        $totalActiveCount = $habits->count();
-        $todayCompletedCount = collect($checkedInToday)->filter()->count();
-        $todayProgressPct = $totalActiveCount > 0 ? (int) round(($todayCompletedCount / $totalActiveCount) * 100) : 0;
-
-        $currentBestStreak = (int) (collect($streaks)->max('current_streak') ?? 0);
-        $longestStreak = (int) (collect($streaks)->max('best_streak') ?? 0);
-
-        // Weekly Progress (last 7 days)
-        $weeklyDays = [];
-        $weeklyActiveDaysCount = 0;
-        $weeklyDoneSlots = 0;
-        $weeklyTotalSlots = $totalActiveCount * 7;
-
-        for ($offset = 6; $offset >= 0; $offset--) {
-            $day = $todayCarbon->subDays($offset);
-            $dayStr = $day->toDateString();
-            $dayDone = 0;
-
-            foreach ($habits as $habit) {
-                $hasLog = $habit->logs->contains(
-                    fn ($log): bool => $log->scheduled_local_date->toDateString() === $dayStr
-                        && $log->status === HabitLogStatus::Completed
-                );
-                if ($hasLog) {
-                    $dayDone++;
-                }
-            }
-
-            if ($dayDone > 0) {
-                $weeklyActiveDaysCount++;
-            }
-            $weeklyDoneSlots += $dayDone;
-            $pct = $totalActiveCount > 0 ? (int) round(($dayDone / $totalActiveCount) * 100) : 0;
-
-            $weeklyDays[] = [
-                'date' => $dayStr,
-                'label' => $day->translatedFormat('D j'),
-                'done' => $dayDone,
-                'pct' => $pct,
-                'is_today' => $dayStr === $localToday,
+            return [
+                'habit' => $habit,
+                'streaks' => $streaks,
+                'weekly' => $weekly,
+                'is_scheduled_today' => $isScheduledToday,
+                'checked_in_today' => $checkedInToday,
             ];
+        });
+
+        $categoryOptions = [
+            ['value' => 'all', 'label' => __('ourtask.habits.all_categories')],
+        ];
+        foreach (HabitCategory::cases() as $cat) {
+            $categoryOptions[] = ['value' => $cat->value, 'label' => $cat->label()];
         }
 
-        $weeklyConsistencyPct = $weeklyTotalSlots > 0
-            ? (int) round(($weeklyDoneSlots / $weeklyTotalSlots) * 100)
-            : 0;
-
-        // Best habit this week
-        $bestHabitThisWeek = null;
-        if ($habits->isNotEmpty()) {
-            $weekStartStr = $todayCarbon->subDays(6)->toDateString();
-            $scored = $habits->map(function (Habit $habit) use ($weekStartStr, $localToday): array {
-                $doneInWeek = $habit->logs
-                    ->where('status', HabitLogStatus::Completed)
-                    ->filter(fn ($log): bool => $log->scheduled_local_date->toDateString() >= $weekStartStr
-                        && $log->scheduled_local_date->toDateString() <= $localToday)
-                    ->count();
-
-                return ['name' => $habit->name, 'done' => $doneInWeek, 'total' => 7];
-            })->sortByDesc('done')->first();
-
-            if ($scored !== null && $scored['done'] > 0) {
-                $bestHabitThisWeek = $scored;
-            }
+        $frequencyOptions = [
+            ['value' => 'all', 'label' => __('ourtask.habits.all_frequencies')],
+        ];
+        foreach (HabitFrequency::cases() as $freq) {
+            $frequencyOptions[] = ['value' => $freq->value, 'label' => $freq->label()];
         }
 
-        // Calendar grid for selected month
-        $monthStart = CarbonImmutable::create($this->calendarYear, $this->calendarMonth, 1);
-        $daysInMonth = $monthStart->daysInMonth;
-        $leadingBlanks = $monthStart->dayOfWeekIso - 1; // Mon=0 .. Sun=6
-        $completedDatesFlip = $allCompletedDates->unique()->flip();
+        $statusOptions = [
+            ['value' => 'active', 'label' => __('ourtask.habits.status_active'), 'dot' => 'bg-[#25B987]'],
+            ['value' => 'archived', 'label' => __('ourtask.habits.status_archived'), 'dot' => 'bg-gray-400'],
+            ['value' => 'all', 'label' => __('ourtask.habits.status_all')],
+        ];
 
-        $calendarCells = [];
-        for ($i = 0; $i < $leadingBlanks; $i++) {
-            $calendarCells[] = ['day' => null, 'date' => null, 'hasLog' => false, 'isToday' => false];
-        }
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $dateStr = $monthStart->day($d)->toDateString();
-            $calendarCells[] = [
-                'day' => $d,
-                'date' => $dateStr,
-                'hasLog' => $completedDatesFlip->has($dateStr),
-                'isToday' => $dateStr === $localToday,
-            ];
-        }
+        $formCategoryOptions = array_slice($categoryOptions, 1);
+        $formFrequencyOptions = array_slice($frequencyOptions, 1);
+
+        $colorPalette = [
+            '#7655D9',
+            '#25B987',
+            '#3B82F6',
+            '#F59E0B',
+            '#EF4444',
+            '#EC4899',
+            '#8B5CF6',
+            '#14B8A6',
+        ];
+
+        $iconPalette = [
+            'check_circle',
+            'fitness_center',
+            'menu_book',
+            'bolt',
+            'self_improvement',
+            'savings',
+            'water_drop',
+            'bedtime',
+        ];
+
+        $scheduledTodayCount = $habitCards->where('is_scheduled_today', true)->count();
+        $checkedTodayCount = $habitCards->where('is_scheduled_today', true)->where('checked_in_today', true)->count();
+        $todayProgressPct = $scheduledTodayCount > 0 ? (int) round(($checkedTodayCount / $scheduledTodayCount) * 100) : 0;
 
         return view('livewire.habits.habit-workspace', [
-            'habits' => $habits,
+            'habitCards' => $habitCards,
+            'stats' => $stats,
             'quota' => $quota,
-            'streaks' => $streaks,
-            'checkedInToday' => $checkedInToday,
-            'habitWeekDots' => $habitWeekDots,
-            'localToday' => $localToday,
-            'formattedToday' => $todayCarbon->translatedFormat('D, d M Y'),
-            'totalActiveCount' => $totalActiveCount,
-            'todayCompletedCount' => $todayCompletedCount,
             'todayProgressPct' => $todayProgressPct,
-            'currentBestStreak' => $currentBestStreak,
-            'longestStreak' => $longestStreak,
-            'weeklyDays' => $weeklyDays,
-            'weeklyActiveDaysCount' => $weeklyActiveDaysCount,
-            'weeklyConsistencyPct' => $weeklyConsistencyPct,
-            'weeklyRangeLabel' => $todayCarbon->subDays(6)->translatedFormat('M j').' – '.$todayCarbon->translatedFormat('M j'),
-            'bestHabitThisWeek' => $bestHabitThisWeek,
-            'calendarMonthLabel' => $monthStart->translatedFormat('F Y'),
-            'calendarCells' => $calendarCells,
+            'localToday' => $localToday,
+            'categoryOptions' => $categoryOptions,
+            'frequencyOptions' => $frequencyOptions,
+            'statusOptions' => $statusOptions,
+            'formCategoryOptions' => $formCategoryOptions,
+            'formFrequencyOptions' => $formFrequencyOptions,
+            'colorPalette' => $colorPalette,
+            'iconPalette' => $iconPalette,
         ]);
     }
 }
