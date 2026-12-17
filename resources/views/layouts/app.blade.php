@@ -64,6 +64,13 @@
                 ? Auth::user()->projects()->where('status', \App\Enums\ProjectStatus::Active)->orderBy('name')->get()
                 : collect());
             $isFreeUser = Auth::check() && (Auth::user()->plan?->value ?? 'free') === 'free';
+            $navbarDueTodayCount = Auth::check()
+                ? Auth::user()->tasks()
+                    ->whereDate('due_date', \Carbon\CarbonImmutable::now(Auth::user()->timezone ?: config('app.timezone', 'Asia/Jakarta'))->toDateString())
+                    ->where('status', '!=', \App\Enums\TaskStatus::Completed)
+                    ->where(fn ($q) => $q->whereNull('project_id')->orWhereHas('project', fn ($pq) => $pq->where('status', '!=', \App\Enums\ProjectStatus::Archived)))
+                    ->count()
+                : 0;
         @endphp
 
         <div class="min-h-screen flex items-start bg-light-canvas dark:bg-dark-canvas">
@@ -80,9 +87,9 @@
             <!-- Main Content Area -->
             <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
                 <!-- Desktop Top Header Bar -->
-                <header class="hidden md:flex bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-page-padding py-gutter-lg items-center justify-between gap-gutter-md">
-                    <!-- Search Input -->
-                    <form method="GET" action="{{ route('tasks.index') }}" class="relative flex-1 max-w-md">
+                <header class="hidden md:flex bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border px-page-padding py-gutter-lg items-center justify-between gap-3 lg:gap-4">
+                    <!-- Search Input (Full Width) -->
+                    <form method="GET" action="{{ route('tasks.index') }}" class="relative flex-1 min-w-0">
                         <input type="hidden" name="view" value="all">
                         <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
                             <x-icon name="search" class="w-4 h-4" />
@@ -102,6 +109,39 @@
                     <!-- Right Controls -->
                     <div class="flex items-center gap-gutter-md shrink-0">
                         @auth
+                            <!-- Stitch Notification Bell -->
+                            <div x-data="{ notifOpen: false, unread: {{ $navbarDueTodayCount > 0 ? 'true' : 'false' }} }" class="relative shrink-0">
+                                <button data-component-id="button-icon"
+                                        data-component-type="button"
+                                        data-component-variant="icon"
+                                        type="button"
+                                        @click="notifOpen = !notifOpen; unread = false"
+                                        @click.outside="notifOpen = false"
+                                        aria-label="{{ __('ourtask.nav.notifications_title') }}"
+                                        class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors duration-state-change ease-state-change">
+                                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+                                    <span x-cloak x-show="unread" data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Unread notifications" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-brand-purple"></span>
+                                </button>
+
+                                <div x-cloak
+                                     x-show="notifOpen"
+                                     x-transition
+                                     class="absolute right-0 mt-2 origin-top-right z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-xl p-4 space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.nav.notifications_title') }}</span>
+                                        <a href="{{ route('tasks.index', ['view' => 'today']) }}" class="text-xs font-semibold text-brand-purple hover:underline">{{ __('ourtask.nav.notifications_view_all') }}</a>
+                                    </div>
+                                    @if($navbarDueTodayCount > 0)
+                                        <a href="{{ route('tasks.index', ['view' => 'today']) }}" class="block p-3 rounded-xl bg-light-canvas dark:bg-dark-surface-subtle hover:bg-light-lavender-card/50 dark:hover:bg-dark-lavender-card/40 transition">
+                                            <p class="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">{{ trans_choice('ourtask.nav.notifications_due_count', $navbarDueTodayCount, ['count' => $navbarDueTodayCount]) }}</p>
+                                            <p class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">{{ __('ourtask.nav.notifications_due_today') }}</p>
+                                        </a>
+                                    @else
+                                        <p class="text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted py-3 text-center">{{ __('ourtask.nav.notifications_empty') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
                             <a href="{{ route('profile.edit') }}"
                                class="inline-flex items-center gap-gutter-sm pl-gutter-xs pr-gutter-md py-gutter-xs rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors duration-state-change ease-state-change">
                                 <span class="w-8 h-8 rounded-full bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center font-label text-label-md uppercase">
@@ -130,9 +170,40 @@
                              alt="{{ __('ourtask.app_name') }}"
                              class="h-9 sm:h-10 w-auto max-w-[180px] object-contain rounded">
                     </a>
-                    <a href="{{ route('ai.index') }}" aria-label="{{ __('ourtask.nav.ai_assistant') }}" class="text-brand-purple dark:text-dark-primary">
-                        <x-icon name="auto_awesome" class="w-5 h-5" />
-                    </a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        @auth
+                            <div x-data="{ notifOpen: false, unread: {{ $navbarDueTodayCount > 0 ? 'true' : 'false' }} }" class="relative">
+                                <button type="button"
+                                        @click="notifOpen = !notifOpen; unread = false"
+                                        @click.outside="notifOpen = false"
+                                        aria-label="{{ __('ourtask.nav.notifications_title') }}"
+                                        class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+                                    <span x-cloak x-show="unread" class="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-brand-purple"></span>
+                                </button>
+                                <div x-cloak
+                                     x-show="notifOpen"
+                                     x-transition
+                                     class="absolute right-0 mt-2 origin-top-right z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-xl p-4 space-y-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-headline text-sm font-bold text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.nav.notifications_title') }}</span>
+                                        <a href="{{ route('tasks.index', ['view' => 'today']) }}" class="text-xs font-semibold text-brand-purple hover:underline">{{ __('ourtask.nav.notifications_view_all') }}</a>
+                                    </div>
+                                    @if($navbarDueTodayCount > 0)
+                                        <a href="{{ route('tasks.index', ['view' => 'today']) }}" class="block p-3 rounded-xl bg-light-canvas dark:bg-dark-surface-subtle">
+                                            <p class="text-xs font-semibold text-light-on-surface dark:text-dark-on-surface">{{ trans_choice('ourtask.nav.notifications_due_count', $navbarDueTodayCount, ['count' => $navbarDueTodayCount]) }}</p>
+                                            <p class="text-[11px] text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">{{ __('ourtask.nav.notifications_due_today') }}</p>
+                                        </a>
+                                    @else
+                                        <p class="text-xs text-light-on-surface-muted dark:text-dark-on-surface-muted py-3 text-center">{{ __('ourtask.nav.notifications_empty') }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endauth
+                        <a href="{{ route('ai.index') }}" aria-label="{{ __('ourtask.nav.ai_assistant') }}" class="text-brand-purple dark:text-dark-primary">
+                            <x-icon name="auto_awesome" class="w-5 h-5" />
+                        </a>
+                    </div>
                 </header>
 
                 <!-- Page Heading -->

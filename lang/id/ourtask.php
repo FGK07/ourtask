@@ -34,6 +34,11 @@ return [
         'new_task' => 'Tugas Baru',
         'more' => 'Lainnya',
         'search_placeholder' => 'Cari tugas, proyek, atau tanya AI...',
+        'notifications_title' => 'Notifikasi',
+        'notifications_empty' => 'Belum ada notifikasi baru saat ini.',
+        'notifications_due_today' => 'Jatuh tempo hari ini',
+        'notifications_due_count' => 'Anda memiliki :count tugas jatuh tempo hari ini',
+        'notifications_view_all' => 'Lihat semua tugas',
     ],
 
     'plan' => [

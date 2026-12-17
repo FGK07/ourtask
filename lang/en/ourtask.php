@@ -34,6 +34,11 @@ return [
         'new_task' => 'New Task',
         'more' => 'More',
         'search_placeholder' => 'Search tasks, projects, or ask AI...',
+        'notifications_title' => 'Notifications',
+        'notifications_empty' => 'No new notifications right now.',
+        'notifications_due_today' => 'Due today',
+        'notifications_due_count' => '{1} You have :count task due today|[2,*] You have :count tasks due today',
+        'notifications_view_all' => 'View all tasks',
     ],
 
     'plan' => [
