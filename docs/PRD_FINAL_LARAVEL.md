@@ -321,6 +321,14 @@ AI Agent harus membuat migrasi Laravel yang sesuai dengan struktur tabel dan *co
 * `timestamps`
 * *Index:* `(user_id, status)`
 
+### 5.9 Reports & Analytics (`ReportAnalyticsService` & `ReportExportService`)
+* **5 Rentang Periode:** `week` (Weekly), `month` (Monthly), `quarter` (Quarterly), `year` (Yearly), dan `custom` (**Custom Date Range**, khusus **Pro**). Perbandingan antar periode (`taskRateDelta`, `habitRateDelta`, `scoreDelta`) selalu menggunakan rentang waktu sebelumnya yang berdurasi setara.
+* **Integrasi Data Aktual & Timezone User:** Mengagregasi data dari `Tasks`, `Projects`, `Habits`, `CalendarEvent`, dan `Inbox` menggunakan timezone user (`users.timezone`) dengan isolasi ketat `UserScope`.
+* **Aturan Overdue & Habit:** Task tanpa `due_date` **tidak** dihitung sebagai `overdue`. Konsistensi habit hanya menghitung hari yang dijadwalkan (`scheduled_days`) yang sudah jatuh tempo sejak `start_date`; hari non-jadwal tidak menurunkan persentase konsistensi.
+* **Formula Transparan *Productivity Score*:** `40% Task Completion Rate + 35% Habit Consistency + 25% Project Progress`, disertai *breakdown* komponen di UI (`tooltip` dan tab `Productivity`).
+* **Ekspor Laporan:** `ReportExportService` menyediakan ekspor **CSV** dan tampilan **PDF** siap cetak (`print`), yang dibatasi untuk paket **Pro**.
+* **Freemium:** **Free** (Weekly, Monthly, Basic Analytics & Trends); **Pro** (Custom Date Range, Advanced Trends & Insights, Historical Analytics, dan Export CSV/PDF).
+
 ---
 
 ## 06. SECURITY, PRIVACY & ERROR HANDLING
