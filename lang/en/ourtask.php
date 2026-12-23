@@ -10,7 +10,6 @@ return [
         'continue_with_google' => 'Continue with Google',
         'google_failed' => 'Google authentication failed. Please try again.',
         'google_email_missing' => 'Your Google account did not provide a valid email address.',
-        'login_tagline' => 'Make Progress, One Task at a Time.',
         'login_title' => 'Sign in',
         'login_subtitle' => 'Good to see you again. Keep your productive momentum going today.',
         'email_label' => 'Email',

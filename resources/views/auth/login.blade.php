@@ -2,12 +2,8 @@
     <x-slot:header>
         <header class="flex flex-col items-center text-center">
             <div class="inline-flex items-center">
-                <x-adaptive-logo class="h-9 max-w-[200px]" />
+                <x-adaptive-logo class="h-11 max-w-[240px] sm:h-12" />
             </div>
-
-            <p class="mt-1.5 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                {{ __('ourtask.auth.login_tagline') }}
-            </p>
 
             <h1 class="mt-6 font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
                 {{ __('ourtask.auth.login_title') }}

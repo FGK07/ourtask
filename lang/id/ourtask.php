@@ -10,7 +10,6 @@ return [
         'continue_with_google' => 'Lanjutkan dengan Google',
         'google_failed' => 'Autentikasi Google gagal. Silakan coba lagi.',
         'google_email_missing' => 'Akun Google tidak menyertakan alamat email yang valid.',
-        'login_tagline' => 'Make Progress, One Task at a Time.',
         'login_title' => 'Masuk',
         'login_subtitle' => 'Senang melihatmu kembali. Lanjutkan langkah produktifmu hari ini.',
         'email_label' => 'Email',

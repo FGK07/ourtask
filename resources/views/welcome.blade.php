@@ -48,7 +48,7 @@
             <header x-data="{ mobileMenu: false }" class="sticky top-0 z-40 w-full border-b border-light-border bg-light-surface/95 backdrop-blur dark:border-dark-border dark:bg-dark-surface/95">
                 <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-8 sm:gap-6">
                     <a href="#beranda" class="inline-flex min-w-0 items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                        <x-adaptive-logo class="h-8 max-w-[180px] sm:h-9 sm:max-w-[210px]" />
+                        <x-adaptive-logo class="h-10 max-w-[200px] sm:h-11 sm:max-w-[230px]" />
                     </a>
 
                     <nav aria-label="{{ __('landing.nav.home') }}" class="hidden items-center gap-8 lg:flex">
@@ -62,6 +62,7 @@
                     </nav>
 
                     <div class="hidden items-center gap-3 lg:flex">
+                        <x-theme-toggle />
                         <x-language-switcher />
                         @auth
                             <a href="{{ route('dashboard') }}" class="btn-primary-gradient inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-label-lg text-white">
@@ -100,7 +101,8 @@
                         <a href="#fitur" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.features') }}</a>
                         <a href="#harga" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.pricing') }}</a>
                         <a href="#faq" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.faq') }}</a>
-                        <div class="mt-1 flex justify-end">
+                        <div class="mt-1 flex items-center justify-end gap-1">
+                            <x-theme-toggle />
                             <x-language-switcher />
                         </div>
                         @auth
@@ -502,7 +504,7 @@
                     <div class="grid grid-cols-2 gap-8 sm:gap-10 lg:grid-cols-12">
                         <div class="col-span-2 flex flex-col gap-4 lg:col-span-5">
                             <div class="inline-flex items-center">
-                                <x-adaptive-logo class="h-7 max-w-[170px] sm:h-8" />
+                                <x-adaptive-logo class="h-10 max-w-[210px] sm:h-11" />
                             </div>
                             <p class="max-w-xs text-body-sm text-pretty text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.footer.description') }}</p>
                             <div class="flex items-center gap-3 pt-1">
