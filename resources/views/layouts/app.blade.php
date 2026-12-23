@@ -4,13 +4,15 @@
           sidebarOpen: false,
           newProjectModal: false,
           upgradeModal: false,
-          theme: '{{ Auth::user()?->theme?->value ?? 'system' }}'
+          theme: window.ourtaskTheme || 'system'
       }"
       x-init="
           const applyTheme = (mode) => {
               const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
               document.documentElement.classList.toggle('dark', isDark);
               document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+              document.documentElement.setAttribute('data-theme-mode', mode);
+              try { localStorage.setItem('ourtask-theme', mode); } catch (error) {}
           };
           applyTheme(theme);
           window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -46,10 +48,30 @@
 
         <script>
             (function () {
-                const mode = '{{ Auth::user()?->theme?->value ?? 'system' }}';
+                const root = document.documentElement;
+                const storageKey = 'ourtask-theme';
+                const serverMode = @json(Auth::user()?->theme?->value ?? 'system');
+                let stored = null;
+
+                try {
+                    stored = localStorage.getItem(storageKey);
+                } catch (error) {
+                    stored = null;
+                }
+
+                const mode = ['light', 'dark', 'system'].includes(stored) ? stored : serverMode;
                 const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                document.documentElement.classList.toggle('dark', isDark);
-                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+
+                root.classList.toggle('dark', isDark);
+                root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                root.setAttribute('data-theme-mode', mode);
+                window.ourtaskTheme = mode;
+
+                try {
+                    localStorage.setItem(storageKey, mode);
+                } catch (error) {
+                    // Storage may be unavailable; the server-rendered preference still applies.
+                }
             })();
         </script>
 

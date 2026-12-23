@@ -2,13 +2,17 @@
     x-data="{
         applyTheme(theme) {
             const root = document.documentElement;
-            if (theme === 'dark') {
-                root.classList.add('dark');
-            } else if (theme === 'light') {
-                root.classList.remove('dark');
-            } else {
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                root.classList.toggle('dark', prefersDark);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+
+            root.classList.toggle('dark', isDark);
+            root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            root.setAttribute('data-theme-mode', theme);
+
+            try {
+                localStorage.setItem('ourtask-theme', theme);
+            } catch (error) {
+                // Storage may be unavailable; the server preference remains authoritative.
             }
         }
     }"

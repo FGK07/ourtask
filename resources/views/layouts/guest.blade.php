@@ -22,9 +22,23 @@
 
         <script>
             (function () {
-                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                document.documentElement.classList.toggle('dark', isDark);
-                document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                const root = document.documentElement;
+                const storageKey = 'ourtask-theme';
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                let stored = null;
+
+                try {
+                    stored = localStorage.getItem(storageKey);
+                } catch (error) {
+                    stored = null;
+                }
+
+                const mode = ['light', 'dark', 'system'].includes(stored) ? stored : 'system';
+                const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+
+                root.classList.toggle('dark', isDark);
+                root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                root.setAttribute('data-theme-mode', mode);
             })();
         </script>
 
@@ -47,6 +61,24 @@
             </div>
 
             <main class="relative z-10 w-full sm:max-w-[460px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl auth-card-shadow px-6 py-8 sm:px-10 sm:py-10">
+                <button type="button"
+                        x-data="authThemeToggle"
+                        @click="toggle()"
+                        role="switch"
+                        :aria-checked="isDark"
+                        aria-checked="false"
+                        :aria-label="isDark ? '{{ __('ourtask.auth.theme_switch_to_light') }}' : '{{ __('ourtask.auth.theme_switch_to_dark') }}'"
+                        aria-label="{{ __('ourtask.auth.theme_switch_to_dark') }}"
+                        translate="no"
+                        class="absolute right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-light-border bg-light-surface text-light-on-surface-muted transition-colors hover:bg-light-surface-subtle hover:text-light-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring dark:border-dark-border dark:bg-dark-surface-subtle dark:text-dark-on-surface-muted dark:hover:bg-dark-surface-elevated dark:hover:text-dark-on-surface sm:right-5 sm:top-5">
+                    <svg x-show="! isDark" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" translate="no">
+                        <path d="M12.1 2.2a.9.9 0 0 0-1-.35A9.5 9.5 0 1 0 22.15 12.9a.9.9 0 0 0-1.05-1.1A7 7 0 0 1 12.1 2.2z"></path>
+                    </svg>
+                    <svg x-show="isDark" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" translate="no">
+                        <path d="M12 4a1 1 0 0 1-1-1V2a1 1 0 0 1 2 0v1a1 1 0 0 1-1 1zm0 18a1 1 0 0 1-1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1-1 1zM4 13H3a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm17 0h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zM5.64 6.64a1 1 0 0 1-1.42-1.42l.71-.7a1 1 0 0 1 1.41 1.41l-.7.71zm13.43 13.43a1 1 0 0 1-1.42-1.42l.71-.7a1 1 0 1 1 1.41 1.41l-.7.71zm0-14.14-.71-.7a1 1 0 0 1 1.42-1.42l.7.71a1 1 0 0 1-1.41 1.41zM5.64 19.36l-.71-.7a1 1 0 0 1 1.42-1.42l.7.71a1 1 0 0 1-1.41 1.41zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"></path>
+                    </svg>
+                </button>
+
                 @isset($header)
                     {{ $header }}
                 @else
