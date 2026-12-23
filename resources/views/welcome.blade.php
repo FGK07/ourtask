@@ -47,12 +47,8 @@
             {{-- A. Sticky Navbar --}}
             <header x-data="{ mobileMenu: false }" class="sticky top-0 z-40 w-full border-b border-light-border bg-light-surface/95 backdrop-blur dark:border-dark-border dark:bg-dark-surface/95">
                 <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-8 sm:gap-6">
-                    <a href="#beranda" class="inline-flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                        <svg class="h-8 w-8 shrink-0" viewBox="0 0 38 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path d="M12.8 25.6C11.7 26.7 9.9 26.7 8.8 25.6L2.4 19.2C1.3 18.1 1.3 16.3 2.4 15.2C3.5 14.1 5.3 14.1 6.4 15.2L10.8 19.6L25.2 5.2C26.3 4.1 28.1 4.1 29.2 5.2C30.3 6.3 30.3 8.1 29.2 9.2L12.8 25.6Z" fill="#7655D9"></path>
-                            <path d="M17.2 26.2C16.2 27.2 14.6 27.2 13.6 26.2C12.6 25.2 12.6 23.6 13.6 22.6L26.2 10C27.2 9 28.8 9 29.8 10C30.8 11 30.8 12.6 29.8 13.6L17.2 26.2Z" fill="#25B987" fill-opacity="0.85"></path>
-                        </svg>
-                        <span class="font-headline text-headline-md">{{ __('ourtask.app_name') }}</span>
+                    <a href="#beranda" class="inline-flex min-w-0 items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                        <x-adaptive-logo class="h-10 max-w-[200px] sm:h-11 sm:max-w-[230px]" />
                     </a>
 
                     <nav aria-label="{{ __('landing.nav.home') }}" class="hidden items-center gap-8 lg:flex">
@@ -66,6 +62,8 @@
                     </nav>
 
                     <div class="hidden items-center gap-3 lg:flex">
+                        <x-theme-toggle />
+                        <x-language-switcher />
                         @auth
                             <a href="{{ route('dashboard') }}" class="btn-primary-gradient inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-label-lg text-white">
                                 {{ __('landing.nav.dashboard') }}
@@ -103,6 +101,10 @@
                         <a href="#fitur" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.features') }}</a>
                         <a href="#harga" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.pricing') }}</a>
                         <a href="#faq" @click="mobileMenu = false" class="rounded-xl px-3 py-2 text-label-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.nav.faq') }}</a>
+                        <div class="mt-1 flex items-center justify-end gap-1">
+                            <x-theme-toggle />
+                            <x-language-switcher />
+                        </div>
                         @auth
                             <a href="{{ route('dashboard') }}" class="btn-primary-gradient mt-1 rounded-xl px-4 py-2.5 text-center text-label-lg text-white">{{ __('landing.nav.dashboard') }}</a>
                         @else
@@ -166,12 +168,8 @@
                             <div class="landing-hero-tilt overflow-hidden rounded-2xl border-2 border-light-border bg-light-surface landing-soft-shadow dark:border-dark-border dark:bg-dark-surface sm:rounded-3xl">
                                 <div class="flex min-h-[300px] sm:min-h-[380px]">
                                     <aside class="landing-mockup-sidebar hidden w-1/4 shrink-0 flex-col gap-3 border-r border-light-border p-4 dark:border-dark-border sm:flex">
-                                        <div class="flex items-center gap-2 border-b border-light-border pb-2 dark:border-dark-border">
-                                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 38 32" fill="none" aria-hidden="true">
-                                                <path d="M12.8 25.6C11.7 26.7 9.9 26.7 8.8 25.6L2.4 19.2C1.3 18.1 1.3 16.3 2.4 15.2C3.5 14.1 5.3 14.1 6.4 15.2L10.8 19.6L25.2 5.2C26.3 4.1 28.1 4.1 29.2 5.2C30.3 6.3 30.3 8.1 29.2 9.2L12.8 25.6Z" fill="#7655D9"></path>
-                                                <path d="M17.2 26.2C16.2 27.2 14.6 27.2 13.6 26.2C12.6 25.2 12.6 23.6 13.6 22.6L26.2 10C27.2 9 28.8 9 29.8 10C30.8 11 30.8 12.6 29.8 13.6L17.2 26.2Z" fill="#25B987"></path>
-                                            </svg>
-                                            <span class="text-label-md">{{ __('ourtask.app_name') }}</span>
+                                        <div class="flex items-center border-b border-light-border pb-2 dark:border-dark-border">
+                                            <x-adaptive-logo class="h-5 max-w-[120px]" />
                                         </div>
 
                                         @php
@@ -505,12 +503,8 @@
                 <div class="mx-auto max-w-7xl px-4 py-10 sm:px-8 sm:py-14">
                     <div class="grid grid-cols-2 gap-8 sm:gap-10 lg:grid-cols-12">
                         <div class="col-span-2 flex flex-col gap-4 lg:col-span-5">
-                            <div class="inline-flex items-center gap-2.5">
-                                <svg class="h-7 w-7 shrink-0" viewBox="0 0 38 32" fill="none" aria-hidden="true">
-                                    <path d="M12.8 25.6C11.7 26.7 9.9 26.7 8.8 25.6L2.4 19.2C1.3 18.1 1.3 16.3 2.4 15.2C3.5 14.1 5.3 14.1 6.4 15.2L10.8 19.6L25.2 5.2C26.3 4.1 28.1 4.1 29.2 5.2C30.3 6.3 30.3 8.1 29.2 9.2L12.8 25.6Z" fill="#7655D9"></path>
-                                    <path d="M17.2 26.2C16.2 27.2 14.6 27.2 13.6 26.2C12.6 25.2 12.6 23.6 13.6 22.6L26.2 10C27.2 9 28.8 9 29.8 10C30.8 11 30.8 12.6 29.8 13.6L17.2 26.2Z" fill="#25B987"></path>
-                                </svg>
-                                <span class="font-headline text-headline-md">{{ __('ourtask.app_name') }}</span>
+                            <div class="inline-flex items-center">
+                                <x-adaptive-logo class="h-10 max-w-[210px] sm:h-11" />
                             </div>
                             <p class="max-w-xs text-body-sm text-pretty text-light-on-surface-muted dark:text-dark-on-surface-muted">{{ __('landing.footer.description') }}</p>
                             <div class="flex items-center gap-3 pt-1">

@@ -61,31 +61,14 @@
             </div>
 
             <main class="relative z-10 w-full sm:max-w-[460px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl auth-card-shadow px-6 py-8 sm:px-10 sm:py-10">
-                <button type="button"
-                        x-data="authThemeToggle"
-                        @click="toggle()"
-                        role="switch"
-                        :aria-checked="isDark"
-                        aria-checked="false"
-                        :aria-label="isDark ? '{{ __('ourtask.auth.theme_switch_to_light') }}' : '{{ __('ourtask.auth.theme_switch_to_dark') }}'"
-                        aria-label="{{ __('ourtask.auth.theme_switch_to_dark') }}"
-                        translate="no"
-                        class="absolute right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-light-border bg-light-surface text-light-on-surface-muted transition-colors hover:bg-light-surface-subtle hover:text-light-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring dark:border-dark-border dark:bg-dark-surface-subtle dark:text-dark-on-surface-muted dark:hover:bg-dark-surface-elevated dark:hover:text-dark-on-surface sm:right-5 sm:top-5">
-                    <svg x-show="! isDark" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" translate="no">
-                        <path d="M12.1 2.2a.9.9 0 0 0-1-.35A9.5 9.5 0 1 0 22.15 12.9a.9.9 0 0 0-1.05-1.1A7 7 0 0 1 12.1 2.2z"></path>
-                    </svg>
-                    <svg x-show="isDark" x-cloak class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" translate="no">
-                        <path d="M12 4a1 1 0 0 1-1-1V2a1 1 0 0 1 2 0v1a1 1 0 0 1-1 1zm0 18a1 1 0 0 1-1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1-1 1zM4 13H3a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm17 0h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zM5.64 6.64a1 1 0 0 1-1.42-1.42l.71-.7a1 1 0 0 1 1.41 1.41l-.7.71zm13.43 13.43a1 1 0 0 1-1.42-1.42l.71-.7a1 1 0 1 1 1.41 1.41l-.7.71zm0-14.14-.71-.7a1 1 0 0 1 1.42-1.42l.7.71a1 1 0 0 1-1.41 1.41zM5.64 19.36l-.71-.7a1 1 0 0 1 1.42-1.42l.7.71a1 1 0 0 1-1.41 1.41zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"></path>
-                    </svg>
-                </button>
+                <x-theme-toggle class="absolute right-4 top-4 z-20 sm:right-5 sm:top-5" />
 
                 @isset($header)
                     {{ $header }}
                 @else
                     <header class="flex flex-col items-center text-center mb-6">
-                        <a href="/" class="inline-flex items-center gap-2.5 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                            <span class="w-10 h-10 rounded-xl bg-brand-purple text-white flex items-center justify-center text-base font-bold">OT</span>
-                            <span>{{ __('ourtask.app_name') }}</span>
+                        <a href="/" class="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                            <x-adaptive-logo class="h-11 max-w-[240px] sm:h-12" />
                         </a>
                     </header>
                 @endisset

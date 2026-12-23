@@ -1,20 +1,9 @@
 <x-guest-layout>
     <x-slot:header>
         <header class="flex flex-col items-center text-center">
-            <div class="inline-flex items-center gap-2.5">
-                {{-- OurTask checkmark logo from the Stitch design --}}
-                <svg class="w-9 h-8 shrink-0" viewBox="0 0 38 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M12.8 25.6C11.7 26.7 9.9 26.7 8.8 25.6L2.4 19.2C1.3 18.1 1.3 16.3 2.4 15.2C3.5 14.1 5.3 14.1 6.4 15.2L10.8 19.6L25.2 5.2C26.3 4.1 28.1 4.1 29.2 5.2C30.3 6.3 30.3 8.1 29.2 9.2L12.8 25.6Z" fill="#7655D9"></path>
-                    <path d="M17.2 26.2C16.2 27.2 14.6 27.2 13.6 26.2C12.6 25.2 12.6 23.6 13.6 22.6L26.2 10C27.2 9 28.8 9 29.8 10C30.8 11 30.8 12.6 29.8 13.6L17.2 26.2Z" fill="#75DDB4" fill-opacity="0.85"></path>
-                </svg>
-                <span class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                    {{ __('ourtask.app_name') }}
-                </span>
+            <div class="inline-flex items-center">
+                <x-adaptive-logo class="h-11 max-w-[240px] sm:h-12" />
             </div>
-
-            <p class="mt-1.5 text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">
-                {{ __('ourtask.auth.login_tagline') }}
-            </p>
 
             <h1 class="mt-6 font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
                 {{ __('ourtask.auth.register_title') }}

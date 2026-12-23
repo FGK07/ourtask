@@ -6,6 +6,7 @@ use App\Http\Controllers\AiController;
 use App\Http\Controllers\AiDraftController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HabitController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::post('/locale', LocaleController::class)->name('locale.switch');
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])

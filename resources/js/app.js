@@ -2,12 +2,8 @@ import Alpine from 'alpinejs';
 
 const THEME_STORAGE_KEY = 'ourtask-theme';
 
-Alpine.data('authThemeToggle', () => ({
-    isDark: false,
-
-    init() {
-        this.isDark = document.documentElement.classList.contains('dark');
-    },
+Alpine.store('theme', {
+    isDark: document.documentElement.classList.contains('dark'),
 
     toggle() {
         this.isDark = !this.isDark;
@@ -23,7 +19,7 @@ Alpine.data('authThemeToggle', () => ({
             // Storage can be unavailable in private mode; the visual toggle still works.
         }
     },
-}));
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     if (!window.Livewire && !window.Alpine) {
