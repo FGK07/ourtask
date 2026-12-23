@@ -102,7 +102,7 @@ return [
         'free_feature_2' => 'Great for personal use',
         'pro_title' => 'Pro',
         'pro_from' => 'Starting at',
-        'pro_price' => 'Rp49.000',
+        'pro_price' => 'Rp29.000',
         'pro_period' => '/ month',
         'pro_feature_1' => 'Every OurTask feature',
         'pro_feature_2' => 'Built for power users',

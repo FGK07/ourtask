@@ -102,7 +102,7 @@ return [
         'free_feature_2' => 'Cocok untuk penggunaan pribadi',
         'pro_title' => 'Pro',
         'pro_from' => 'Mulai dari',
-        'pro_price' => 'Rp49.000',
+        'pro_price' => 'Rp29.000',
         'pro_period' => '/ bulan',
         'pro_feature_1' => 'Semua fitur lengkap OurTask',
         'pro_feature_2' => 'Cocok untuk pengguna produktif',
