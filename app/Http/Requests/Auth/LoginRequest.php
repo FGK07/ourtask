@@ -39,6 +39,22 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Get custom validation messages for the login request.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => __('ourtask.auth.login_email_required'),
+            'email.string' => __('ourtask.auth.login_email_invalid'),
+            'email.email' => __('ourtask.auth.login_email_invalid'),
+            'password.required' => __('ourtask.auth.login_password_required'),
+            'password.string' => __('ourtask.auth.login_password_required'),
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials.
      *
      * @throws ValidationException
@@ -51,7 +67,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => __('ourtask.auth.login_failed'),
             ]);
         }
 
@@ -73,11 +89,12 @@ class LoginRequest extends FormRequest
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
+        $wait = $seconds >= 60
+            ? __('ourtask.auth.wait_minutes', ['minutes' => (int) ceil($seconds / 60)])
+            : __('ourtask.auth.wait_seconds', ['seconds' => $seconds]);
+
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => __('ourtask.auth.login_throttle', ['time' => $wait]),
         ]);
     }
 

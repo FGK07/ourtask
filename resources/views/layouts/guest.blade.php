@@ -31,19 +31,35 @@
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased bg-surface-light dark:bg-surface-dark text-ink-light dark:text-ink-dark">
+    <body class="font-sans antialiased bg-light-canvas dark:bg-dark-canvas text-light-on-surface dark:text-dark-on-surface">
         <x-toast-notification />
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0">
-            <div>
-                <a href="/" class="flex items-center gap-2.5 font-bold text-xl text-primary">
-                    <span class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center text-base font-bold">OT</span>
-                    <span class="text-ink-light dark:text-ink-dark">{{ __('ourtask.app_name') }}</span>
-                </a>
+
+        <div class="relative min-h-screen w-full overflow-hidden flex items-center justify-center px-gutter-lg py-8 sm:px-6 sm:py-12 bg-light-canvas dark:bg-dark-canvas">
+            {{-- Subtle atmospheric lavender waves from the Stitch login design --}}
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+                <svg class="absolute -top-6 -right-10 w-[300px] h-[180px] opacity-75 dark:opacity-20 sm:w-[420px] sm:h-[240px]" viewBox="0 0 300 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M40 0H300V145C225 140 155 110 105 60C75 30 55 12 40 0Z" fill="#EAE3FF"></path>
+                </svg>
+                <svg class="absolute -bottom-8 -left-10 w-[340px] h-[200px] opacity-85 dark:opacity-20 sm:w-[460px] sm:h-[280px]" viewBox="0 0 340 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M-20 65C55 30 140 45 205 100C260 148 300 180 340 200H-20V65Z" fill="#EAE3FF"></path>
+                    <path d="M-20 125C40 100 110 115 165 160C195 184 220 195 255 200H-20V125Z" fill="#E4DFF5" fill-opacity="0.75"></path>
+                </svg>
             </div>
 
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white dark:bg-[#1E1C2E] border border-gray-200 dark:border-white/10 shadow-md overflow-hidden sm:rounded-xl">
+            <main class="relative z-10 w-full sm:max-w-[460px] bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl auth-card-shadow px-6 py-8 sm:px-10 sm:py-10">
+                @isset($header)
+                    {{ $header }}
+                @else
+                    <header class="flex flex-col items-center text-center mb-6">
+                        <a href="/" class="inline-flex items-center gap-2.5 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                            <span class="w-10 h-10 rounded-xl bg-brand-purple text-white flex items-center justify-center text-base font-bold">OT</span>
+                            <span>{{ __('ourtask.app_name') }}</span>
+                        </a>
+                    </header>
+                @endisset
+
                 {{ $slot }}
-            </div>
+            </main>
         </div>
 
         <script>
