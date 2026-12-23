@@ -10,9 +10,8 @@
     <!-- Greeting & Date Controls -->
     <section class="flex flex-wrap items-center justify-between gap-gutter-lg">
         <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface flex items-center gap-gutter-sm">
-                <span>{{ __($greetingKey, ['name' => Auth::user()->name]) }}</span>
-                <img src="{{ asset('icons/waving-hand.svg') }}" alt="" class="w-7 h-7 object-contain shrink-0" aria-hidden="true">
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface break-words">
+                {{ __($greetingKey, ['name' => Auth::user()->name]) }} <span class="inline-block whitespace-nowrap align-baseline" translate="no" aria-hidden="true">👋</span>
             </h1>
             <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
                 {{ __('ourtask.dashboard.subtitle') }}
@@ -29,22 +28,22 @@
     </section>
 
     <!-- Row 1: 4 KPI Summary Cards -->
-    <section aria-label="Key metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-xl items-stretch">
+    <section aria-label="Key metrics" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-4 items-stretch">
         <!-- Card 1: Today's Focus -->
-        <article class="todays-focus-gradient border rounded-xl p-gutter-xl flex items-center justify-between gap-gutter-md h-full">
-            <div class="flex flex-col gap-gutter-xs">
-                <div class="flex items-center gap-gutter-sm">
-                    <x-icon name="track_changes" class="w-5 h-5 text-brand-purple dark:text-dark-primary" />
-                    <h2 class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.todays_focus') }}</h2>
+        <article class="todays-focus-gradient border rounded-xl p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center sm:gap-gutter-md h-full min-w-0">
+            <div class="flex min-w-0 flex-col gap-1 sm:gap-gutter-xs">
+                <div class="flex items-center gap-1.5 sm:gap-gutter-sm">
+                    <x-icon name="track_changes" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-brand-purple dark:text-dark-primary" />
+                    <h2 class="font-label text-xs leading-tight sm:text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.todays_focus') }}</h2>
                 </div>
-                <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-gutter-xs">
+                <p class="font-headline text-xl font-bold leading-tight sm:text-2xl text-light-on-surface dark:text-dark-on-surface tabular-nums">
                     {{ __('ourtask.dashboard.tasks_count', ['count' => $todayFocusCount]) }}
                 </p>
-                <p class="font-body text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                <p class="font-body text-[11px] leading-tight sm:text-body-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
                     {{ __('ourtask.dashboard.high_priority_count', ['count' => $highPriorityCount]) }}
                 </p>
             </div>
-            <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true" class="shrink-0">
+            <svg viewBox="0 0 56 56" fill="none" aria-hidden="true" class="w-8 h-8 shrink-0 self-end sm:w-12 sm:h-12 sm:self-auto">
                 <rect x="10" y="6" width="36" height="44" rx="8" fill="#FFFFFF" stroke="#7655D9" stroke-width="2" transform="rotate(-6 28 28)"></rect>
                 <path d="M18 20L21 23L27 17" stroke="#25B987" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
                 <line x1="31" y1="20" x2="39" y2="20" stroke="#7655D9" stroke-width="2.2" stroke-linecap="round"></line>
@@ -56,49 +55,49 @@
         </article>
 
         <!-- Card 2: Tasks Completed -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex items-center justify-between gap-gutter-md h-full">
-            <div class="flex flex-col gap-gutter-xs">
-                <div class="flex items-center gap-gutter-sm">
-                    <span class="w-6 h-6 rounded-full bg-accent-emerald text-light-on-primary flex items-center justify-center">
-                        <x-icon name="check" class="w-3.5 h-3.5" />
+        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center sm:gap-gutter-md h-full min-w-0">
+            <div class="flex min-w-0 flex-col gap-1 sm:gap-gutter-xs">
+                <div class="flex items-center gap-1.5 sm:gap-gutter-sm">
+                    <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-accent-emerald text-light-on-primary flex items-center justify-center shrink-0">
+                        <x-icon name="check" class="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     </span>
-                    <h2 class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.tasks_completed') }}</h2>
+                    <h2 class="font-label text-xs leading-tight sm:text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.tasks_completed') }}</h2>
                 </div>
-                <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums mt-gutter-xs">
+                <p class="font-headline text-xl font-bold leading-tight sm:text-2xl text-light-on-surface dark:text-dark-on-surface tabular-nums">
                     {{ $completedTodayCount }} / {{ $totalTodayCount }}
                 </p>
             </div>
-            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
-                <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+            <div class="relative w-10 h-10 sm:w-14 sm:h-14 shrink-0 self-end sm:self-auto flex items-center justify-center">
+                <svg class="w-10 h-10 sm:w-14 sm:h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
                     <circle cx="28" cy="28" r="22" fill="none" class="stroke-light-track dark:stroke-dark-track" stroke-width="5"></circle>
                     <circle cx="28" cy="28" r="22" fill="none" stroke="#25B987" stroke-width="5" stroke-linecap="round"
                             stroke-dasharray="{{ $ringCircumference }}"
                             stroke-dashoffset="{{ $ringOffset }}"></circle>
                 </svg>
-                <span class="absolute font-label text-label-md text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $completionPercent }}%</span>
+                <span class="absolute font-label text-[10px] sm:text-label-md text-light-on-surface dark:text-dark-on-surface tabular-nums">{{ $completionPercent }}%</span>
             </div>
         </article>
 
         <!-- Card 3: Active Projects -->
-        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col justify-center gap-gutter-xs h-full">
-            <div class="flex items-center gap-gutter-sm">
-                <span class="w-8 h-8 rounded-lg bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center">
-                    <x-icon name="layers" class="w-4 h-4" />
+        <article class="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full min-w-0">
+            <div class="flex items-center gap-1.5 sm:gap-gutter-sm">
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-light-lavender-card dark:bg-dark-lavender-card text-brand-purple dark:text-dark-primary flex items-center justify-center shrink-0">
+                    <x-icon name="layers" class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </span>
-                <h2 class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.active_projects') }}</h2>
+                <h2 class="font-label text-xs leading-tight sm:text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.active_projects') }}</h2>
             </div>
-            <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums pl-10">
+            <p class="font-headline text-xl font-bold leading-tight sm:text-2xl text-light-on-surface dark:text-dark-on-surface tabular-nums sm:pl-10">
                 {{ $activeProjectsCount }}
             </p>
         </article>
 
         <!-- Card 4: Habit Streak -->
-        <article class="bg-light-mint-card dark:bg-dark-mint-card border border-light-border dark:border-dark-border rounded-xl p-gutter-xl flex flex-col justify-center gap-gutter-xs h-full">
-            <div class="flex items-center gap-gutter-sm">
-                <x-icon name="local_fire_department" class="w-6 h-6 text-flame-orange" />
-                <h2 class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.habit_streak') }}</h2>
+        <article class="bg-light-mint-card dark:bg-dark-mint-card border border-light-border dark:border-dark-border rounded-xl p-3.5 sm:p-5 flex flex-col justify-between gap-2 h-full min-w-0">
+            <div class="flex items-center gap-1.5 sm:gap-gutter-sm">
+                <x-icon name="local_fire_department" class="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-flame-orange" />
+                <h2 class="font-label text-xs leading-tight sm:text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('ourtask.dashboard.habit_streak') }}</h2>
             </div>
-            <p class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums pl-8">
+            <p class="font-headline text-xl font-bold leading-tight sm:text-2xl text-light-on-surface dark:text-dark-on-surface tabular-nums sm:pl-8">
                 {{ $bestHabitStreak }} {{ __('ourtask.habits.days_unit') }}
             </p>
         </article>
