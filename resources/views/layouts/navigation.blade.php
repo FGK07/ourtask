@@ -16,9 +16,7 @@
         <!-- Brand Logo -->
         <div class="flex items-center justify-between px-gutter-xs">
             <a href="{{ route('dashboard') }}" class="flex items-center flex-1 min-w-0">
-                <img src="{{ asset('icons/OurTask Logo Horizontal.webp') }}"
-                     alt="{{ __('ourtask.app_name') }}"
-                     class="h-10 w-auto max-w-full object-contain rounded-md">
+                <x-adaptive-logo class="h-10 max-w-full" />
             </a>
             <button type="button" @click="sidebarOpen = false"
                     aria-label="Close navigation"

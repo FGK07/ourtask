@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserLocale;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -18,9 +19,9 @@ class SetUserLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->user()?->locale?->value;
+        $locale = $request->user()?->locale?->value ?? $request->session()->get('locale');
 
-        if ($locale !== null) {
+        if (is_string($locale) && in_array($locale, array_column(UserLocale::cases(), 'value'), true)) {
             App::setLocale($locale);
         }
 

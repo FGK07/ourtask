@@ -188,9 +188,7 @@
                         <x-icon name="menu" class="w-6 h-6" />
                     </button>
                     <a href="{{ route('dashboard') }}" class="flex items-center justify-center">
-                        <img src="{{ asset('icons/OurTask Logo Horizontal.webp') }}"
-                             alt="{{ __('ourtask.app_name') }}"
-                             class="h-9 sm:h-10 w-auto max-w-[180px] object-contain rounded">
+                        <x-adaptive-logo class="h-9 max-w-[180px] sm:h-10" />
                     </a>
                     <div class="flex items-center gap-2 shrink-0">
                         @auth

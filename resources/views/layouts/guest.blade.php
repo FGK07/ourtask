@@ -83,9 +83,8 @@
                     {{ $header }}
                 @else
                     <header class="flex flex-col items-center text-center mb-6">
-                        <a href="/" class="inline-flex items-center gap-2.5 font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                            <span class="w-10 h-10 rounded-xl bg-brand-purple text-white flex items-center justify-center text-base font-bold">OT</span>
-                            <span>{{ __('ourtask.app_name') }}</span>
+                        <a href="/" class="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                            <x-adaptive-logo class="h-9 max-w-[200px]" />
                         </a>
                     </header>
                 @endisset
