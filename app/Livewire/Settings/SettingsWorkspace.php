@@ -43,7 +43,7 @@ class SettingsWorkspace extends Component
 
     public string $timeFormat = '24';
 
-    public string $defaultCalendarView = 'week';
+    public string $defaultCalendarView = 'day';
 
     // Notifications
     /** @var array<string, bool> */
@@ -282,7 +282,7 @@ class SettingsWorkspace extends Component
         $this->timezone = (string) ($user->timezone ?: 'Asia/Jakarta');
         $this->dateFormat = (string) ($user->date_format ?: 'd M Y');
         $this->timeFormat = (string) ($user->time_format ?: '24');
-        $this->defaultCalendarView = (string) ($user->default_calendar_view ?: 'week');
+        $this->defaultCalendarView = (string) ($user->default_calendar_view ?: 'day');
         $this->notifications = array_merge(SettingsService::defaultNotifications(), $user->notification_preferences ?? []);
         $this->aiContextEnabled = (bool) ($user->ai_context_enabled ?? true);
     }

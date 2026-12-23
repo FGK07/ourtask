@@ -116,7 +116,7 @@ class SettingsService
             'timezone' => 'Asia/Jakarta',
             'date_format' => 'd M Y',
             'time_format' => '24',
-            'default_calendar_view' => 'week',
+            'default_calendar_view' => 'day',
         ]);
 
         return $user->refresh();

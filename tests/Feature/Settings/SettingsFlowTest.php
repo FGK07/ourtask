@@ -63,7 +63,7 @@ it('updates profile, preferences, and resets preferences to defaults', function 
         ->and($reset->theme)->toBe(UserTheme::System)
         ->and($reset->timezone)->toBe('Asia/Jakarta')
         ->and($reset->time_format)->toBe('24')
-        ->and($reset->default_calendar_view)->toBe('week');
+        ->and($reset->default_calendar_view)->toBe('day');
 });
 
 it('updates notification preferences', function (): void {

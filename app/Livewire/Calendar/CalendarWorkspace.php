@@ -29,7 +29,7 @@ use Throwable;
 
 class CalendarWorkspace extends Component
 {
-    public string $viewMode = 'week';
+    public string $viewMode = 'day';
 
     public string $category = 'all';
 
@@ -39,6 +39,8 @@ class CalendarWorkspace extends Component
     public string $search = '';
 
     public string $selectedDate = '';
+
+    public bool $showDayModal = false;
 
     public int $miniMonthYear = 2026;
 
@@ -104,8 +106,21 @@ class CalendarWorkspace extends Component
 
     public function mount(TaskViewService $taskViewService): void
     {
-        $today = $taskViewService->userLocalToday(Auth::user());
+        $user = Auth::user();
+        $today = $taskViewService->userLocalToday($user);
         $parsed = CarbonImmutable::parse($today);
+
+        $requestedView = request()->query('view');
+        $preferredView = $user?->default_calendar_view;
+        $allowedViews = ['day', 'week', 'month', 'agenda'];
+
+        if (is_string($requestedView) && in_array($requestedView, $allowedViews, true)) {
+            $this->viewMode = $requestedView;
+        } elseif (is_string($preferredView) && in_array($preferredView, $allowedViews, true)) {
+            $this->viewMode = $preferredView;
+        } else {
+            $this->viewMode = 'day';
+        }
 
         $this->selectedDate = $today;
         $this->newDueDate = $today;
@@ -123,7 +138,7 @@ class CalendarWorkspace extends Component
 
     public function setViewMode(string $mode): void
     {
-        $this->viewMode = in_array($mode, ['day', 'week', 'month', 'agenda'], true) ? $mode : 'week';
+        $this->viewMode = in_array($mode, ['day', 'week', 'month', 'agenda'], true) ? $mode : 'day';
     }
 
     public function setCategory(string $category): void
@@ -171,6 +186,12 @@ class CalendarWorkspace extends Component
         $this->selectedDate = $parsed->toDateString();
         $this->miniMonthYear = $parsed->year;
         $this->miniMonth = $parsed->month;
+    }
+
+    public function openDayModal(string $date): void
+    {
+        $this->selectDate($date);
+        $this->showDayModal = true;
     }
 
     public function previousPeriod(): void
